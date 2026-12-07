@@ -13,3 +13,9 @@ def workbook():
 @pytest.fixture(scope="session")
 def source(workbook):
     return profile_workbook(workbook)
+
+
+@pytest.fixture
+def controller(workbook,tmp_path):
+    from tests.conversation_helpers import make_controller
+    return make_controller(workbook,tmp_path/'conversation.sqlite3')

@@ -15,7 +15,7 @@ def main():
     def fingerprints():
         return {name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in sources}
     before=fingerprints()
-    run=subprocess.run([sys.executable,'-m','pytest','-q','--junitxml',str(results/'stage2_tests.xml')],cwd=root)
+    run=subprocess.run([sys.executable,'-m','pytest','-q','tests/test_workbook.py','tests/test_database.py','tests/test_contracts.py','tests/test_orders.py','tests/test_order_migration.py','--junitxml',str(results/'stage2_tests.xml')],cwd=root)
     after=fingerprints()
     suites=ET.parse(results/'stage2_tests.xml').getroot().findall('testsuite')
     report={

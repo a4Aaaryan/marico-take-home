@@ -22,16 +22,19 @@ jobs:
       - name: Install pinned application dependencies
         run: python -m pip install -r requirements.lock.txt
       - name: Verify all implemented stages
-        run: python -m scripts.verify_stage2
+        run: python -m scripts.verify_stage3
       - name: Exercise isolated typed order demo
         run: python -m scripts.demo_orders --output results/stage2_demo.json
+      - name: Exercise isolated text conversation
+        run: python -m scripts.chat --demo --output results/stage3_demo.json
       - name: Save test evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: regression-evidence
           path: |
-            results/stage2_tests.xml
-            results/stage2_verification.json
+            results/stage3_tests.xml
+            results/stage3_verification.json
+            results/stage3_demo.json
             results/stage2_demo.json
           retention-days: 7

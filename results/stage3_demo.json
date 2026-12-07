@@ -1,0 +1,340 @@
+{
+  "stage": 3,
+  "modality": "text",
+  "interpreter": "diagnostic_rules",
+  "live_llm_tested": false,
+  "voice_validated": false,
+  "playback": "explicitly simulated natural-end event; no audio",
+  "simulation_time": "2026-11-20T17:00:00+05:30",
+  "turns": [
+    {
+      "input": "start simulated contact TEST-0063",
+      "output": {
+        "type": "turn",
+        "reply": "नमस्ते, मैं Marico ऑर्डर सहायक हूँ। क्या मैं Mahalaxmi Mart से बात कर रहा हूँ?",
+        "code": "VERIFY_IDENTITY",
+        "language": "Hindi",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "IDENTITY",
+        "verified": false,
+        "permission": false,
+        "cart": null,
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    },
+    {
+      "input": "yes",
+      "output": {
+        "type": "turn",
+        "reply": "धन्यवाद। क्या अभी ऑर्डर के बारे में थोड़ी बात कर सकते हैं?",
+        "code": "ASK_PERMISSION",
+        "language": "Hindi",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "PERMISSION",
+        "verified": true,
+        "permission": false,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    },
+    {
+      "input": "yes",
+      "output": {
+        "type": "turn",
+        "reply": "कौन सा उत्पाद, पैक और कितनी मात्रा चाहिए?",
+        "code": "DISCOVERY",
+        "language": "Hindi",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    },
+    {
+      "input": "Parachute 500 ml के 10 पीस भेज दो",
+      "output": {
+        "type": "turn",
+        "reply": "ड्राफ्ट बदल दिया। Parachute Coconut Oil 500 ml। कुल INR 1760.00। तैयार होने पर सारांश मांगें। आपने इसे पहले खरीदा है। क्या Saffola Masala Oats 40 g चाहिए? आप मना कर सकते हैं।",
+        "code": "CART_UPDATED",
+        "language": "Hindi",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 10,
+              "unit_price_paise": 17600,
+              "line_total_paise": 176000
+            }
+          ],
+          "total_paise": 176000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "reason_codes": [
+            "own_cross_sell_hint",
+            "in_stock",
+            "own_purchase_history"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "name": "Saffola Masala Oats",
+            "pack_size": "40 g"
+          }
+        },
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    },
+    {
+      "input": "Please continue in English",
+      "output": {
+        "type": "turn",
+        "reply": "I will continue in English. Your draft is unchanged.",
+        "code": "LANGUAGE_CHANGED",
+        "language": "English",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 10,
+              "unit_price_paise": 17600,
+              "line_total_paise": 176000
+            }
+          ],
+          "total_paise": 176000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    },
+    {
+      "input": "read the order back",
+      "output": {
+        "type": "turn",
+        "reply": "10 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 1760.00. Total INR 1760.00. Shall I capture this order?",
+        "code": "SUMMARY_PLAYING",
+        "language": "English",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "SUMMARY_PLAYING",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 10,
+              "unit_price_paise": 17600,
+              "line_total_paise": 176000
+            }
+          ],
+          "total_paise": 176000
+        },
+        "summary": {
+          "version": 1,
+          "utterance_id": "dc841c14634f421184b3d75ada797839",
+          "generation": 2
+        },
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    },
+    {
+      "input": "Yes, change P001 to 15 pieces",
+      "output": {
+        "type": "turn",
+        "reply": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00. Total INR 2640.00. Shall I capture this order?",
+        "code": "CORRECTED_SUMMARY",
+        "language": "English",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "SUMMARY_PLAYING",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 2,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 15,
+              "unit_price_paise": 17600,
+              "line_total_paise": 264000
+            }
+          ],
+          "total_paise": 264000
+        },
+        "summary": {
+          "version": 2,
+          "utterance_id": "7451094fba8a4e62a18ab3e4e2c1252e",
+          "generation": 5
+        },
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    },
+    {
+      "input": "simulated playback_finished",
+      "accepted": true
+    },
+    {
+      "input": "yes",
+      "output": {
+        "type": "turn",
+        "reply": "Your synthetic order is captured and stock reserved. This is not a delivery confirmation.",
+        "code": "ORDER_CAPTURED",
+        "language": "English",
+        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "state": "CLOSED",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 2,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 15,
+              "unit_price_paise": 17600,
+              "line_total_paise": 264000
+            }
+          ],
+          "total_paise": 264000
+        },
+        "summary": {
+          "version": 2,
+          "utterance_id": "7451094fba8a4e62a18ab3e4e2c1252e",
+          "generation": 5
+        },
+        "outcome": {
+          "kind": "order",
+          "receipt": {
+            "order_id": "ORD-18d98fb152cc4dcb919d592cf16dd89e",
+            "retailer_id": "R063",
+            "distributor_id": "D007",
+            "status": "reserved",
+            "confirmation_status": "confirmed",
+            "total_paise": 264000,
+            "currency": "INR",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "draft_version": 2,
+            "lines": [
+              {
+                "sku_id": "P001",
+                "product_name": "Parachute Coconut Oil",
+                "pack_size": "500 ml",
+                "selling_unit": "piece",
+                "quantity": 15,
+                "unit_price_paise": 17600,
+                "line_total_paise": 264000
+              }
+            ],
+            "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
+          }
+        },
+        "recommendation": null,
+        "interpreter": "diagnostic_rules",
+        "modality": "text",
+        "voice_validated": false
+      }
+    }
+  ],
+  "receipt": {
+    "kind": "order",
+    "receipt": {
+      "order_id": "ORD-18d98fb152cc4dcb919d592cf16dd89e",
+      "retailer_id": "R063",
+      "distributor_id": "D007",
+      "status": "reserved",
+      "confirmation_status": "confirmed",
+      "total_paise": 264000,
+      "currency": "INR",
+      "created_at": "2026-11-20T17:00:00+05:30",
+      "draft_version": 2,
+      "lines": [
+        {
+          "sku_id": "P001",
+          "product_name": "Parachute Coconut Oil",
+          "pack_size": "500 ml",
+          "selling_unit": "piece",
+          "quantity": 15,
+          "unit_price_paise": 17600,
+          "line_total_paise": 264000
+        }
+      ],
+      "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
+    }
+  },
+  "runtime_database_unchanged": true
+}

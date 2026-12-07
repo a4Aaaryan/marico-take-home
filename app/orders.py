@@ -17,6 +17,7 @@ from app.clock import SimulationClock
 from app.contracts import Cart, CartEdit, CartLine, ConfirmationEvidence, OrderSummary, State, SummaryPlayback
 from app.database import connection
 from app.order_schema import migrate_orders
+from app.rendering import summary_text
 from app.workbook import json_text
 
 
@@ -171,7 +172,9 @@ class OrderEngine:
             raise error
         return cart
 
-    def prepare_summary(self, token: str) -> OrderSummary:
+    def prepare_summary(self, token: str, *, language: str = 'English') -> OrderSummary:
+        if language not in {'English','Hindi'}:
+            raise OrderError('UNSUPPORTED_LANGUAGE','No verified summary template for this language')
         error = None
         summary = None
         with self._transaction() as conn:
@@ -196,8 +199,7 @@ class OrderEngine:
                     cart = self._cart(conn,s["session_id"])
                 generation = conn.execute("SELECT generation FROM sessions WHERE session_id=?", (s["session_id"],)).fetchone()[0]
                 playback = SummaryPlayback(version=cart.version,utterance_id=uuid4().hex,generation=generation)
-                parts = [f"{l.quantity} sellable units of {l.product_name}, {l.pack_size}, at {_rupees(l.unit_price_paise)} each, line total {_rupees(l.line_total_paise)}" for l in cart.lines]
-                text = "; ".join(parts) + f". Total {_rupees(cart.total_paise)}. Shall I capture this order?"
+                text = summary_text(cart,language)
                 summary = OrderSummary(playback=playback,cart=cart,text=text)
                 conn.execute("UPDATE sessions SET state=?,summary_json=?,summary_completed_at=NULL WHERE session_id=?", (State.SUMMARY_PLAYING,summary.model_dump_json(),s["session_id"]))
                 self._audit(conn,s,"summary_prepared",playback.model_dump())

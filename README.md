@@ -2,11 +2,54 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 2 — transactional order core
+## Current checkpoint: Stage 3 — text conversation controller
+
+Stage 3 adds a persistent controller over the unchanged order-commit safeguards. It handles identity/permission, product/pack/quantity clarification, callbacks with separately confirmed future IST times, complaints, human requests, refusals, do-not-call, market insights, own-history enquiries, and one stock-aware cross-sell based on the supplied retailer hint. An opt-out cancels pending callbacks; it applies immediately without requiring identity or a second confirmation.
+
+The default interpreter is a **bounded diagnostic rule parser**, explicitly identified in every response and test report. It is not an LLM, an unrestricted natural-language agent, or a voice prototype. English/Hindi templates and a small set of quantity expressions are supported for text testing. A loopback-only llama.cpp adapter is implemented and mock-tested; no model has been downloaded or run at this checkpoint. The verified voice-language list remains empty.
+
+### Run the text diagnostic
+
+```powershell
+.venv/Scripts/python.exe -m scripts.chat
+```
+
+This idempotently imports the source and adds the Stage 2/3 runtime tables in the configured local database. A typical interaction is:
+
+```text
+yes
+yes
+Send 10 pieces of Parachute 500 ml
+read the order back
+Yes, change P001 to 15 pieces
+/played
+yes
+```
+
+`/played` is an **explicitly simulated playback-completion event**, not proof of spoken audio. `/stop` invalidates the current summary. `/state` shows the current controller state and `/quit` exits. Use `--contact TEST-0059` for the unavailable-P001 fixture or `--language Hindi` for Hindi text templates. Separate demo/scenario fixtures reset their data; ordinary interactive runs retain orders and stock.
+
+### Reproduce the checkpoint
+
+```powershell
+.venv/Scripts/python.exe -m scripts.chat --demo --output results/stage3_demo.json
+.venv/Scripts/python.exe -m scripts.verify_stage3
+```
+
+The demo uses a temporary database and leaves the configured database unchanged. The verification report distinguishes the **19 supplied diagnostic-text fixtures** from live-model and voice results. Scenario coverage is extracted from the actual JUnit results and matched to workbook scenario IDs; it is not inferred from test counts.
+
+For later local-model integration, start the configured llama.cpp server separately and run `scripts.chat --interpreter local`. The adapter only accepts loopback HTTP, constrains output to the typed action schema, and fails to clarification when unavailable. It does not silently switch to rules or a remote provider. Model-generated wording is never used for prices, stock or tool-success claims. The application still verifies literal assent, source numbers, product resolution and summary completion.
+
+Turn IDs prevent replaying an addition or callback. If execution is interrupted after a tool write, the retry returns `TURN_UNCERTAIN` with the current draft rather than repeating the action. Operators should inspect/reconcile the draft; this is intentionally a safe partial recovery, not automatic crash repair.
+
+### Remaining scope
+
+No microphone, TTS, actual playback, browser interface or live LLM validation is included yet. Full contact-attempt/callback execution scheduling, statistical replenishment ranking, cross-call preferences, inbound assistance and production authentication remain later checkpoints. Basic calling-window/DNC gates and current-retailer isolation are already enforced. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
+
+## Stage 2 — transactional order core retained
 
 Stage 2 builds on the validated Stage 1 foundation. It adds persistent, retailer-scoped sessions; exact SKU cart edits; full authoritative summaries; playback/version-bound confirmation; transactional stock reservation; idempotent receipts; and audit evidence. An additive runtime migration preserves the original source schema and data.
 
-The demonstration at this checkpoint uses **typed Python inputs and simulated playback-completion events**. Speech, natural-language interpretation, and the browser are not implemented yet. No preferred language is marked verified. The core checks are not equivalent to passing the 19 end-to-end conversation scenarios.
+The Stage 2 demonstration uses **typed Python inputs and simulated playback-completion events**. It remains an independent regression checkpoint underneath the Stage 3 text controller.
 
 ### Initialise and exercise Stage 2
 
@@ -26,7 +69,7 @@ Order capture reserves synthetic distributor inventory; it is not shipment or de
 ### Regression checkpoints and repository
 
 - `scripts.verify_stage1` retains the original foundation checks.
-- `scripts.verify_stage2` runs the cumulative suite, including every Stage 1 test.
+- `scripts.verify_stage2` retains the Stage 1 + 2 gate; `scripts.verify_stage3` runs the entire current suite.
 - `results/stage2_verification.json` and `results/stage2_tests.xml` contain actual local evidence.
 - `.github/workflows/tests.yml` runs the cumulative gate and typed demo on pushes to `main` and pull requests. GitHub execution status is separate from local results.
 - Repository: [a4Aaaryan/marico-take-home](https://github.com/a4Aaaryan/marico-take-home). Tested stage checkpoints are pushed to `main`.
@@ -110,4 +153,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Integrate the natural-language conversation controller, scoped tools, and supplied exception scenarios with the tested order core. Preserve the foundation and order invariants. Voice setup remains a separately measured integration step; no performance or language claim is made yet.
+Integrate and measure the actual local STT, language-model and TTS runtime on the target laptop, then connect the browser audio/playback events. Retain all text and order checks, test real microphone speech, and record actual combined memory and latency. The current diagnostic rule parser and simulated playback events must not be used as evidence that voice or the language model works.
