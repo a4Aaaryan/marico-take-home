@@ -1,0 +1,27 @@
+{
+  "input_text": "Draft updated. Anything else, or shall I read back the order?",
+  "method": "two repeated English TTS generations per thread count; model already loaded; no concurrent tests",
+  "results": [
+    {
+      "threads": 1,
+      "seconds": [
+        9.546580599999288,
+        9.340973299997131
+      ]
+    },
+    {
+      "threads": 2,
+      "seconds": [
+        5.913863800000399,
+        5.945417700000689
+      ]
+    },
+    {
+      "threads": 4,
+      "seconds": [
+        3.9911939000012353,
+        3.7822295000005397
+      ]
+    }
+  ]
+}

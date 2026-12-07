@@ -4,15 +4,18 @@ import unicodedata
 
 ALIASES = {
     'पैराशूट':'parachute','पैराशुट':'parachute','सफोला':'saffola','सैफोला':'saffola',
+    'पेरा शुट':'parachute','पेरा शूट':'parachute','पैरा शूट':'parachute','पेराशुट':'parachute',
     'लिवोन':'livon','निहार':'nihar','सेट वेट':'set wet',
     'नारियल तेल':'coconut oil','गोल्ड':'gold','ओट्स':'oats',
-    'मिलीलीटर':'ml','मि.ली.':'ml','लीटर':'litre','किलो':'kg','ग्राम':'g',
+    'मिलीलीटर':'ml','मिली लिटर':'ml','मिली लीटर':'ml','मि.ली.':'ml','लीटर':'litre','किलो':'kg','ग्राम':'g',
 }
 NUMBER_WORDS = {
     'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,
     'ten':10,'eleven':11,'twelve':12,'thirteen':13,'fourteen':14,'fifteen':15,
     'sixteen':16,'seventeen':17,'eighteen':18,'nineteen':19,'twenty':20,
-    'एक':1,'दो':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,'छह':6,'सात':7,'आठ':8,'नौ':9,'दस':10,'बारह':12,'पंद्रह':15,'बीस':20,
+    'एक':1,'दो':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,'छह':6,'सात':7,'आठ':8,'नौ':9,
+    'दस':10,'ग्यारह':11,'बारह':12,'तेरह':13,'चौदह':14,'पंद्रह':15,'पन्द्रह':15,
+    'सोलह':16,'सत्रह':17,'अठारह':18,'उन्नीस':19,'बीस':20,
 }
 
 
@@ -76,6 +79,7 @@ def quantity_and_unit(text: str) -> tuple[int | None,str,str]:
         return None,'sellable_unit',text
     for word,n in NUMBER_WORDS.items():
         text=re.sub(r'(?<!\w)'+re.escape(word)+r'(?!\w)',str(n),text)
+    text=re.sub(r'\b(\d+)\s+(?:hundred|सौ)(?!\w)',lambda m:str(int(m[1])*100),text)
     text=re.sub(r'\bhalf a dozen\b','6',text)
     text=re.sub(r'\b(\d+)\s+dozen\b',lambda m:str(int(m[1])*12),text)
     text=re.sub(r'\ba dozen\b|\bdozen\b','12',text)

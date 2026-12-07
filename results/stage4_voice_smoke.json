@@ -1,0 +1,1199 @@
+{
+  "stage": 4,
+  "input_source": "Kokoro synthesized fixtures, not microphone or human recordings",
+  "paid_api_requests": 0,
+  "remote_inference_requests": 0,
+  "live_llm_tested": true,
+  "voice_validated": false,
+  "verified_voice_languages": [],
+  "turns": [
+    {
+      "language": "English",
+      "input_text": "Send ten bottles of Parachute 500 ml.",
+      "transcript": {
+        "text": "Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.26963228384653726,
+            "no_speech_prob": 0.004710810258984566
+          }
+        ],
+        "language": "en"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 1760.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "1401b8a722384593ac36401971417ccc",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 10,
+              "unit_price_paise": 17600,
+              "line_total_paise": 176000
+            }
+          ],
+          "total_paise": 176000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "reason_codes": [
+            "own_cross_sell_hint",
+            "in_stock",
+            "own_purchase_history"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "name": "Saffola Masala Oats",
+            "pack_size": "40 g"
+          }
+        },
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "Draft updated. Would Saffola Masala Oats 40 g also be useful? You can decline."
+      },
+      "timings": {
+        "stt_seconds": 3.066733200001181,
+        "controller_seconds": 1.088467400000809,
+        "tts_seconds": 4.609283800000412,
+        "total_seconds": 8.76450180000029
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 10,
+      "matched": true
+    },
+    {
+      "language": "English",
+      "input_text": "Change Parachute 500 ml to twelve bottles.",
+      "transcript": {
+        "text": "Change Parachute 500 millilitres to 12 bottles.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Change Parachute 500 millilitres to 12 bottles.",
+            "avg_logprob": -0.2271629234155019,
+            "no_speech_prob": 0.0031381980516016483
+          }
+        ],
+        "language": "en"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 2112.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "3c3361872e2b44d381e23aeb4779ecd0",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 12,
+              "unit_price_paise": 17600,
+              "line_total_paise": 211200
+            }
+          ],
+          "total_paise": 211200
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "reason_codes": [
+            "own_cross_sell_hint",
+            "in_stock",
+            "own_purchase_history"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "name": "Saffola Masala Oats",
+            "pack_size": "40 g"
+          }
+        },
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "Draft updated. Would Saffola Masala Oats 40 g also be useful? You can decline."
+      },
+      "timings": {
+        "stt_seconds": 3.5506533999978274,
+        "controller_seconds": 0.7499974000020302,
+        "tts_seconds": 4.473440399997344,
+        "total_seconds": 8.77410659999805
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 12,
+      "matched": true
+    },
+    {
+      "language": "English",
+      "input_text": "Set Parachute 500 ml to fifteen bottles.",
+      "transcript": {
+        "text": "Set Parachute 500 millilitres to 15 bottles.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Set Parachute 500 millilitres to 15 bottles.",
+            "avg_logprob": -0.265576700369517,
+            "no_speech_prob": 0.003635928500443697
+          }
+        ],
+        "language": "en"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 2640.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "744424b6f67345dd8335ce3eebe927a2",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 15,
+              "unit_price_paise": 17600,
+              "line_total_paise": 264000
+            }
+          ],
+          "total_paise": 264000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "reason_codes": [
+            "own_cross_sell_hint",
+            "in_stock",
+            "own_purchase_history"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "name": "Saffola Masala Oats",
+            "pack_size": "40 g"
+          }
+        },
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "Draft updated. Would Saffola Masala Oats 40 g also be useful? You can decline."
+      },
+      "timings": {
+        "stt_seconds": 2.957683199998428,
+        "controller_seconds": 0.8963769000001776,
+        "tts_seconds": 4.33647800000108,
+        "total_seconds": 8.190548899998248
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 15,
+      "matched": true
+    },
+    {
+      "language": "English",
+      "input_text": "Change Parachute 500 ml to fourteen bottles.",
+      "transcript": {
+        "text": "Change Parachute 500 millilitres to 14 bottles.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Change Parachute 500 millilitres to 14 bottles.",
+            "avg_logprob": -0.22348250150680543,
+            "no_speech_prob": 0.0026257934514433146
+          }
+        ],
+        "language": "en"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 2464.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "711c4ff75eea41a29064fc0b4d56d02f",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 14,
+              "unit_price_paise": 17600,
+              "line_total_paise": 246400
+            }
+          ],
+          "total_paise": 246400
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "reason_codes": [
+            "own_cross_sell_hint",
+            "in_stock",
+            "own_purchase_history"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "name": "Saffola Masala Oats",
+            "pack_size": "40 g"
+          }
+        },
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "Draft updated. Would Saffola Masala Oats 40 g also be useful? You can decline."
+      },
+      "timings": {
+        "stt_seconds": 3.095329600000696,
+        "controller_seconds": 0.8580519999995886,
+        "tts_seconds": 4.567307099998288,
+        "total_seconds": 8.520700700002635
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 14,
+      "matched": true
+    },
+    {
+      "language": "English",
+      "input_text": "Send ten bottles of Parachute 500 ml.",
+      "transcript": {
+        "text": "Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.2638593713442485,
+            "no_speech_prob": 0.005543094128370285
+          }
+        ],
+        "language": "en"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 1760.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "a91d2164eea540f5a2aa903388e27d41",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 10,
+              "unit_price_paise": 17600,
+              "line_total_paise": 176000
+            }
+          ],
+          "total_paise": 176000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "reason_codes": [
+            "own_cross_sell_hint",
+            "in_stock",
+            "own_purchase_history"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "name": "Saffola Masala Oats",
+            "pack_size": "40 g"
+          }
+        },
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "Draft updated. Would Saffola Masala Oats 40 g also be useful? You can decline."
+      },
+      "timings": {
+        "stt_seconds": 2.828701099999307,
+        "controller_seconds": 0.8947358000004897,
+        "tts_seconds": 4.569122999997489,
+        "total_seconds": 8.292571300000418
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 10,
+      "matched": true
+    },
+    {
+      "language": "Hindi",
+      "input_text": "पैराशूट 500 मिलीलीटर की दस बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट पाथ सो मिलीलीटर की दस बोतलें बहिज़ो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट पाथ सो मिलीलीटर की दस बोतलें बहिज़ो",
+            "avg_logprob": -0.32835664118037505,
+            "no_speech_prob": 0.058020323514938354
+          }
+        ],
+        "language": "hi"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)",
+        "code": "CLARIFY_PRODUCT",
+        "language": "Hindi",
+        "session_id": "61e67fc06e6547739a863d9e1e2d4499",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)"
+      },
+      "timings": {
+        "stt_seconds": 4.19761379999909,
+        "controller_seconds": 1.3595940000013798,
+        "tts_seconds": 14.644652800001495,
+        "total_seconds": 20.201872300000105
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 10,
+      "matched": false
+    },
+    {
+      "language": "Hindi",
+      "input_text": "पैराशूट 500 मिलीलीटर की बारह बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट 500 मिलीलीटर की 12 बोतलें भेज़्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट 500 मिलीलीटर की 12 बोतलें भेज़्दो",
+            "avg_logprob": -0.38889227708180746,
+            "no_speech_prob": 0.035524673759937286
+          }
+        ],
+        "language": "hi"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "इस उत्पाद के कितने बिक्री पैक चाहिए?",
+        "code": "CLARIFY_QUANTITY",
+        "language": "Hindi",
+        "session_id": "2cf21028294d4bb2b961397dfcb8ad54",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "इस उत्पाद के कितने बिक्री पैक चाहिए?"
+      },
+      "timings": {
+        "stt_seconds": 3.9972965999986627,
+        "controller_seconds": 0.915786500001559,
+        "tts_seconds": 2.3219615000016347,
+        "total_seconds": 7.235055699999066
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 12,
+      "matched": false
+    },
+    {
+      "language": "Hindi",
+      "input_text": "पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट, पाथ सो, मिलीलीटर की पंद्रह, बोतलें भेज्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पाथ सो, मिलीलीटर की पंद्रह, बोतलें भेज्दो",
+            "avg_logprob": -0.3259290163799868,
+            "no_speech_prob": 0.032183174043893814
+          }
+        ],
+        "language": "hi"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)",
+        "code": "CLARIFY_PRODUCT",
+        "language": "Hindi",
+        "session_id": "d8f5bdbc51e446109c7cfef18b4d4ae8",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)"
+      },
+      "timings": {
+        "stt_seconds": 4.3946919000009075,
+        "controller_seconds": 1.3001929999991262,
+        "tts_seconds": 14.89769250000245,
+        "total_seconds": 20.592592400000285
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 15,
+      "matched": false
+    },
+    {
+      "language": "Hindi",
+      "input_text": "पैराशूट 500 मिलीलीटर की चौदह बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट, 500, मिलीलीटर, की 14 बोतलें बेज़्दू",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, 500, मिलीलीटर, की 14 बोतलें बेज़्दू",
+            "avg_logprob": -0.4106780363588917,
+            "no_speech_prob": 0.044906679540872574
+          }
+        ],
+        "language": "hi"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)",
+        "code": "CLARIFY_PRODUCT",
+        "language": "Hindi",
+        "session_id": "86fa3e94dc6741028e9e5365f4542a4d",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)"
+      },
+      "timings": {
+        "stt_seconds": 4.240610299999389,
+        "controller_seconds": 1.013834000001225,
+        "tts_seconds": 14.468801299997722,
+        "total_seconds": 19.723256299999775
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 14,
+      "matched": false
+    },
+    {
+      "language": "Hindi",
+      "input_text": "पैराशूट 500 मिलीलीटर की दस बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट पाथ सो मिलीलीटर की दस बोतलें भेज्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट पाथ सो मिलीलीटर की दस बोतलें भेज्दो",
+            "avg_logprob": -0.3140464425086975,
+            "no_speech_prob": 0.06631775200366974
+          }
+        ],
+        "language": "hi"
+      },
+      "response": {
+        "type": "turn",
+        "reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)",
+        "code": "CLARIFY_PRODUCT",
+        "language": "Hindi",
+        "session_id": "4ce8c5bdb7334d8eb160d5e3dbf10a9b",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "कृपया सही उत्पाद और पैक बताएं। Parachute Coconut Oil 500 ml (P001); Parachute Coconut Oil 200 ml (P002); Parachute Coconut Oil 1 litre (P003); Parachute Advansed Jasmine 200 ml (P004)"
+      },
+      "timings": {
+        "stt_seconds": 4.075487099999009,
+        "controller_seconds": 0.9426472000013746,
+        "tts_seconds": 14.683033499997691,
+        "total_seconds": 19.701181199998246
+      },
+      "expected_sku": "P001",
+      "expected_quantity": 10,
+      "matched": false
+    }
+  ],
+  "cold_scope": "new speech process; LLM server already loaded; operating-system file cache not flushed",
+  "configuration": {
+    "llm": "Qwen3-4B-Instruct-2507 Q4_K_M; llama.cpp b13045 CUDA; context 4096",
+    "stt": "faster-whisper small CPU INT8; beam 3; four threads",
+    "tts": "Kokoro CPU; four threads",
+    "confidence_thresholds": {
+      "avg_logprob_min": -0.7,
+      "no_speech_prob_max": 0.6
+    }
+  },
+  "benchmark_calls": "ten independent calls; identity/permission setup by text; order demos separately use speech",
+  "cold_voice_load_and_first_synthesis_and_transcription_seconds": 25.938827999998466,
+  "cold_transcript": {
+    "text": "Hello. Please tell me the product and quantity.",
+    "critical_uncertain": false,
+    "reason": null,
+    "segments": [
+      {
+        "text": " Hello. Please tell me the product and quantity.",
+        "avg_logprob": -0.27418269560887265,
+        "no_speech_prob": 0.0036017433740198612
+      }
+    ],
+    "language": "en"
+  },
+  "order_demos": [
+    {
+      "language": "English",
+      "events": [
+        {
+          "input": "Yes.",
+          "transcript": {
+            "text": "Yes.",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " Yes.",
+                "avg_logprob": -0.568350887298584,
+                "no_speech_prob": 0.005825861357152462
+              }
+            ],
+            "language": "en"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "Thank you. Is now a suitable time for a short order conversation?",
+            "code": "ASK_PERMISSION",
+            "language": "English",
+            "session_id": "c57e3150471347ad96c84d19e9ddf2e4",
+            "state": "PERMISSION",
+            "verified": true,
+            "permission": false,
+            "cart": {
+              "version": 0,
+              "lines": [],
+              "total_paise": 0
+            },
+            "summary": null,
+            "outcome": null,
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "Thank you. Is now a suitable time for a short order conversation?"
+          },
+          "timings": {
+            "stt_seconds": 2.745347500000207,
+            "controller_seconds": 0.04254180000134511,
+            "tts_seconds": 3.4454519000028085,
+            "total_seconds": 6.233350400001655
+          }
+        },
+        {
+          "input": "Yes.",
+          "transcript": {
+            "text": "Yes.",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " Yes.",
+                "avg_logprob": -0.6053403377532959,
+                "no_speech_prob": 0.005601877346634865
+              }
+            ],
+            "language": "en"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "What product, pack size and quantity would you like?",
+            "code": "DISCOVERY",
+            "language": "English",
+            "session_id": "c57e3150471347ad96c84d19e9ddf2e4",
+            "state": "DISCOVERY",
+            "verified": true,
+            "permission": true,
+            "cart": {
+              "version": 0,
+              "lines": [],
+              "total_paise": 0
+            },
+            "summary": null,
+            "outcome": null,
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "What product, pack size and quantity would you like?"
+          },
+          "timings": {
+            "stt_seconds": 2.6993153000003076,
+            "controller_seconds": 0.05126160000145319,
+            "tts_seconds": 2.144739200000913,
+            "total_seconds": 4.8953268000004755
+          }
+        },
+        {
+          "input": "Send ten bottles of Parachute 500 ml.",
+          "transcript": {
+            "text": "Send 10 bottles of Parachute 500 millilitres.",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " Send 10 bottles of Parachute 500 millilitres.",
+                "avg_logprob": -0.2670425494511922,
+                "no_speech_prob": 0.004623148590326309
+              }
+            ],
+            "language": "en"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 1760.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+            "code": "CART_UPDATED",
+            "language": "English",
+            "session_id": "c57e3150471347ad96c84d19e9ddf2e4",
+            "state": "DISCOVERY",
+            "verified": true,
+            "permission": true,
+            "cart": {
+              "version": 1,
+              "lines": [
+                {
+                  "sku_id": "P001",
+                  "product_name": "Parachute Coconut Oil",
+                  "pack_size": "500 ml",
+                  "selling_unit": "piece",
+                  "quantity": 10,
+                  "unit_price_paise": 17600,
+                  "line_total_paise": 176000
+                }
+              ],
+              "total_paise": 176000
+            },
+            "summary": null,
+            "outcome": null,
+            "recommendation": {
+              "sku_id": "P011",
+              "brand": "Saffola",
+              "name": "Saffola Masala Oats",
+              "pack_size": "40 g",
+              "selling_unit": "sachet",
+              "billing_price_paise": 1600,
+              "moq_units": 1,
+              "available_units": 69,
+              "reason_codes": [
+                "own_cross_sell_hint",
+                "in_stock",
+                "own_purchase_history"
+              ],
+              "own_history": {
+                "sku_id": "P011",
+                "order_date": "2026-10-27",
+                "last_quantity": 6,
+                "previous_quantity": 9,
+                "average_monthly_quantity": 8,
+                "name": "Saffola Masala Oats",
+                "pack_size": "40 g"
+              }
+            },
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "Draft updated. Would Saffola Masala Oats 40 g also be useful? You can decline."
+          },
+          "timings": {
+            "stt_seconds": 2.8964787000004435,
+            "controller_seconds": 1.1649403000010352,
+            "tts_seconds": 4.6337610999980825,
+            "total_seconds": 8.695191100003285
+          }
+        },
+        {
+          "input": "Read the order back.",
+          "transcript": {
+            "text": "Read the order back.",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " Read the order back.",
+                "avg_logprob": -0.31024204939603806,
+                "no_speech_prob": 0.007736818864941597
+              }
+            ],
+            "language": "en"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "10 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 1760.00. Total INR 1760.00. Shall I capture this order?",
+            "code": "SUMMARY_PLAYING",
+            "language": "English",
+            "session_id": "c57e3150471347ad96c84d19e9ddf2e4",
+            "state": "SUMMARY_PLAYING",
+            "verified": true,
+            "permission": true,
+            "cart": {
+              "version": 1,
+              "lines": [
+                {
+                  "sku_id": "P001",
+                  "product_name": "Parachute Coconut Oil",
+                  "pack_size": "500 ml",
+                  "selling_unit": "piece",
+                  "quantity": 10,
+                  "unit_price_paise": 17600,
+                  "line_total_paise": 176000
+                }
+              ],
+              "total_paise": 176000
+            },
+            "summary": {
+              "version": 1,
+              "utterance_id": "fecc95b1b9e94d5cbb9613d3bcb00beb",
+              "generation": 2
+            },
+            "outcome": null,
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "10 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 1760.00. Total INR 1760.00. Shall I capture this order?"
+          },
+          "timings": {
+            "stt_seconds": 2.7075279999990016,
+            "controller_seconds": 0.7497375000020838,
+            "tts_seconds": 10.437590700003057,
+            "total_seconds": 13.894868200000928
+          }
+        },
+        {
+          "input": "SIMULATED playback completion; no human listening claimed",
+          "accepted": true
+        },
+        {
+          "input": "Yes.",
+          "transcript": {
+            "text": "Yes.",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " Yes.",
+                "avg_logprob": -0.5970305442810059,
+                "no_speech_prob": 0.005739985033869743
+              }
+            ],
+            "language": "en"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "Your synthetic order is captured and stock reserved. This is not a delivery confirmation.",
+            "code": "ORDER_CAPTURED",
+            "language": "English",
+            "session_id": "c57e3150471347ad96c84d19e9ddf2e4",
+            "state": "CLOSED",
+            "verified": true,
+            "permission": true,
+            "cart": {
+              "version": 1,
+              "lines": [
+                {
+                  "sku_id": "P001",
+                  "product_name": "Parachute Coconut Oil",
+                  "pack_size": "500 ml",
+                  "selling_unit": "piece",
+                  "quantity": 10,
+                  "unit_price_paise": 17600,
+                  "line_total_paise": 176000
+                }
+              ],
+              "total_paise": 176000
+            },
+            "summary": {
+              "version": 1,
+              "utterance_id": "fecc95b1b9e94d5cbb9613d3bcb00beb",
+              "generation": 2
+            },
+            "outcome": {
+              "kind": "order",
+              "receipt": {
+                "order_id": "ORD-95cb02d545454bcb949ffa4168a83c99",
+                "retailer_id": "R063",
+                "distributor_id": "D007",
+                "status": "reserved",
+                "confirmation_status": "confirmed",
+                "total_paise": 176000,
+                "currency": "INR",
+                "created_at": "2026-11-20T17:00:00+05:30",
+                "draft_version": 1,
+                "lines": [
+                  {
+                    "sku_id": "P001",
+                    "product_name": "Parachute Coconut Oil",
+                    "pack_size": "500 ml",
+                    "selling_unit": "piece",
+                    "quantity": 10,
+                    "unit_price_paise": 17600,
+                    "line_total_paise": 176000
+                  }
+                ],
+                "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
+              }
+            },
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "Your synthetic order is captured and stock reserved. This is not a delivery confirmation."
+          },
+          "timings": {
+            "stt_seconds": 2.7564597000018694,
+            "controller_seconds": 0.04982229999950505,
+            "tts_seconds": 4.394463200002065,
+            "total_seconds": 7.2007563000006485
+          }
+        }
+      ],
+      "captured": true,
+      "playback_completion": "simulated, not actual playback"
+    },
+    {
+      "language": "Hindi",
+      "events": [
+        {
+          "input": "जी हाँ।",
+          "transcript": {
+            "text": "जी हाँट",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " जी हाँट",
+                "avg_logprob": -0.641316811243693,
+                "no_speech_prob": 0.03709357976913452
+              }
+            ],
+            "language": "hi"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।",
+            "code": "VERIFY_IDENTITY",
+            "language": "Hindi",
+            "session_id": "f5cec1a6e0b144e7b2ea621f9ee70335",
+            "state": "IDENTITY",
+            "verified": false,
+            "permission": false,
+            "cart": null,
+            "summary": null,
+            "outcome": null,
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।"
+          },
+          "timings": {
+            "stt_seconds": 3.173034800001915,
+            "controller_seconds": 0.03573049999977229,
+            "tts_seconds": 3.6300061000001733,
+            "total_seconds": 6.8387875000007625
+          }
+        },
+        {
+          "input": "जी हाँ।",
+          "transcript": {
+            "text": "जी हा.",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " जी हा.",
+                "avg_logprob": -0.5923812654283311,
+                "no_speech_prob": 0.025044633075594902
+              }
+            ],
+            "language": "hi"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।",
+            "code": "VERIFY_IDENTITY",
+            "language": "Hindi",
+            "session_id": "f5cec1a6e0b144e7b2ea621f9ee70335",
+            "state": "IDENTITY",
+            "verified": false,
+            "permission": false,
+            "cart": null,
+            "summary": null,
+            "outcome": null,
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।"
+          },
+          "timings": {
+            "stt_seconds": 2.9705348999996204,
+            "controller_seconds": 0.029189699998823926,
+            "tts_seconds": 3.5220129000008455,
+            "total_seconds": 6.52174770000056
+          }
+        },
+        {
+          "input": "पैराशूट 500 मिलीलीटर की दस बोतलें भेज दो।",
+          "transcript": {
+            "text": "पैराशूट 500 मिलीलीटर की 10 बोतलें भेज्दो",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " पैराशूट 500 मिलीलीटर की 10 बोतलें भेज्दो",
+                "avg_logprob": -0.3226705969766129,
+                "no_speech_prob": 0.05763057991862297
+              }
+            ],
+            "language": "hi"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।",
+            "code": "VERIFY_IDENTITY",
+            "language": "Hindi",
+            "session_id": "f5cec1a6e0b144e7b2ea621f9ee70335",
+            "state": "IDENTITY",
+            "verified": false,
+            "permission": false,
+            "cart": null,
+            "summary": null,
+            "outcome": null,
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।"
+          },
+          "timings": {
+            "stt_seconds": 3.947247799998877,
+            "controller_seconds": 0.02937019999808399,
+            "tts_seconds": 3.49331119999988,
+            "total_seconds": 7.469939399998111
+          }
+        },
+        {
+          "input": "ऑर्डर का सारांश पढ़ दो।",
+          "transcript": {
+            "text": "अर्देर का सारांश पड़्दू",
+            "critical_uncertain": false,
+            "reason": null,
+            "segments": [
+              {
+                "text": " अर्देर का सारांश पड़्दू",
+                "avg_logprob": -0.4809830650206535,
+                "no_speech_prob": 0.20567214488983154
+              }
+            ],
+            "language": "hi"
+          },
+          "response": {
+            "type": "turn",
+            "reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।",
+            "code": "VERIFY_IDENTITY",
+            "language": "Hindi",
+            "session_id": "f5cec1a6e0b144e7b2ea621f9ee70335",
+            "state": "IDENTITY",
+            "verified": false,
+            "permission": false,
+            "cart": null,
+            "summary": null,
+            "outcome": null,
+            "recommendation": null,
+            "interpreter": "local_llm",
+            "modality": "voice",
+            "voice_validated": false,
+            "spoken_reply": "खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।"
+          },
+          "timings": {
+            "stt_seconds": 3.5346237999983714,
+            "controller_seconds": 0.039949000001797685,
+            "tts_seconds": 3.4633114999996906,
+            "total_seconds": 7.037893999997323
+          }
+        }
+      ],
+      "captured": false,
+      "playback_completion": "simulated, not actual playback"
+    }
+  ],
+  "memory": {
+    "samples": 246,
+    "interval_seconds": 1,
+    "process_scope": "benchmark Python plus server PID from runtime/llama.pid; excludes other apps",
+    "peak_process_rss_gib": 4.961414337158203,
+    "minimum_system_available_ram_gib": 2.5873870849609375,
+    "peak_system_vram_used_mib": 3629.0,
+    "system_vram_total_mib": 6144.0,
+    "sampling_limitation": "1 second polling can miss shorter peaks; RSS is not allocation/commit size"
+  },
+  "warm_latency": {
+    "samples": 10,
+    "median_seconds": 8.76930419999917,
+    "p95_nearest_rank_seconds": 20.592592400000285,
+    "definition": "complete utterance available to complete response WAV available; excludes input fixture synthesis and playback; buffered TTS, not streaming"
+  },
+  "warm_latency_by_language": {
+    "English": {
+      "samples": 5,
+      "median_seconds": 8.520700700002635,
+      "p95_nearest_rank_seconds": 8.77410659999805,
+      "matched": 5
+    },
+    "Hindi": {
+      "samples": 5,
+      "median_seconds": 19.723256299999775,
+      "p95_nearest_rank_seconds": 20.592592400000285,
+      "matched": 0
+    }
+  },
+  "critical_field_matches": 5,
+  "runtime_database_unchanged": true
+}

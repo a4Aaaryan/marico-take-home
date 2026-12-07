@@ -2,11 +2,63 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 3 — text conversation controller
+## Current checkpoint: Stage 4 — local model and file-based speech
+
+The optional runtime uses Qwen3-4B-Instruct-2507 Q4_K_M through a loopback-only llama.cpp server on the RTX 3060, faster-whisper small CPU INT8, and Kokoro-82M CPU with English/Hindi voice candidates. The business controller continues to own catalogue facts, quantities, permissions and order commitment. No paid API, remote inference, training or Kaggle runtime is required.
+
+Model downloads are explicit, resumable and checked against pinned source hashes. Calls run offline; missing files fail with a setup error. Weights, binaries, caches, audio and session databases stay out of git. See [the model manifest](results/stage4_model_manifest.json), [live smoke evidence](results/stage4_voice_smoke.json), and [cumulative regression evidence](results/stage4_verification.json).
+
+### Set up and run on the Windows laptop
+
+Use the Stage 1 environment instructions below first. Allow several GB of disk space for the models, extracted CUDA runtime, CPU packages and setup cache. The runtime preset uses four CPU threads, one LLM session, 4,096 context tokens and GPU offload; it does not install a CUDA PyTorch build.
+
+```powershell
+uv --cache-dir .cache/uv pip install --python .venv/Scripts/python.exe --index-strategy unsafe-best-match -r requirements-voice.lock.txt
+.venv/Scripts/python.exe -m scripts.download_models
+.venv/Scripts/python.exe -m scripts.start_llm
+```
+
+Keep that terminal running. In another terminal:
+
+```powershell
+.venv/Scripts/python.exe -m scripts.voice_chat
+# Or use the same real LLM with typed input:
+.venv/Scripts/python.exe -m scripts.chat --interpreter local
+```
+
+For a hidden background server, use `scripts.start_llm --background`; `scripts.start_llm --stop` checks the recorded process belongs to this workspace before stopping it. Logs and the PID stay under `runtime/`.
+
+The voice console accepts **mono PCM16 WAV at 16 kHz, at most 30 seconds**, and writes the assistant reply to `runtime/voice_reply.wav` at 24 kHz. It starts a simulated call for TEST-0063 and persists orders in the configured database. `/stop` invalidates the current summary; `/played` explicitly **simulates** playback completion. Generating an audio file never unlocks confirmation. This checkpoint has no browser microphone or natural-playback integration; those come next.
+
+To run the separate laptop benchmark and lightweight regression gate:
+
+```powershell
+.venv/Scripts/python.exe -m scripts.voice_smoke
+.venv/Scripts/python.exe -m scripts.verify_stage4
+```
+
+The live smoke test uses synthesized input fixtures and a disposable database. It records cold voice loading, ten warm STT → real LLM → business controller → complete WAV turns, confidence diagnostics, critical SKU/quantity matches, and combined process/system memory samples. Its order demonstrations use simulated playback completion. These measurements do **not** establish microphone accuracy, noise robustness, human-approved pronunciation, or the full 19-scenario voice evaluation. The verified voice-language list remains empty pending that review. CI runs all contracts with fake speech providers and downloads no models.
+
+### Measured local baseline
+
+The final run uses ten independent calls: five English and five Hindi requests for P001 with varied quantities. Identity/permission setup is typed for those timed cases; separate order demonstrations use synthesized speech throughout.
+
+| Candidate | SKU + quantity matches | Median response | p95 response | Separate spoken order demo |
+|---|---:|---:|---:|---|
+| English | 5/5 | 8.52 s | 8.77 s | Captured INR 1,760 order after simulated playback completion |
+| Hindi | 0/5 | 19.72 s | 20.59 s | Failed identity transcription; no order placed |
+
+Across ten turns, median was **8.77 s**, p95 **20.59 s**. New-process speech loading plus first synthesis/transcription took **25.94 s**, with the LLM server already loaded. Peak combined Python/server RSS was **4.96 GiB**, minimum available system RAM **2.59 GiB**, and peak whole-system VRAM **3,629 MiB / 6,144 MiB**, sampled once per second. This establishes hardware fit and a zero-API baseline, but **misses the planned latency targets**. Hindi pack-size and assent recognition remain blocking gaps. Neither language has passed human microphone/pronunciation review.
+
+An initial intent prompt yielded only 1/10 field matches. Explicit action definitions/examples fixed the tested English requests; those failed runs are retained separately as diagnostic history. Long clarification audio contributes to Hindi latency. [CPU TTS tuning](results/stage4_tts_tuning.json) found four threads faster than one or two for the tested phrase. Further work should prioritise speech quality, shorter clarification prompts, and time to first playable audio before adding extensions.
+
+Runtime sources: [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13045), [Qwen quantization](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), and [bundled Windows espeak loader](https://github.com/thewh1teagle/espeakng-loader). English phonemization uses the pinned small spaCy resource. PyAV is pinned to 15.1.0 because the newer decoder removed an API required by the selected Whisper implementation.
+
+## Stage 3 — text conversation controller retained
 
 Stage 3 adds a persistent controller over the unchanged order-commit safeguards. It handles identity/permission, product/pack/quantity clarification, callbacks with separately confirmed future IST times, complaints, human requests, refusals, do-not-call, market insights, own-history enquiries, and one stock-aware cross-sell based on the supplied retailer hint. An opt-out cancels pending callbacks; it applies immediately without requiring identity or a second confirmation.
 
-The default interpreter is a **bounded diagnostic rule parser**, explicitly identified in every response and test report. It is not an LLM, an unrestricted natural-language agent, or a voice prototype. English/Hindi templates and a small set of quantity expressions are supported for text testing. A loopback-only llama.cpp adapter is implemented and mock-tested; no model has been downloaded or run at this checkpoint. The verified voice-language list remains empty.
+The default text interpreter is a **bounded diagnostic rule parser**, explicitly identified in every response and test report. English/Hindi templates and bounded quantity expressions support reproducible text testing. Stage 3 tested the loopback llama.cpp adapter with mock transport; Stage 4 separately adds live-model evidence. The diagnostic rule results remain separate from AI and speech results.
 
 ### Run the text diagnostic
 
@@ -43,7 +95,7 @@ Turn IDs prevent replaying an addition or callback. If execution is interrupted 
 
 ### Remaining scope
 
-No microphone, TTS, actual playback, browser interface or live LLM validation is included yet. Full contact-attempt/callback execution scheduling, statistical replenishment ranking, cross-call preferences, inbound assistance and production authentication remain later checkpoints. Basic calling-window/DNC gates and current-retailer isolation are already enforced. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
+Stage 3 itself covers text; Stage 4 supplies the model and speech runtime described above. Browser microphone and natural playback, full contact-attempt/callback execution scheduling, statistical replenishment ranking, cross-call preferences, inbound assistance and production authentication remain later checkpoints. Basic calling-window/DNC gates and current-retailer isolation are already enforced. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
 
 ## Stage 2 — transactional order core retained
 
@@ -153,4 +205,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Integrate and measure the actual local STT, language-model and TTS runtime on the target laptop, then connect the browser audio/playback events. Retain all text and order checks, test real microphone speech, and record actual combined memory and latency. The current diagnostic rule parser and simulated playback events must not be used as evidence that voice or the language model works.
+Connect browser push-to-talk, playback-completion events and an immediate stop control. Test human microphone speech, review English/Hindi pronunciation and improve the measured speech bottlenecks before enabling additional features. Retain all prior tests. Rules, synthetic speech loops and simulated completion events cannot establish real microphone or natural-playback reliability.

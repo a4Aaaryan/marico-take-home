@@ -1,0 +1,45 @@
+"""Model-free cumulative regressions; live model evidence is stored separately."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+from app.workbook import profile_workbook
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    sources = ['Marico_Synthetic_Data.xlsx', 'Marico_Candidate_Challenge (002).docx', 'IMPLEMENTATION_PLAN_V5.md', 'MARICO_EVALUATOR_BRIEF_V2.md']
+    def fingerprints():
+        return {name: hashlib.sha256((root/name).read_bytes()).hexdigest() for name in sources}
+    before = fingerprints()
+    results = root / 'results'
+    results.mkdir(exist_ok=True)
+    run = subprocess.run([sys.executable, '-m', 'pytest', '-q', '--junitxml', str(results/'stage4_tests.xml')], cwd=root)
+    suites = ET.parse(results/'stage4_tests.xml').getroot().findall('testsuite')
+    after = fingerprints()
+    workbook, _ = profile_workbook(root/sources[0])
+    scenarios = {row['Scenario_ID']:'not_tested' for row in workbook['Call_Scenarios']}
+    for suite in suites:
+        for case in suite.findall('testcase'):
+            match = re.match(r'test_(CS\d{2})_', case.get('name',''))
+            if match and match[1] in scenarios and case.get('classname')=='tests.test_scenarios':
+                scenarios[match[1]] = 'failed' if case.find('failure') is not None or case.find('error') is not None else 'skipped' if case.find('skipped') is not None else 'passed'
+    report = {'stage': 4, 'passed': run.returncode==0 and before==after and all(v=='passed' for v in scenarios.values()),
+              'test_counts': {key:sum(int(s.get(key,0)) for s in suites) for key in ['tests','failures','errors','skipped']},
+              'source_files_unchanged': before==after, 'source_sha256': after,
+              'scope': 'cumulative Stage 1–3 plus speech boundary, confidence and playback safety contracts; fake speech providers',
+              'scenario_suite': {'modality':'text', 'interpreter':'diagnostic_rules', 'results':scenarios, 'passed':sum(v=='passed' for v in scenarios.values()), 'total':len(scenarios)},
+              'live_models_run_by_this_command': False,
+              'live_model_evidence': 'results/stage4_voice_smoke.json; generate separately on target laptop',
+              'voice_validated': False, 'verified_voice_languages': [], 'paid_api_requests': 0}
+    (results/'stage4_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+    print(json.dumps(report, indent=2))
+    raise SystemExit(0 if report['passed'] else 1)
+
+
+if __name__ == '__main__':
+    main()

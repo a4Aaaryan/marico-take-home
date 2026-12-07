@@ -1,0 +1,14 @@
+# Optional Stage 4 runtime; base/CI tests do not download models.
+faster-whisper==1.2.1
+kokoro==0.9.4
+soundfile==0.13.1
+espeakng-loader==0.2.4
+psutil==7.2.2
+transformers==4.51.3
+huggingface-hub==0.30.2
+numpy==2.2.6
+ctranslate2==4.6.0
+av==15.1.0
+# Reuse the CPU-only torch already installed on this laptop.
+torch==2.14.0+cpu
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
