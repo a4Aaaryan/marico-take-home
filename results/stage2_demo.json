@@ -1,0 +1,60 @@
+{
+  "modality": "typed_core_simulation",
+  "voice_validated": false,
+  "playback_source": "simulated natural-end acknowledgement; no actual audio",
+  "simulation_time": "2026-11-20T17:00:00+05:30",
+  "initial_quantity": 10,
+  "corrected_quantity": 15,
+  "summary": {
+    "playback": {
+      "version": 2,
+      "utterance_id": "a83174094827462382089fc38525ea1b",
+      "generation": 3
+    },
+    "cart": {
+      "version": 2,
+      "lines": [
+        {
+          "sku_id": "P001",
+          "product_name": "Parachute Coconut Oil",
+          "pack_size": "500 ml",
+          "selling_unit": "piece",
+          "quantity": 15,
+          "unit_price_paise": 17600,
+          "line_total_paise": 264000
+        }
+      ],
+      "total_paise": 264000
+    },
+    "text": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00. Total INR 2640.00. Shall I capture this order?"
+  },
+  "playback_acknowledged": true,
+  "receipt": {
+    "order_id": "ORD-a8cf7b76374f4a429a00c0fcdcebdc70",
+    "retailer_id": "R063",
+    "distributor_id": "D007",
+    "status": "reserved",
+    "confirmation_status": "confirmed",
+    "total_paise": 264000,
+    "currency": "INR",
+    "created_at": "2026-11-20T17:00:00+05:30",
+    "draft_version": 2,
+    "lines": [
+      {
+        "sku_id": "P001",
+        "product_name": "Parachute Coconut Oil",
+        "pack_size": "500 ml",
+        "selling_unit": "piece",
+        "quantity": 15,
+        "unit_price_paise": 17600,
+        "line_total_paise": 264000
+      }
+    ],
+    "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
+  },
+  "retry_returned_same_receipt": true,
+  "persisted_order_count": 1,
+  "source_stock_units": 26,
+  "remaining_available_units": 11,
+  "database_scope": "isolated temporary fixture; default runtime database unchanged"
+}

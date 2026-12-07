@@ -1,7 +1,7 @@
 """Shared contracts. The controller, never the model, owns commit authority."""
 from enum import StrEnum
 from typing import Literal, Protocol
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class State(StrEnum):
@@ -37,9 +37,60 @@ class SessionContext(BaseModel):
 
 
 class SummaryPlayback(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    version: int = Field(ge=1)
+    utterance_id: str = Field(min_length=1, max_length=80)
+    generation: int = Field(ge=1)
+
+
+class CartEdit(BaseModel):
+    """Exact SKU and sellable units; ambiguity must be resolved before this tool."""
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    operation: Literal["set", "add", "remove"] = "set"
+    sku_id: str = Field(pattern=r"^P\d{3}$")
+    quantity: int | None = Field(default=None, ge=1, le=100000)
+    unit: str = Field(default="sellable_unit", min_length=1, max_length=40)
+
+    @model_validator(mode="after")
+    def validate_quantity(self):
+        if self.operation != "remove" and self.quantity is None:
+            raise ValueError("An exact positive quantity is required")
+        if self.operation == "remove" and self.quantity is not None:
+            raise ValueError("Remove targets the whole SKU line; do not supply a quantity")
+        return self
+
+
+class CartLine(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    sku_id: str
+    product_name: str
+    pack_size: str
+    selling_unit: str
+    quantity: int
+    unit_price_paise: int
+    line_total_paise: int
+
+
+class Cart(BaseModel):
+    model_config = ConfigDict(frozen=True)
     version: int
-    utterance_id: str
-    generation: int
+    lines: list[CartLine] = Field(default_factory=list)
+    total_paise: int
+
+
+class OrderSummary(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    playback: SummaryPlayback
+    cart: Cart
+    text: str
+
+
+class ConfirmationEvidence(BaseModel):
+    """Controller input. A model's action='confirm' alone is never sufficient."""
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    playback: SummaryPlayback
+    transcript: str = Field(min_length=1, max_length=500)
+    input_id: str = Field(min_length=1, max_length=100)
 
 
 class RecommendationEvidence(BaseModel):

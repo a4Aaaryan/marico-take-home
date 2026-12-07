@@ -1,0 +1,48 @@
+{
+  "stage": 2,
+  "scope": "scoped transactional order core; includes all Stage 1 regressions",
+  "passed": true,
+  "test_counts": {
+    "tests": 118,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "source_files_unchanged": true,
+  "source_sha256": {
+    "Marico_Synthetic_Data.xlsx": "ae0c07a92988e2ae51c3e1792f7b5ed82dc6b5b965ec9ff8fab3a63274e167b7",
+    "Marico_Candidate_Challenge (002).docx": "63c0453a048d21ec696a30487b7714f9d8a3776954b81dcfa4b1020aa6503285",
+    "IMPLEMENTATION_PLAN_V5.md": "a829e9215ed80a62a641beb33c79d93914ec3a6691a40bce0e490e3c16f71acd",
+    "MARICO_EVALUATOR_BRIEF_V2.md": "a5af332b7a73029add2a887b6361c7e33035c0bcce2708cf2765d91d0f739eef"
+  },
+  "simulation_time": "2026-11-20T17:00:00+05:30",
+  "implemented": [
+    "stage1_foundation",
+    "additive_runtime_migration",
+    "session_scoped_identity_and_distributor",
+    "dnc_and_window_gates",
+    "versioned_cart",
+    "grounded_summary",
+    "playback_cancellation_and_completion",
+    "explicit_confirmation",
+    "atomic_stock_reservation",
+    "idempotent_receipt",
+    "audit_evidence",
+    "restart_recovery"
+  ],
+  "not_implemented": [
+    "natural_language_controller",
+    "callbacks_and_complaints",
+    "full_contact_scheduler",
+    "voice_runtime",
+    "browser_interface",
+    "recommendations",
+    "cross_call_memory",
+    "inbound_assistance"
+  ],
+  "voice_validated": false,
+  "verified_languages": [],
+  "conversation_scenarios_passed": null,
+  "note": "Core invariant tests are not end-to-end conversation or voice scenario passes.",
+  "paid_api_requests": 0
+}

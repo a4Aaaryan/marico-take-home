@@ -2,7 +2,36 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 1 — foundation
+## Current checkpoint: Stage 2 — transactional order core
+
+Stage 2 builds on the validated Stage 1 foundation. It adds persistent, retailer-scoped sessions; exact SKU cart edits; full authoritative summaries; playback/version-bound confirmation; transactional stock reservation; idempotent receipts; and audit evidence. An additive runtime migration preserves the original source schema and data.
+
+The demonstration at this checkpoint uses **typed Python inputs and simulated playback-completion events**. Speech, natural-language interpretation, and the browser are not implemented yet. No preferred language is marked verified. The core checks are not equivalent to passing the 19 end-to-end conversation scenarios.
+
+### Initialise and exercise Stage 2
+
+```powershell
+.venv/Scripts/python.exe -m scripts.import_workbook
+.venv/Scripts/python.exe -m scripts.migrate_orders
+.venv/Scripts/python.exe -m scripts.demo_orders --output results/stage2_demo.json
+.venv/Scripts/python.exe -m scripts.verify_stage2
+```
+
+The demo uses an isolated temporary database. For R063, it changes P001 from 10 to 15 pieces, prepares the full summary, simulates completed playback, explicitly confirms, and retries confirmation. The result is one reserved order for **INR 2,640**, with distributor stock decreasing from 26 to 11. The default database is not modified by the demo.
+
+`OrderEngine` is an internal controller service, not a public model tool. A future browser/voice controller must issue fresh input IDs and pass playback events only from the current session. `ActionProposal(action="confirm")` cannot independently commit an order. Unknown boxes/litres require clarification before canonical sellable-unit input; no conversion is guessed. The English summary template and small English/Hindi assent whitelist are conservative core mechanisms, not verified conversational language support.
+
+Order capture reserves synthetic distributor inventory; it is not shipment or delivery and does not update retailer on-hand stock. Existing stock status/update timestamps retain their source-snapshot meaning; use `available_units` for live available-to-promise checks.
+
+### Regression checkpoints and repository
+
+- `scripts.verify_stage1` retains the original foundation checks.
+- `scripts.verify_stage2` runs the cumulative suite, including every Stage 1 test.
+- `results/stage2_verification.json` and `results/stage2_tests.xml` contain actual local evidence.
+- `.github/workflows/tests.yml` runs the cumulative gate and typed demo on pushes to `main` and pull requests. GitHub execution status is separate from local results.
+- Repository: [a4Aaaryan/marico-take-home](https://github.com/a4Aaaryan/marico-take-home). Tested stage checkpoints are pushed to `main`.
+
+## Stage 1 — foundation retained
 
 Implemented:
 
@@ -15,7 +44,7 @@ Implemented:
 - Non-destructive re-import: identical input is a no-op; a different source or schema requires an explicit migration/new database.
 - Repeatable regression gate and machine-readable verification artifacts.
 
-The order engine, dialogue, model runtime, and browser interface are later stages. There is no runnable voice product at this checkpoint. No language is marked verified and extension feature flags remain off.
+The original foundation remains covered by regression tests. Extension feature flags remain off.
 
 ## Setup on Windows PowerShell
 
@@ -81,4 +110,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Build the scoped order engine on this foundation: draft edits, authoritative summaries, playback/version confirmation, transactional reservation, structured receipts, and idempotency. Add meaningful order and privacy tests while keeping the Stage 1 suite green. Voice setup is a separately measured integration step; no performance or language claim is made yet.
+Integrate the natural-language conversation controller, scoped tools, and supplied exception scenarios with the tested order core. Preserve the foundation and order invariants. Voice setup remains a separately measured integration step; no performance or language claim is made yet.
