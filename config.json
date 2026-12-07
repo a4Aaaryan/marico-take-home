@@ -1,0 +1,15 @@
+{
+  "database": "runtime/marico.sqlite3",
+  "workbook": "Marico_Synthetic_Data.xlsx",
+  "simulation_time": "2026-11-20T17:00:00+05:30",
+  "stt_provider": "local",
+  "llm_provider": "local",
+  "tts_provider": "local",
+  "llm_url": "http://127.0.0.1:8081/v1/chat/completions",
+  "llm_model": "qwen3-4b",
+  "language_candidates": ["English", "Hindi"],
+  "verified_languages": [],
+  "language_coverage_status": "candidates_pending_microphone_review",
+  "features": {"memory": false, "inbound": false, "stock_updates": false},
+  "soft_deadline_ist": "2026-12-10T15:30:00+05:30"
+}

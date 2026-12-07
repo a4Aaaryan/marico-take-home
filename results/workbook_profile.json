@@ -1,0 +1,66 @@
+{
+  "row_counts": {
+    "README": 9,
+    "Retailer_Master": 100,
+    "Product_Master": 20,
+    "Purchase_History": 1000,
+    "Distributor_Inventory": 200,
+    "Retailer_Preferences": 100,
+    "Call_Scenarios": 19
+  },
+  "snapshot_date": "2026-11-20",
+  "distributors": 10,
+  "languages": {
+    "Hindi": 30,
+    "Gujarati": 10,
+    "Marathi": 10,
+    "Tamil": 15,
+    "Telugu": 10,
+    "Kannada": 5,
+    "Malayalam": 5,
+    "Bengali": 5,
+    "Odia": 5,
+    "Assamese": 5
+  },
+  "do_not_call_retailers": [
+    "R001",
+    "R025",
+    "R082"
+  ],
+  "calling_windows": {
+    "15:00-17:00": 19,
+    "17:00-19:00": 40,
+    "10:00-12:00": 12,
+    "12:00-14:00": 29
+  },
+  "inventory_status": {
+    "Available": 141,
+    "Low stock": 43,
+    "Out of stock": 16
+  },
+  "history_rows_per_retailer": {
+    "10": 100
+  },
+  "warnings": [
+    "README states 100 inventory rows; supplied workbook contains 200.",
+    "README states 20 scenarios; supplied workbook contains 19.",
+    "Saffola Gold has both 1-litre and 5-litre SKUs; confirm units and any pack substitution.",
+    "History is a retailer–SKU summary, not a complete sales time series."
+  ],
+  "checks": {
+    "required_schemas": "passed",
+    "required_cells": "passed",
+    "unique_keys": "passed",
+    "foreign_keys": "passed",
+    "complete_inventory": "passed",
+    "nonnegative_stock": "passed",
+    "positive_quantities_and_moq": "passed",
+    "exact_money": "passed",
+    "stock_status": "passed",
+    "preference_consistency": "passed",
+    "calling_windows": "passed",
+    "snapshot_alignment": "passed"
+  },
+  "workbook_sha256": "ae0c07a92988e2ae51c3e1792f7b5ed82dc6b5b965ec9ff8fab3a63274e167b7",
+  "workbook_filename": "Marico_Synthetic_Data.xlsx"
+}

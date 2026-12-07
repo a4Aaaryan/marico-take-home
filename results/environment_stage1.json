@@ -1,0 +1,22 @@
+{
+  "python": "3.12.0",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "environment": "project_venv",
+  "system_site_packages": true,
+  "free_disk_gib": 21.8,
+  "gpu_nvidia_smi": "NVIDIA GeForce RTX 3060 Laptop GPU, 6144 MiB, 661 MiB",
+  "packages": {
+    "fastapi": "0.115.12",
+    "pydantic": "2.11.4",
+    "uvicorn": "0.34.2",
+    "httpx": "0.28.1",
+    "pytest": "8.3.5",
+    "torch": "2.14.0+cpu",
+    "faster-whisper": null,
+    "kokoro": null,
+    "llama-cpp-python": null
+  },
+  "voice_benchmarked": false,
+  "verified_languages": [],
+  "note": "GPU availability does not establish model fit, CUDA-enabled inference, or voice performance. RAM is user-supplied as 16 GB; not independently probed here."
+}
