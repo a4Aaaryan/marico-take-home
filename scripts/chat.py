@@ -13,10 +13,12 @@ from app.orders import OrderEngine
 from app.settings import load_settings
 
 
-def make_controller(settings,root,database,interpreter_name):
+def make_controller(settings,root,database,interpreter_name,*,scheduled=False):
     import_workbook(root/settings.workbook,database)
     interpreter=LocalLLMInterpreter(settings.llm_url,settings.llm_model) if interpreter_name=='local' else None
-    return ConversationController(OrderEngine(database,SimulationClock(settings.simulation_time)),interpreter)
+    return ConversationController(OrderEngine(database,SimulationClock(settings.simulation_time)),interpreter,
+                                  contact_policy=settings.contact_policy if scheduled else None,
+                                  verified_languages=settings.verified_languages,candidate_demo=scheduled)
 
 
 def run_demo(settings,root):

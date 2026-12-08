@@ -36,11 +36,15 @@ def main(stage=4):
               'live_models_run_by_this_command': False,
               'live_model_evidence': ['results/stage4_voice_smoke.json', 'results/stage4_voice_smoke_improved.json'],
               'voice_validated': False, 'verified_voice_languages': [], 'paid_api_requests': 0}
-    if stage==5:
+    if stage>=5:
         report['scope']+='; browser WebSocket boundaries, cancellation, single-call isolation and durable outcomes'
         report['browser_evidence']='results/stage5_browser_verification.json; separately generated in Edge with fake speech'
         report['live_model_evidence'].append('results/stage5_local_model_smoke.json; separate local-model transport probe')
         report['human_voice_review']='deferred at user request; Stage 4 acceptance gaps remain open'
+    if stage>=6:
+        report['scope']+='; scoped replenishment evidence, contact limits, transactional callback admission and source-policy audit'
+        report['policy_evidence']='results/stage6_policy_report.json; separate reproducible CPU source audit'
+        report['browser_evidence']='results/stage6_browser_verification.json; separately generated in Edge with fake speech'
     (results/f'stage{stage}_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report['passed'] else 1)

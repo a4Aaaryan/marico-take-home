@@ -23,12 +23,18 @@ from app.workbook import json_text
 
 
 class ConversationController:
-    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None):
+    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False):
         self.engine=engine
-        self.tools=BusinessTools(engine)
+        from app.settings import ContactPolicy
+        policy=contact_policy or ContactPolicy()
+        self.tools=BusinessTools(engine,pitch_limit=policy.pitch_limit,rejection_cooldown_days=policy.rejection_cooldown_days)
         self.interpreter=interpreter or RuleInterpreter()
         self._lock=RLock()
         migrate_conversations(engine.database)
+        self.scheduler=None
+        if contact_policy is not None:
+            from app.scheduling import Scheduler
+            self.scheduler=Scheduler(engine,contact_policy,verified_languages,candidate_demo=candidate_demo)
 
     def _settings(self,token):
         with connection(self.engine.database) as conn:
@@ -67,13 +73,17 @@ class ConversationController:
             'summary':summary.playback.model_dump() if summary else None,
             'outcome':outcome,'recommendation':recommendation,'interpreter':self.interpreter.name,
             'modality':'text','voice_validated':False,
+            'replenishment':self.tools.replenishment(token) if state['permission'] and state['state']==State.DISCOVERY and not self.engine.cart(token).lines else [],
         }
 
-    def start_call(self,contact_id: str,*,language: str = 'English') -> dict:
+    def start_call(self,contact_id: str,*,language: str = 'English',callback_id: str | None = None) -> dict:
         if language not in {'English','Hindi'}:
             raise OrderError('UNSUPPORTED_LANGUAGE','This diagnostic supports only English/Hindi text; voice is unverified')
         with self._lock:
-            opened=self.engine.open_session(contact_id)
+            if callback_id and self.scheduler is None:
+                raise OrderError('SCHEDULING_UNAVAILABLE','Callback dispatch requires the scheduled browser runtime')
+            admission=self.scheduler.admission(language,callback_id) if self.scheduler else None
+            opened=self.engine.open_session(contact_id,admission=admission)
             with self.engine._transaction() as conn:
                 conn.execute('INSERT INTO conversation_sessions(session_id,language) VALUES (?,?)',(opened['session_id'],language))
             token=opened['token']
@@ -247,6 +257,7 @@ class ConversationController:
         self._cancel_if_needed(token)
         context=self.tools.context(token)
         context={**context,'state':state['state'],'language':settings['language'],'pending':pending,'cart':self.engine.cart(token).model_dump(),'catalogue':[{k:p[k] for k in ['sku_id','name','brand','pack_size']} for p in self.engine.catalogue(token)]}
+        context['replenishment']=[{key:p[key] for key in ('sku_id','name','pack_size','proposed_units','reason_codes')} for p in self.tools.replenishment(token)]
         try:
             proposal=self.interpreter.interpret(text,context)
             if not isinstance(proposal,ActionProposal):
@@ -342,6 +353,14 @@ class ConversationController:
             facts='; '.join(f"{p['sku_id']} {p['name']} {p['pack_size']}: INR {p['billing_price_paise']/100:.2f}, {p['available_units']} units available" for p in found[:4])
             return self._response(token,facts,'CATALOGUE_FACTS')
         if action=='recommend':
+            if not self.engine.cart(token).lines:
+                suggestions=self.tools.replenishment(token)
+                if not suggestions:
+                    return self._response(token,self._say(token,'No supported in-stock estimate is available. What do you currently need?','अभी उपलब्ध स्टॉक से भरोसेमंद अनुमान नहीं बन पाया। आपको क्या चाहिए?'),'NO_REPLENISHMENT')
+                phrases=[f"{p['name']} {p['pack_size']}: {p['proposed_units']} {p['selling_unit']}{'s' if p['proposed_units']!=1 else ''}" for p in suggestions if p['proposed_units'] is not None]
+                reply=self._say(token,'From your own purchase summaries, discussion estimates are: ','आपके अपने खरीद सारांश से चर्चा के लिए अनुमान हैं: ')+'; '.join(phrases)
+                reply+=self._say(token,'. What do you actually need today? Nothing has been added.','। आज आपको वास्तव में क्या चाहिए? ड्राफ्ट में कुछ नहीं जोड़ा।')
+                return self._response(token,reply,'REPLENISHMENT_SUGGESTED')
             return self._offer(token)
         if action in {'set_quantity','add_quantity','remove_item'}:
             return self._edit(token,text,proposal,was_summary)
@@ -362,6 +381,8 @@ class ConversationController:
         own=suggestion['own_history']
         fact=self._say(token,'You have purchased this before. ','आपने इसे पहले खरीदा है। ') if own else ''
         reply=fact+self._say(token,f"Would {suggestion['name']} {suggestion['pack_size']} be useful? You can decline.",f"क्या {suggestion['name']} {suggestion['pack_size']} चाहिए? आप मना कर सकते हैं।")
+        if suggestion.get('kind')=='trade_up':
+            reply=self._say(token,f"Would you prefer {suggestion['name']} {suggestion['pack_size']} instead of 200 ml? Your draft stays unchanged until you specify the pack and quantity.",f"क्या 200 मिलीलीटर की जगह {suggestion['name']} {suggestion['pack_size']} चाहिए? सही पैक और मात्रा बताए बिना ड्राफ्ट नहीं बदलूँगा।")
         return self._response(token,reply,'CROSS_SELL_OFFERED',recommendation=suggestion)
 
     def _edit(self,token,text,proposal,was_summary):
@@ -404,6 +425,12 @@ class ConversationController:
             return self._clarify(token,'Please confirm the number of packs and their pack size. I will not guess a volume conversion.','कृपया पैक की संख्या और आकार बताएं। मैं लीटर से पैक अनुमान नहीं लगाऊँगा।','CLARIFY_UNIT',pending={'kind':'unit','sku_id':product['sku_id']})
         if quantity is None and proposal.action!='remove_item':
             return self._clarify(token,'How many sellable units of this exact SKU would you like?','इस उत्पाद के कितने बिक्री पैक चाहिए?','CLARIFY_QUANTITY',pending={'kind':'quantity','sku_id':product['sku_id']})
+        # A trade-up is an alternative. Never silently turn acceptance into two packs.
+        trade_up=product['sku_id']=='P001' and settings['offered_sku']=='P001' and any(line.sku_id=='P002' for line in self.engine.cart(token).lines)
+        if trade_up and proposal.action!='remove_item' and self.tools.context(token)['preferences']['cross_sell_hint']=='Parachute 200 ml to 500 ml trade-up':
+            keep_both=bool(re.search(r'\bkeep both\b|\bboth packs\b|दोनों पैक|दोनों रख',normalise(text)))
+            if not keep_both:
+                return self._clarify(token,'The 500 ml suggestion is an alternative to 200 ml. To switch, first ask to remove P002, then request P001 with its exact quantity. If you want both, explicitly say keep both packs. Your draft is unchanged.','500 मिलीलीटर का सुझाव 200 मिलीलीटर की जगह है। बदलने के लिए पहले P002 हटाने को कहें, फिर P001 की सही मात्रा बताएँ। दोनों चाहिए तो साफ कहें दोनों पैक रखें। ड्राफ्ट नहीं बदला।','CLARIFY_TRADE_UP',critical=False)
         operation={'set_quantity':'set','add_quantity':'add','remove_item':'remove'}[proposal.action]
         if re.search(r'\b(change|make|set|update|instead)\b',normalise(text)):
             operation='set'

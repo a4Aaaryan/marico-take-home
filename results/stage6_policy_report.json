@@ -1,0 +1,131 @@
+{
+  "stage": 6,
+  "simulation_time": "2026-11-20T17:00:00+05:30",
+  "source_rows": 1000,
+  "production_policy": "rounded historical mean, MOQ/stock bounded; current stated need wins",
+  "baseline_quantity_means": {
+    "last_order": 9.654,
+    "historical_mean": 10.105
+  },
+  "due_counts": {
+    "old_sku_days_over_retailer_cadence": 739,
+    "retailers_latest_order_over_cadence": 21,
+    "sku_implied_interval_proxy": 509
+  },
+  "explanation_audit": {
+    "audited_in_stock_rows": 920,
+    "emitted_reasons": 4374,
+    "supported_reasons": 4374,
+    "fidelity": 1.0,
+    "unsupported_numeric_fields": 0
+  },
+  "queue": {
+    "verified_language_eligible": 0,
+    "manual_candidate_eligible": 4,
+    "manual_candidates": [
+      {
+        "contact_id": "TEST-0042",
+        "retailer_id": "R042",
+        "name": "Balaji Provisions",
+        "preferred_language": "Hindi",
+        "calling_window": "17:00-19:00",
+        "eligible": true,
+        "reason_codes": [],
+        "callback_id": null,
+        "callback_due_at": null,
+        "consented_callback": false,
+        "elapsed_days": 12,
+        "retailer_cadence_days": 9,
+        "urgency": 1.3333333333333333,
+        "due_by_cadence": true,
+        "language_mode": "candidate_demo",
+        "outside_window_override": false
+      },
+      {
+        "contact_id": "TEST-0083",
+        "retailer_id": "R083",
+        "name": "Patel General Store",
+        "preferred_language": "Hindi",
+        "calling_window": "17:00-19:00",
+        "eligible": true,
+        "reason_codes": [],
+        "callback_id": null,
+        "callback_due_at": null,
+        "consented_callback": false,
+        "elapsed_days": 9,
+        "retailer_cadence_days": 12,
+        "urgency": 0.75,
+        "due_by_cadence": false,
+        "language_mode": "candidate_demo",
+        "outside_window_override": false
+      },
+      {
+        "contact_id": "TEST-0063",
+        "retailer_id": "R063",
+        "name": "Mahalaxmi Mart",
+        "preferred_language": "Hindi",
+        "calling_window": "17:00-19:00",
+        "eligible": true,
+        "reason_codes": [],
+        "callback_id": null,
+        "callback_due_at": null,
+        "consented_callback": false,
+        "elapsed_days": 7,
+        "retailer_cadence_days": 18,
+        "urgency": 0.3888888888888889,
+        "due_by_cadence": false,
+        "language_mode": "candidate_demo",
+        "outside_window_override": false
+      },
+      {
+        "contact_id": "TEST-0059",
+        "retailer_id": "R059",
+        "name": "Sharma Agency",
+        "preferred_language": "Hindi",
+        "calling_window": "17:00-19:00",
+        "eligible": true,
+        "reason_codes": [],
+        "callback_id": null,
+        "callback_due_at": null,
+        "consented_callback": false,
+        "elapsed_days": 7,
+        "retailer_cadence_days": 23,
+        "urgency": 0.30434782608695654,
+        "due_by_cadence": false,
+        "language_mode": "candidate_demo",
+        "outside_window_override": false
+      }
+    ],
+    "automatic_outreach": false
+  },
+  "offline_sensitivity": {
+    "deployed": false,
+    "weights": [
+      0.25,
+      0.5,
+      0.25
+    ],
+    "shortage_over_excess_cost_ratios": [
+      0.5,
+      1,
+      2
+    ],
+    "changed_quantity_counts": {
+      "0.5": 0,
+      "1": 0,
+      "2": 0
+    },
+    "interpretation": "Assumed three-point scenarios only. No observed needs, measured costs or validated performance gain."
+  },
+  "timing_seconds_excluding_import": 0.5071,
+  "compute": "CPU SQL and arithmetic only; no model inference",
+  "peer_records_sent_to_model": 0,
+  "paid_api_requests": 0,
+  "voice_validated": false,
+  "limitations": [
+    "Purchase summaries are not sequential baskets, retailer inventory or observed demand.",
+    "Captured orders are reservations, not delivery or sales.",
+    "No peer fallback, learned forecasts or deployed asymmetric-cost policy.",
+    "Contact limits are configurable prototype assumptions, not asserted Marico policy."
+  ]
+}

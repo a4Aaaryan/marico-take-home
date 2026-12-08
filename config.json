@@ -12,5 +12,13 @@
   "language_coverage_status": "candidates_pending_microphone_review",
   "features": {"memory": false, "inbound": false, "stock_updates": false},
   "speech": {"cpu_threads": 8, "beam_size": 3, "hindi_voice": "hf_alpha"},
+  "contact_policy": {
+    "unsolicited_interval_hours": 24,
+    "max_attempts_seven_days": 2,
+    "refusal_cooldown_days": 7,
+    "rejection_cooldown_days": 30,
+    "pitch_limit": 2,
+    "allow_consented_callback_outside_window": true
+  },
   "soft_deadline_ist": "2026-12-10T15:30:00+05:30"
 }

@@ -53,7 +53,7 @@ class RuleInterpreter:
             return ActionProposal(action='summary')
         if re.search(r'\bhistory\b|last (?:purchase|order)|previous purchase|पिछला ऑर्डर',n):
             return ActionProposal(action='history')
-        if re.search(r'\brecommend\b|\bsuggest\b|what else|सुझाव',n):
+        if re.search(r'\brecommend\b|\bsuggest\b|what else|what should i (?:buy|order|reorder)|सुझाव|क्या मंगाऊ',n):
             return ActionProposal(action='recommend')
         if re.search(r'\bprice\b|\bmrp\b|\bcost\b|available|availability|pack sizes|कीमत|दाम',n):
             return ActionProposal(action='catalogue',sku_hint=text[:120])

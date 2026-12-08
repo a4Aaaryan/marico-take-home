@@ -16,9 +16,10 @@ from app.orders import OrderError
 from app.settings import load_settings
 from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm
 from app.web_protocol import CONTROL, Start, Audio, Played, Stop, End
+from app.scheduling import DEMO_CONTACTS
 
 
-CONTACTS = ('TEST-0063','TEST-0059','TEST-0083','TEST-0042')
+CONTACTS = DEMO_CONTACTS
 STATIC = Path(__file__).parent/'static'
 
 
@@ -74,7 +75,7 @@ class BrowserCall:
     async def work(self, epoch, *, start=None, pcm=None, input_id=None):
         try:
             if start:
-                opened = await asyncio.to_thread(self.controller.start_call,start.contact_id,language=start.language)
+                opened = await asyncio.to_thread(self.controller.start_call,start.contact_id,language=start.language,callback_id=start.callback_id)
                 self.token = opened.pop('token')
                 if epoch != self.epoch or self.ending:
                     return
@@ -219,7 +220,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
     root = Path(root).resolve()
     if controller is None:
         from scripts.chat import make_controller
-        controller = make_controller(settings,root,database or root/settings.database,'local')
+        controller = make_controller(settings,root,database or root/settings.database,'local',scheduled=True)
     runtime = Runtime(controller,voice or configured_voice(settings,root))
     app = FastAPI(title='Marico local call desk',docs_url=None,redoc_url=None,openapi_url=None)
     app.state.runtime = runtime
@@ -245,16 +246,37 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
             contacts = [dict(row) for row in conn.execute(
                 'SELECT r.contact_id,r.name,r.distributor_id,r.language,p.calling_window,p.do_not_call FROM retailers r JOIN preferences p USING(retailer_id) WHERE r.contact_id IN (?,?,?,?) ORDER BY r.contact_id',CONTACTS)]
             counts = [dict(row) for row in conn.execute('SELECT language,COUNT(*) AS retailers FROM retailers GROUP BY language ORDER BY COUNT(*) DESC,language')]
-        now = settings.simulation_time.strftime('%H:%M')
+        now = controller.engine.clock.now().strftime('%H:%M')
+        queue = {r['contact_id']:r for r in controller.scheduler.queue(candidate_demo=True,language='English')} if controller.scheduler else {}
         for contact in contacts:
             start,end = contact['calling_window'].split('-')
             contact['eligible'] = not contact['do_not_call'] and start <= now < end
-        return {'contacts':contacts,'default_contact':'TEST-0063','simulation_time':settings.simulation_time.isoformat(),
+            if controller.scheduler:
+                queued=queue.get(contact['contact_id'])
+                if queued:
+                    contact['eligible']=queued['eligible']
+                    contact['eligibility_reasons']=queued['reason_codes']
+                    contact['callback_id']=queued['callback_id'] if queued['eligible'] else None
+        default = next((c['contact_id'] for c in contacts if c['contact_id']=='TEST-0063' and c['eligible']),None)
+        default = default or next((c['contact_id'] for c in contacts if c['eligible']),'')
+        return {'contacts':contacts,'default_contact':default,'simulation_time':controller.engine.clock.now().isoformat(),
                 'languages':[{'language':'English','retailers':0,'status':'candidate'},
                              *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
                 'verified_languages':settings.verified_languages,'voice_validated':False,
                 'interpreter':controller.interpreter.name,'api_cost_inr':0,'single_call':True,
                 'database_mode':'disposable' if disposable else 'persistent'}
+
+    @app.get('/api/schedule')
+    def schedule():
+        if controller.scheduler is None:
+            return {'enabled':False,'mode':'isolated_diagnostic','candidates':[],'verified_eligible':0}
+        verified=controller.scheduler.queue()
+        candidates=controller.scheduler.queue(candidate_demo=True,language='English')
+        return {'enabled':True,'mode':'manual_candidate_demo','candidates':candidates,
+                'verified_eligible':sum(r['eligible'] for r in verified),
+                'verified_total':len(verified),'simulation_time':controller.engine.clock.now().isoformat(),
+                'automatic_outreach':False,
+                'language_review_pending':not bool(settings.verified_languages)}
 
     @app.get('/health')
     def health():

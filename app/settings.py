@@ -21,6 +21,16 @@ class Speech(BaseModel):
     hindi_voice: Literal['hf_alpha','hf_beta','hm_omega','hm_psi'] = 'hf_alpha'
 
 
+class ContactPolicy(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    unsolicited_interval_hours: int = Field(default=24,strict=True,ge=1,le=168)
+    max_attempts_seven_days: int = Field(default=2,strict=True,ge=1,le=10)
+    refusal_cooldown_days: int = Field(default=7,strict=True,ge=1,le=90)
+    rejection_cooldown_days: int = Field(default=30,strict=True,ge=1,le=365)
+    pitch_limit: int = Field(default=2,strict=True,ge=1,le=3)
+    allow_consented_callback_outside_window: bool = True
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     database: str
@@ -36,6 +46,7 @@ class Settings(BaseModel):
     language_coverage_status: str = "pending"
     features: Features = Field(default_factory=Features)
     speech: Speech = Field(default_factory=Speech)
+    contact_policy: ContactPolicy = Field(default_factory=ContactPolicy)
     soft_deadline_ist: datetime
 
     @field_validator("simulation_time", "soft_deadline_ist")

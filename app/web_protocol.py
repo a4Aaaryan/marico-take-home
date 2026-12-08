@@ -13,6 +13,7 @@ class Start(Control):
     type: Literal['start']
     contact_id: str = Field(pattern=r'^TEST-\d{4}$')
     language: Literal['English','Hindi']
+    callback_id: str | None = Field(default=None,pattern=r'^CB-[a-f0-9]{32}$')
 
 
 class Audio(Control):

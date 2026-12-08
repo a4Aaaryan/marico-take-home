@@ -1,0 +1,19 @@
+{
+  "stage": 6,
+  "scope": "scheduled browser composition, recommendation display and agreed callback dispatch",
+  "speech": "synthetic browser microphone and fake STT/TTS; muted output",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "checks": {
+    "verified_language_gate_and_four_manual_contacts": true,
+    "own_history_estimates_only_after_permission_and_no_cart_mutation": true,
+    "spoken_recommendation_does_not_create_order": true,
+    "contact_limits_refreshed_after_end": true,
+    "consented_due_callback_starts_outside_window_once": true,
+    "callback_claimed_once_and_mobile_has_no_overflow": true,
+    "no_page_errors_or_external_requests": true
+  },
+  "console_errors": [],
+  "external_requests": [],
+  "passed": true
+}

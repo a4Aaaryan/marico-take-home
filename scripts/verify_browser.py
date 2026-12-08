@@ -69,16 +69,17 @@ def scalar(controller,sql):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel',choices=['msedge','chrome','chromium'],default='msedge')
+    parser.add_argument('--stage',type=int,choices=[5,6],default=5)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     from playwright.sync_api import sync_playwright
     settings, root = load_settings()
     results = root/'results'; results.mkdir(exist_ok=True)
-    report = {'stage':5,'scope':'real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller',
+    report = {'stage':args.stage,'scope':'real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller, contact scheduling disabled for isolated transport regressions',
               'browser_channel':args.channel,'microphone':'browser synthetic device only; ambient microphone never opened',
               'output':'synthetic silent WAV, browser muted; no human listening',
               'voice_validated':False,'paid_api_requests':0,'checks':{},'console_errors':[],'external_requests':[]}
-    path = results/'stage5_browser_verification.json'
+    path = results/('stage5_browser_verification.json' if args.stage==5 else 'stage6_transport_browser_verification.json')
     try:
         with TemporaryDirectory(prefix='stage5_browser_',dir=root/'runtime') as scratch:
             controller = make_controller(settings,root,Path(scratch)/'browser.sqlite3','rules')
@@ -94,7 +95,7 @@ def main():
                 page.goto(url)
                 page.locator('#start').wait_for(state='visible')
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
-                page.screenshot(path=str(results/'stage5_desktop.png'),full_page=True)
+                page.screenshot(path=str(results/f'stage{args.stage}_desktop.png'),full_page=True)
                 assert page.locator('#coverage').inner_text()=='0 / 100 retailers'
                 page.locator('summary').click()
                 assert page.locator('#languages').get_by_text('Tamil · 15 retailers',exact=True).is_visible()
@@ -140,7 +141,7 @@ def main():
                 assert scalar(controller,'SELECT total_paise FROM orders')==264000
                 assert scalar(controller,'SELECT COUNT(*) FROM orders')==1
                 report['checks']['natural_end_gates_fresh_confirmation_and_corrected_order']=True
-                page.screenshot(path=str(results/'stage5_confirmed.png'),full_page=True)
+                page.screenshot(path=str(results/f'stage{args.stage}_confirmed.png'),full_page=True)
                 page.locator('#end').click()
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
                 blocked = context.new_page()
@@ -171,7 +172,7 @@ def main():
                 report['checks']['microphone_denial_fails_without_turn']=True
                 page.locator('#end').click(); page.wait_for_function("() => !document.querySelector('#start').disabled")
                 page.set_viewport_size({'width':390,'height':844})
-                page.screenshot(path=str(results/'stage5_mobile.png'),full_page=True)
+                page.screenshot(path=str(results/f'stage{args.stage}_mobile.png'),full_page=True)
                 assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth')
                 report['checks']['mobile_layout_without_horizontal_overflow']=True
                 assert not report['console_errors'],report['console_errors']

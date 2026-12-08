@@ -5,12 +5,15 @@ from uuid import uuid4
 
 from app.database import connection
 from app.orders import OrderEngine,OrderError
+from app.statistics import StatisticalPolicy
 from app.workbook import json_text
 
 
 class BusinessTools:
-    def __init__(self,engine: OrderEngine):
+    def __init__(self,engine: OrderEngine,*,pitch_limit=2,rejection_cooldown_days=30):
         self.engine=engine
+        self.statistics=StatisticalPolicy(engine,pitch_limit=pitch_limit)
+        self.rejection_cooldown_days=rejection_cooldown_days
 
     def context(self,token: str) -> dict:
         with connection(self.engine.database) as conn:
@@ -87,32 +90,13 @@ class BusinessTools:
             return self._finish(conn,s,'insight',{'insight_id':insight})
 
     def cross_sell(self,token: str) -> dict | None:
-        context=self.context(token)
-        products=self.engine.catalogue(token)
-        cart={l.sku_id for l in self.engine.cart(token).lines}
-        if not cart:
-            return None
-        hint=context['preferences']['cross_sell_hint']
-        mappings={
-            'Saffola Gold replenishment':['P006','P007'],
-            'Saffola Oats cross-sell':['P009','P010','P011'],
-            'Livon / Set Wet personal care cross-sell':['P012','P013','P014','P015'],
-            'Parachute 200 ml to 500 ml trade-up':['P001'] if 'P002' in cart else [],
-        }
-        candidates=mappings.get(hint,[])
-        history={h['sku_id']:h for h in context['history']}
-        with connection(self.engine.database) as conn:
-            s=self.engine._session(conn,token)
-            rejected={r[0] for r in conn.execute('SELECT sku_id FROM recommendation_rejections WHERE retailer_id=? AND expires_at>?',(s['retailer_id'],self.engine.clock.now().isoformat()))}
-        valid=[p for p in products if p['sku_id'] in candidates and p['sku_id'] not in cart|rejected and p['available_units']>=p['moq_units']]
-        valid.sort(key=lambda p:(p['sku_id'] not in history,p['sku_id']))
-        if not valid:
-            return None
-        p=valid[0]
-        return {**p,'reason_codes':['own_cross_sell_hint','in_stock']+(['own_purchase_history'] if p['sku_id'] in history else []),'own_history':history.get(p['sku_id'])}
+        return self.statistics.cross_sell(token)
+
+    def replenishment(self,token: str) -> list[dict]:
+        return self.statistics.primary(token)
 
     def reject_sku(self,token: str,sku_id: str) -> None:
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token)
-            conn.execute('INSERT INTO recommendation_rejections VALUES (?,?,?,?) ON CONFLICT(retailer_id,sku_id) DO UPDATE SET source_session=excluded.source_session,expires_at=excluded.expires_at',(s['retailer_id'],sku_id,s['session_id'],(self.engine.clock.now()+timedelta(days=30)).isoformat()))
+            conn.execute('INSERT INTO recommendation_rejections VALUES (?,?,?,?) ON CONFLICT(retailer_id,sku_id) DO UPDATE SET source_session=excluded.source_session,expires_at=excluded.expires_at',(s['retailer_id'],sku_id,s['session_id'],(self.engine.clock.now()+timedelta(days=self.rejection_cooldown_days)).isoformat()))
             self.engine._audit(conn,s,'recommendation_rejected',{'sku_id':sku_id})

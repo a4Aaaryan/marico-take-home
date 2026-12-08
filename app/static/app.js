@@ -52,6 +52,21 @@ function showResponse(response) {
   $('step-draft').classList.toggle('active', Boolean(response.cart?.lines?.length));
   $('step-confirm').classList.toggle('active', response.outcome?.kind === 'order');
   const lines = response.cart?.lines || [];
+  const suggestions = response.permission ? response.replenishment || [] : [];
+  $('suggestions-card').hidden = !suggestions.length;
+  $('suggestions').replaceChildren();
+  for (const item of suggestions) {
+    const row = document.createElement('div'); row.className = 'policy-row';
+    paragraph(row,`${item.name} · ${item.pack_size}`,'strong');
+    paragraph(row,item.proposed_units == null ? 'Quantity unknown — ask the retailer.' : `Estimate: ${item.proposed_units} ${item.selling_unit}${item.proposed_units === 1 ? '' : 's'} · ${money(item.suggested_total_paise)}`);
+    const why = document.createElement('details'); paragraph(why,'Why this estimate?','summary');
+    const h = item.own_history;
+    if (h) paragraph(why,`Latest recorded purchase ${h.order_date}: ${h.last_quantity} units; previous: ${h.previous_quantity ?? 'unknown'}. ${h.provenance === 'captured_reservation_not_delivery' ? 'Latest record is a captured reservation, not delivery.' : ''}`);
+    if (item.base_units != null) paragraph(why,`Rounded mean ${item.base_units}; MOQ ${item.moq_units}; available ${item.available_units}.`);
+    if (item.urgency != null) paragraph(why,`Purchase-interval proxy ${item.urgency.toFixed(2)}. This does not measure retailer stock.`);
+    if (item.basket_exceeds_typical_value) paragraph(why,'These estimates exceed the usual order value. Discuss priorities; this is not a spending limit.');
+    row.append(why); $('suggestions').append(row);
+  }
   $('draft-empty').hidden = lines.length > 0; $('draft-total').hidden = !lines.length;
   $('draft-badge').textContent = lines.length ? `v${response.cart.version} · ${lines.length} ${lines.length === 1 ? 'item' : 'items'}` : 'No items yet';
   $('draft-lines').replaceChildren();
@@ -194,12 +209,14 @@ function startCall() {
   state.call = true; state.busy = true; state.ending = state.awaitingStop = false;
   state.response = null; state.minEpoch = 0;
   $('conversation').replaceChildren(); $('outcome-card').hidden = true;
+  $('suggestions-card').hidden = true; $('suggestions').replaceChildren();
   $('draft-lines').replaceChildren(); $('draft-empty').hidden = false; $('draft-total').hidden = true;
   $('draft-badge').textContent = 'No items yet'; $('draft-note').textContent = 'A draft does not reserve stock. Confirmation follows a complete readback.';
   for (const node of document.querySelectorAll('.step')) node.classList.remove('active');
   const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   state.socket = socket; socket.binaryType = 'arraybuffer';
-  socket.onopen = () => send(state.ending ? {type:'end'} : {type:'start',contact_id:$('contact').value,language:$('language').value});
+  socket.onopen = () => send(state.ending ? {type:'end'} : {type:'start',contact_id:$('contact').value,language:$('language').value,
+    callback_id:state.bootstrap.contacts.find(item => item.contact_id === $('contact').value)?.callback_id ?? null});
   socket.onmessage = ({data}) => {
     if (state.socket !== socket) return;
     if (typeof data !== 'string') { const meta = state.pending; state.pending = null; if (meta) receiveAudio(meta,data); return; }
@@ -225,7 +242,7 @@ function startCall() {
       if (event.response) showResponse(event.response);
       state.call = state.ending = state.busy = state.awaitingStop = false;
       resolveStops(new Error('Call ended.')); activity('Call ended'); notice('Call ended. Choose a retailer to begin another conversation.');
-      socket.close(); loadBootstrap().catch(() => {});
+      state.bootstrap = null; socket.close(); loadBootstrap().catch(() => {});
     }
     controls();
   };
@@ -235,7 +252,7 @@ function startCall() {
     state.captureGeneration++; state.wantRecord = false; silence(); finishRecording(true).catch(() => {});
     state.call = state.busy = state.ending = state.awaitingStop = false;
     resolveStops(new Error('Call disconnected.'));
-    if (unexpected) { notice('Connection ended. Start a new call; an interrupted summary cannot authorize an order.','error'); activity('Disconnected'); }
+    if (unexpected) { state.bootstrap = null; loadBootstrap().catch(() => {}); notice('Connection ended. Start a new call; an interrupted summary cannot authorize an order.','error'); activity('Disconnected'); }
     controls();
   };
   socket.onerror = () => notice('Could not connect to the local call server. Check that it is running.','error');
@@ -271,8 +288,23 @@ async function loadBootstrap() {
     paragraph(row,language.status === 'candidate' ? 'Candidate · review pending' : 'Not installed','span'); $('languages').append(row);
   }
   $('connection-label').textContent = 'Local desk connected'; $('connection-dot').classList.remove('muted');
+  await loadSchedule();
   if (!state.call && state.bootstrap.database_mode === 'disposable') notice('Temporary demo: orders last until this server stops. Microphone access starts only when you record.');
   retailerChanged(); controls();
+}
+async function loadSchedule() {
+  const response = await fetch('/api/schedule'); if (!response.ok) throw new Error('Contact queue is unavailable.');
+  const data = await response.json(); $('schedule-rows').replaceChildren();
+  $('schedule-status').textContent = data.enabled ? `${data.verified_eligible} / ${data.verified_total} eligible for verified preferred-language outreach. Four manual English/Hindi candidate demos use the contact limits below.` : 'Isolated diagnostic session; contact limits are not enabled.';
+  const reasons = {DO_NOT_CALL:'Do not call',OUTSIDE_WINDOW:'Outside calling window',LANGUAGE_NOT_VERIFIED:'Voice review pending',INVALID_CALLBACK:'Appointment unavailable',ATTEMPT_INTERVAL:'Recent call attempt',WEEKLY_LIMIT:'Weekly attempt limit',REFUSAL_COOLDOWN:'Refusal cooldown',RECENT_ORDER:'Recent order'};
+  for (const item of data.candidates || []) {
+    const row = document.createElement('div'); row.className = 'policy-row';
+    paragraph(row,item.name,'strong');
+    paragraph(row,item.eligible ? item.consented_callback ? 'Ready · agreed callback' : 'Ready for manual demo' : item.reason_codes.map(code => reasons[code] || code).join(' · '));
+    if (item.urgency != null) paragraph(row,`${item.elapsed_days} days since latest order / ${item.retailer_cadence_days}-day cadence = ${item.urgency.toFixed(2)}`,'small');
+    if (item.callback_due_at) paragraph(row,`Agreed: ${new Date(item.callback_due_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST`,'small');
+    $('schedule-rows').append(row);
+  }
 }
 
 $('start').addEventListener('click',startCall);

@@ -2,9 +2,47 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 5 — browser voice call desk
+## Current checkpoint: Stage 6 — CPU recommendations and contact scheduling
 
-Stage 5 connects the existing local speech and order controller to a responsive, plain HTML/CSS/JavaScript browser interface. It adds push-to-talk, conversation transcripts, a grounded/versioned order draft, natural playback-completion events, Stop/End controls, durable call outcomes and explicit language readiness. **Your hands-on microphone/pronunciation tests are deferred at your request.** Stage 4 Hindi/latency gaps remain open; Stage 5 integration does not declare them passed. Statistics/scheduling, memory and inbound extensions are not implemented in this checkpoint.
+Stage 6 adds scoped replenishment estimates, evidence explanations and a contact queue to the existing browser voice desk. It preserves the order controller, exact confirmation gate, push-to-talk and Stop/End controls. **Your hands-on microphone/pronunciation tests are deferred at your request.** Stage 4 Hindi/latency gaps remain open. Cross-call preference memory and inbound extensions remain later stages.
+
+### Stage 6 behavior and architecture decisions
+
+After identity and permission, the desk shows at most two replenishment estimates with expandable purchase facts. Asking “what should I buy?” speaks those estimates and asks about current need. Estimates never enter the cart automatically; even “yes” cannot supply a missing product quantity. Only the retailer's explicit request builds a draft. Price, stock, full readback, corrections and explicit confirmation retain their existing guards.
+
+| Decision | Benefit | Limitation / tradeoff |
+| --- | --- | --- |
+| CPU SQL and arithmetic; rounded mean of the last two quantities, half-up, bounded by MOQ and available stock | Reproducible, explainable, no new dependencies, API cost or GPU workload | A purchase-size estimate, not a demand forecast or measured retailer inventory |
+| Separate retailer and SKU urgency | Retailer queue uses days since its **most recent** order / retailer cadence; SKU pitches use days / implied interval `30 × last quantity / monthly quantity` | Cadence and monthly summaries are proxies; they do not establish a stockout |
+| Two primary suggestions; typical order value as a soft guide | Shorter pitches and visible priorities without limiting the retailer's requested basket | No basket optimiser; a retailer may request more or different items |
+| Own history and supplied cross-sell hints; one contextual offer, with SKU rejection cooldown | No raw peer records or unsupported popularity claims; an unavailable hint produces no forced replacement | No peer fallback. Synthetic purchase summaries do not establish sequential basket affinity |
+| Code-owned call admission and an additive attempt ledger | Window, DNC, language, cooldown and callback claims are checked in the same transaction that opens the session; concurrent claims cannot duplicate an appointment | Attempts measure simulator call starts, not telephone connection or delivery |
+| Historical mean remains the production quantity rule | Avoids tuning invented demand or economic costs | The offline scenario sensitivity is illustrative only and is not a deployed optimisation feature |
+
+Low/base/high scenarios are the smaller recent quantity / rounded mean / maximum of the recent quantities, mean and source monthly quantity. They are **not confidence bounds**. Missing monthly evidence yields unknown SKU urgency. Captured reservations can update recent purchase-size evidence; they are labelled as reservations, never delivery or sell-through. Future-dated purchase records are excluded. Every emitted reason and calculated quantity/urgency/total is checked against its evidence before returning a recommendation. The model receives only the two small recommendation records and its existing scoped context; it never controls admission or ordering rules. A 200 ml → 500 ml trade-up is offered as an alternative: replacing it requires an explicit removal of P002 followed by the requested P001 quantity. Keeping both requires an explicit “keep both packs”; accepting a suggestion never silently creates both lines.
+
+The operator queue ranks eligible agreed callbacks first, then retailer urgency, elapsed days and retailer ID. It never starts calls automatically. **Verified preferred-language eligibility remains 0/100** because no voice language has passed human review. The four existing English/Hindi candidate demo contacts are explicit manual exceptions for testing; they still obey DNC, calling windows and contact limits. An agreed callback outside the normal window requires recorded consent and the configured rule, then permits one attempted dispatch. A claimed callback is not a claim that the retailer answered.
+
+`config.json` records configurable **prototype assumptions**, not Marico policy: 24 hours between unrequested calls, at most two attempts in rolling seven days before another unrequested call, seven days after refusal and 30 days before recommending a rejected SKU again. Due specifically agreed callbacks can override attempt/refusal limits for that appointment; DNC always wins. Callback and legacy attempts count conservatively when deciding whether another unrequested call is allowed. Recent captured orders also suppress unrequested contact for 24 hours. Windows use an inclusive start and exclusive end. Ratios below one reduce priority without making a contact categorically ineligible.
+
+The actual browser factory enables these checks. Earlier text/file/microphone diagnostics retain isolated scheduling-free call loops so that repeated regression cases remain reproducible; they are not the contact-dispatch path. Migration preserves existing stock/orders and counts saved sessions conservatively as legacy attempts. With the frozen simulation clock, a saved call can make that contact unavailable on restart. Use `serve --temporary` for a separate fresh demo, or deliberately advance the configured simulation time; do not reset a persistent order database to bypass limits.
+
+### Stage 6 evidence
+
+The [cumulative gate](results/stage6_verification.json) passes **295 tests**, including all **19 supplied text scenarios**, with the workbook, challenge, V5 plan and evaluator brief unchanged. New cases cover evidence/privacy, unknown data, stock/MOQ bounds, explicit quantity precedence, captured reservations, trade-up alternatives, rejection expiry, rolling limits, refusal/recent-order suppression, window boundaries, migration, rollback and concurrent session/callback admission.
+
+The [CPU source audit](results/stage6_policy_report.json) checks 920 in-stock retailer/SKU records: **4,374 / 4,374 supported reason codes**, zero unsupported calculated numeric fields. This is explanation consistency, not demand-forecast accuracy. It reproduces the distinction between 739 rows flagged by the old SKU-days/retailer-cadence formula, 21 retailers due by their latest-order cadence and 509 SKU implied-interval proxies. Under explicitly assumed three-point weights, cost ratios 0.5, 1 and 2 all selected the baseline quantity; there is no measured improvement to claim, so asymmetric costs stay out of the product.
+
+The [Stage 6 Edge check](results/stage6_browser_verification.json) exercises real page controls and fake speech through the scheduling-enabled controller: permission-gated estimates, no automatic cart mutation, refreshed contact limits, and one due outside-window callback. The [browser regression](results/stage6_transport_browser_verification.json) separately repeats existing audio/control/order safeguards with scheduling disabled for isolated repeated calls. Both use a synthetic microphone, fake STT/TTS and muted output. They do not replace your deferred microphone/pronunciation review or establish new live-model accuracy. Screenshots: [estimates](results/stage6_recommendations.png), [contact queue](results/stage6_contact_queue.png), [confirmed order](results/stage6_confirmed.png).
+
+```powershell
+.venv/Scripts/python.exe -m scripts.verify_stage6
+.venv/Scripts/python.exe -m scripts.policy_report
+.venv/Scripts/python.exe -m scripts.verify_policy_browser
+.venv/Scripts/python.exe -m scripts.verify_browser --stage 6
+```
+
+Browser probes require the optional `requirements-browser.txt` packages and installed Edge. CI runs the cumulative model-free gate, CPU policy audit and existing typed demos. Stage 6 uses **₹0 APIs**, no training, and no Kaggle workload; its SQL and arithmetic fit the local CPU. Earlier stage evidence is preserved.
 
 ### Run the browser product
 
@@ -177,7 +215,7 @@ Turn IDs prevent replaying an addition or callback. If execution is interrupted 
 
 ### Remaining scope
 
-Stage 3 itself covers text; Stage 4 supplies the model and speech runtime described above. Browser microphone and natural playback, full contact-attempt/callback execution scheduling, statistical replenishment ranking, cross-call preferences, inbound assistance and production authentication remain later checkpoints. Basic calling-window/DNC gates and current-retailer isolation are already enforced. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
+Stage 3 itself covers text. Stages 4–6 now supply the local speech runtime, browser microphone/playback integration, contact admission and statistical replenishment described above. Cross-call preferences, inbound assistance and production authentication remain later work. Basic calling-window/DNC gates and current-retailer isolation are retained. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
 
 ## Stage 2 — transactional order core retained
 
@@ -287,4 +325,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Stage 6 adds the CPU statistical policy and scheduling/eligibility decisions after this browser checkpoint. Human microphone, pronunciation, language expansion and remaining voice acceptance checks remain pending; the user will perform hands-on testing later. Retain all prior tests and distinguish automated integration evidence from human voice validation.
+Stage 7 is confirmed cross-call preference memory. It has not been started. Human microphone, pronunciation, language expansion and remaining voice acceptance checks remain pending; the user will perform hands-on testing later. Retain all prior tests and distinguish automated integration evidence from human voice validation.

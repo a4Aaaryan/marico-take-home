@@ -94,9 +94,10 @@ class ConfirmationEvidence(BaseModel):
 
 
 class RecommendationEvidence(BaseModel):
-    sku_id: str
-    proposed_units: int
-    availability: int
+    model_config = ConfigDict(extra='forbid',strict=True)
+    sku_id: str = Field(pattern=r'^P\d{3}$')
+    proposed_units: int | None = Field(default=None,ge=1)
+    availability: int = Field(ge=0)
     urgency: float | None = None
     policy_name: str = "historical_mean"
     reason_codes: list[str] = Field(default_factory=list)

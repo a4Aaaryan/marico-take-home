@@ -79,7 +79,7 @@ class OrderEngine:
             conn.execute("UPDATE sessions SET state=?, generation=generation+1, summary_json=NULL, summary_completed_at=NULL WHERE session_id=?", (State.DISCOVERY,session["session_id"]))
             self._audit(conn, session, "summary_invalidated", {"reason":reason})
 
-    def open_session(self, contact_id: str) -> dict:
+    def open_session(self, contact_id: str, *, admission=None) -> dict:
         """Trusted simulator selects a contact; spoken IDs cannot change ownership."""
         with self._transaction() as conn:
             retailer = conn.execute("SELECT r.*,p.calling_window,p.do_not_call FROM retailers r JOIN preferences p USING(retailer_id) WHERE contact_id=?", (contact_id,)).fetchone()
@@ -87,13 +87,16 @@ class OrderEngine:
                 raise OrderError("UNKNOWN_CONTACT", "Unknown simulated contact")
             if retailer["do_not_call"]:
                 raise OrderError("DO_NOT_CALL", "Outbound calling is disabled for this retailer")
+            outside_allowed=admission.check(conn,retailer) if admission is not None else False
             now = self.clock.now()
             start, end = retailer["calling_window"].split("-")
-            if not start <= now.strftime("%H:%M") < end:
+            if not start <= now.strftime("%H:%M") < end and not outside_allowed:
                 raise OrderError("OUTSIDE_WINDOW", "Outside the preferred calling window")
             sid, token = uuid4().hex, secrets.token_urlsafe(32)
             conn.execute("INSERT INTO sessions(session_id,token_hash,retailer_id,distributor_id,state,created_at) VALUES (?,?,?,?,?,?)", (sid,_hash(token),retailer["retailer_id"],retailer["distributor_id"],State.IDENTITY,now.isoformat()))
             conn.execute("INSERT INTO drafts(session_id) VALUES (?)", (sid,))
+            if admission is not None:
+                admission.record(conn,retailer,sid)
             return {"session_id":sid,"token":token,"state":State.IDENTITY,"retailer_name":retailer["name"]}
 
     def verify_identity(self, token: str, *, matches: bool) -> State:
