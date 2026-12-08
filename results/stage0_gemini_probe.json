@@ -1,0 +1,15 @@
+{
+  "scope": "synthetic provider connectivity; no retailer records or microphone",
+  "human_voice_validated": false,
+  "requests": [
+    {
+      "provider": "gemini",
+      "error": "ReadTimeout",
+      "passed": false,
+      "seconds": 30.256,
+      "model": "gemini-3.6-flash"
+    }
+  ],
+  "automatic_retries": 0,
+  "passed": false
+}

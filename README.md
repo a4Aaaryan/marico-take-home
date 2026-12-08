@@ -1,6 +1,6 @@
 # Marico AI Retail Relationship Assistant
 
-Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. [EVALUATOR_BRIEF.md](EVALUATOR_BRIEF.md) describes implemented behavior and evidence; the original V2 brief remains the preserved planning proposal.
+Future implementation follows [IMPLEMENTATION_PLAN_V6.md](IMPLEMENTATION_PLAN_V6.md) and the supplied challenge. Stage 0 diagnosed the lost order readback, added server-side `.env` loading and a minimal opt-in [provider probe](scripts/probe_cloud.py). Sarvam connectivity passed; Gemini generation returned service errors/timeouts. The running app remains local. Stage 9 below describes the historical local checkpoint; [EVALUATOR_BRIEF.md](EVALUATOR_BRIEF.md) has not yet been migrated to cloud evidence.
 
 ## Current checkpoint: Stage 9 — integration evidence and submission preparation
 

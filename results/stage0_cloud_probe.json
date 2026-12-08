@@ -1,0 +1,42 @@
+{
+  "scope": "synthetic provider connectivity; no retailer records or microphone",
+  "human_voice_validated": false,
+  "requests": [
+    {
+      "provider": "gemini",
+      "http_status": 503,
+      "seconds": 2.854,
+      "passed": false,
+      "model": "gemini-3.8-flash"
+    },
+    {
+      "provider": "sarvam_tts",
+      "http_status": 200,
+      "seconds": 0.931,
+      "model": "bulbul:v4-flash",
+      "characters": 37,
+      "audio_seconds": 2.96,
+      "passed": true
+    },
+    {
+      "provider": "sarvam_stt",
+      "http_status": 200,
+      "seconds": 0.975,
+      "model": "saaras:v4",
+      "audio_seconds": 2.96,
+      "passed": true,
+      "nonempty_transcript": true
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "http_status": 503,
+      "seconds": 27.942,
+      "passed": false,
+      "error_status": "UNAVAILABLE"
+    }
+  ],
+  "automatic_retries": 0,
+  "passed": false,
+  "manual_retries": 1
+}

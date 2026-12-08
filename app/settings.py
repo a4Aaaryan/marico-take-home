@@ -72,4 +72,6 @@ class Settings(BaseModel):
 
 def load_settings(path: str | Path = "config.json") -> tuple[Settings, Path]:
     config_path = Path(path).resolve()
+    from app.environment import load_environment
+    load_environment(config_path.parent / '.env')
     return Settings.model_validate(json.loads(config_path.read_text(encoding="utf-8"))), config_path.parent
