@@ -49,6 +49,10 @@ def main(stage=4):
         report['scope']+='; source-linked confirmed enum memory, identity/permission isolation, expiry, version conflicts, rollback and preference/order separation'
         report['memory_evidence']='results/stage7_memory_demo.json; separate typed three-call persistence/changed-preference demonstration'
         report['browser_evidence']='results/stage7_browser_verification.json and results/stage7_transport_browser_verification.json; separate Edge/fake-speech probes'
+    if stage>=8:
+        report['scope']+='; account-bound inbound reads, one-use account sessions, immutable mode and order/tool write denial, DNC/attempt isolation'
+        report['inbound_evidence']='results/stage8_inbound_demo.json; typed diagnostic, no live speech/model accuracy claim'
+        report['browser_evidence']='results/stage8_browser_verification.json and results/stage8_transport_browser_verification.json; Edge with synthetic microphone and fake speech'
     (results/f'stage{stage}_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report['passed'] else 1)

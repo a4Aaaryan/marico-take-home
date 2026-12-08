@@ -842,3 +842,6 @@ footer {
 .policy-row > strong, .policy-row > small { display: block; }
 #memory-facts small { margin-top: 6px; }
 .policy-row details { margin-top: 6px; }
+.call-route { padding: 16px 24px 0; }
+.call-route label { display: block; margin-bottom: 6px; font-size: 12px; }
+.call-route select { width: 100%; }

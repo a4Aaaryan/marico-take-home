@@ -2,9 +2,52 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 7 — confirmed cross-call preference memory
+## Current checkpoint: Stage 8 — retailer-initiated read-only assistance
 
-Stage 7 adds one confirmed live preference: **brief or normal replies**, remembered across independent calls. The browser, local speech pipeline, contact rules, recommendations and transactional order safeguards are retained. **Your microphone/pronunciation tests remain deferred**, and the Stage 4 Hindi/latency gaps remain open. Inbound assistance has not been started.
+Stage 8 adds an inbound call mode using the existing local voice pipeline and session controller. A retailer can check product billing prices, mapped distributor availability and their own recorded purchases. **Orders, retailer-stock updates, callbacks and preference changes are disabled in this mode.** Outbound selling and Stage 7 confirmed preference memory remain available in the outbound mode. **Your microphone/pronunciation review remains deferred**, and the Stage 4 Hindi/latency gaps remain open.
+
+### Use Stage 8
+
+Run the same browser product described below. Select **Inbound assistance · read only**, choose a **simulated retailer account**, then **Start assistance call**. Confirm identity and permission with the microphone. Try “What is the price of P001?”, “Price of Parachute” followed by “500 ml”, “My purchase history P013”, or “What is my stock of P001?”. Exact numbers come from scoped SQL, not generated prose. English/Hindi remain candidate voices; selecting inbound does not verify additional languages.
+
+The assistance card shows billing price per selling unit, mapped distributor availability and the source inventory date. Shop stock is explicitly **unknown**, with no reported quantity/date: distributor inventory and captured reservations do not establish what is on the retailer's shelves. Missing purchase history is also unknown, not zero. Historical rows are labelled **supplied purchase summaries**, rather than a full sequence of sales baskets. Prototype orders appear separately as **captured reservations, not delivery**. Queries show at most three recent records, and ambiguous product/pack requests require clarification.
+
+### Stage 8 architecture decisions
+
+| Decision | Benefit | Limitation / tradeoff |
+| --- | --- | --- |
+| One-use server-issued account session bound to a fixed simulated retailer | Spoken IDs, names or model hints cannot change account ownership; credentials are hashed at rest and excluded from model context | The local account selector emulates sign-in. It is not production authentication; five fixed demo accounts are available |
+| Server-owned `inbound_assistance` session mode with write guards in the order engine and business tools | A model-proposed order or forged confirmation cannot turn an inquiry into a write | Inbound ordering, repeat orders and stock updates are deferred; use the established outbound order flow |
+| Shared controller, voice models, WebSocket and single-call lease | No additional weights, model residency, API, training or infrastructure | Existing local speech accuracy and latency limitations still apply |
+| Deterministic routing for clear read questions; existing interpreter only for unclear intent | No model call is needed for straightforward lookups; all returned facts remain backend-owned | Supported queries are bounded. Unrecognised requests produce help or clarification |
+| Separate incoming calls from outbound eligibility and attempt accounting | A retailer with an outbound opt-out can voluntarily ask a question without restoring outbound permission | Inbound is a distinct explicit call action, never an automatic workaround for a blocked outbound call |
+
+The browser obtains an opaque account credential from an exact-same-origin POST and supplies it only in the inbound WebSocket start frame. The backend derives the retailer/distributor from that credential, consumes it atomically with session creation and never accepts a spoken retailer ID as authority. `inbound_policy.account_minutes` defaults to **10 minutes on the simulation clock** for an unused credential; this is a prototype assumption. One credential opens one call, including under concurrent claims. Account credentials and conversation tokens are not placed in URLs, transcripts, local storage or model context.
+
+Do-not-call, window, attempt-limit and callback checks remain unchanged for outbound starts. Incoming queries require a fresh account session, identity and permission, but do not require an outbound calling window or consume an outbound attempt. The Sharma Traders demo account illustrates voluntary inbound access while its DNC flag remains set. An incoming permission decline does not create an outbound refusal cooldown. Existing opt-outs still take effect immediately; explicit complaints/human requests can create the existing simulated handoff ticket. Read-only here governs orders, inventory, callbacks and preference edits; session, audit, opt-out and handoff records still have their normal lifecycle.
+
+The additive Stage 8 migration preserves existing orders, stock, memories and sessions; existing sessions default to outbound. Incoming sessions are excluded from legacy outbound-attempt backfill. Neither the browser nor the model can change a session's mode. `features.inbound` enables the extension; disabling it blocks new inbound account sessions and inquiry handling without removing saved data. Core write guards continue to reject writes from an already-created inbound session. `features.stock_updates` remains **false**; no retailer-stock table or update pipeline is claimed.
+
+### Stage 8 evidence
+
+The [cumulative verification](results/stage8_verification.json) passes **353 tests** with no failures or skips, retaining all earlier stages and **19/19 supplied text scenarios**. Inbound cases cover account/session scoping, nonce expiry/single use/concurrent claim, transaction rollback, unknown schemas, identity/permission, product/pack ambiguity, Set Wet brand recognition, current distributor balance, dated own records/reservations, read-only guards, feature-off behavior, DNC/window separation, outbound-ledger isolation, exact-origin checks and the shared call lease. The [typed inbound demonstration](results/stage8_inbound_demo.json) serves a DNC retailer's queries, rejects another retailer's records and write requests, and leaves outbound DNC, distributor stock, orders and attempt counts intact.
+
+The [real Edge inbound probe](results/stage8_browser_verification.json) passes **12 checks** using a synthetic microphone, fake STT/TTS and muted output. It exercises the read-only account-bound UI outside outbound windows, identity/permission, catalogue/history/unknown stock, privacy denial, blocked writes, Hindi candidate templates, mobile layout and Escape during pending account selection. The [earlier browser regression](results/stage8_transport_browser_verification.json) passes **9 checks**, including interrupted readback and the corrected **INR 2,640.00** outbound order. These probes do not establish live-model, microphone or human pronunciation accuracy. Earlier checkpoint evidence is preserved.
+
+Screenshots: [inbound price and availability](results/stage8_inbound_price.png), [unknown shop stock](results/stage8_shop_stock_unknown.png), [mobile inbound](results/stage8_inbound_mobile.png).
+
+```powershell
+.venv/Scripts/python.exe -m scripts.verify_stage8
+.venv/Scripts/python.exe -m scripts.inbound_demo
+.venv/Scripts/python.exe -m scripts.verify_inbound_browser
+.venv/Scripts/python.exe -m scripts.verify_browser --stage 8
+```
+
+CI runs cumulative model-free tests, the typed inbound/recall demos, the CPU policy audit and earlier order/conversation demos. Browser probes use the existing optional browser dependencies and installed Edge. **Stage 8 adds no dependencies, paid API requests, model downloads or Kaggle workload.** SQL/account handling runs on the local CPU.
+
+## Stage 7 — confirmed cross-call preference memory retained
+
+Stage 7 adds one confirmed live preference: **brief or normal replies**, remembered across independent calls. The browser, local speech pipeline, contact rules, recommendations and transactional order safeguards are retained. **Your microphone/pronunciation tests remain deferred**, and the Stage 4 Hindi/latency gaps remain open. Stage 8 now adds the read-only inbound assistance described above.
 
 ### Use and verify Stage 7
 
@@ -44,7 +87,7 @@ Browser probes use the existing optional browser dependencies and installed Edge
 
 ## Stage 6 — CPU recommendations and contact scheduling retained
 
-Stage 6 added scoped replenishment estimates, evidence explanations and a contact queue to the existing browser voice desk. It preserves the order controller, exact confirmation gate, push-to-talk and Stop/End controls. **Your hands-on microphone/pronunciation tests are deferred at your request.** Stage 4 Hindi/latency gaps remain open. Stage 7 now adds the confirmed response-style memory described above; inbound remains later work.
+Stage 6 added scoped replenishment estimates, evidence explanations and a contact queue to the existing browser voice desk. It preserves the order controller, exact confirmation gate, push-to-talk and Stop/End controls. **Your hands-on microphone/pronunciation tests are deferred at your request.** Stage 4 Hindi/latency gaps remain open. Stages 7/8 now add the confirmed response-style memory and read-only inbound assistance described above.
 
 ### Stage 6 behavior and architecture decisions
 
@@ -255,7 +298,7 @@ Turn IDs prevent replaying an addition or callback. If execution is interrupted 
 
 ### Remaining scope
 
-Stage 3 itself covers text. Stages 4–7 now supply the local speech runtime, browser microphone/playback integration, contact admission, statistical replenishment and confirmed response-style memory described above. Inbound assistance and production authentication remain later work. Basic calling-window/DNC gates and current-retailer isolation are retained. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
+Stage 3 itself covers text. Stages 4–8 now supply the local speech runtime, browser microphone/playback integration, contact admission, statistical replenishment, confirmed response-style memory and read-only inbound assistance described above. Production authentication remains later work. Basic calling-window/DNC gates and current-retailer isolation are retained. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
 
 ## Stage 2 — transactional order core retained
 
@@ -365,4 +408,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Stage 8 is the small read-only inbound assistant. It has not been started. Human microphone, pronunciation, language expansion and remaining voice acceptance checks remain pending; the user will perform hands-on testing later. Retain all prior tests and distinguish automated integration evidence from human voice validation.
+Final integration review, user-led voice acceptance and submission packaging remain. Human microphone, pronunciation, language expansion and remaining voice acceptance checks are pending; the user will perform hands-on testing later. Retailer-stock writes and inbound ordering remain deferred. Retain all prior tests and distinguish automated integration evidence from human voice validation.

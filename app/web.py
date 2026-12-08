@@ -5,7 +5,7 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
@@ -15,7 +15,7 @@ from app.database import connection
 from app.orders import OrderError
 from app.settings import load_settings
 from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm
-from app.web_protocol import CONTROL, Start, Audio, Played, Stop, End
+from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, Stop, End
 from app.scheduling import DEMO_CONTACTS
 
 
@@ -77,7 +77,10 @@ class BrowserCall:
     async def work(self, epoch, *, start=None, pcm=None, input_id=None):
         try:
             if start:
-                opened = await asyncio.to_thread(self.controller.start_call,start.contact_id,language=start.language,callback_id=start.callback_id)
+                if isinstance(start,InboundStart):
+                    opened=await asyncio.to_thread(self.controller.start_inbound,start.account_token,language=start.language)
+                else:
+                    opened = await asyncio.to_thread(self.controller.start_call,start.contact_id,language=start.language,callback_id=start.callback_id)
                 self.token = opened.pop('token')
                 if epoch != self.epoch or self.ending:
                     return
@@ -114,10 +117,10 @@ class BrowserCall:
                 await self.send({'type':'ready','epoch':self.epoch})
 
     async def control(self, message):
-        if isinstance(message,Start):
+        if isinstance(message,(Start,InboundStart)):
             if self.token or self.busy or self.runtime.owner is self:
                 return await self.error('ALREADY_STARTED','End this call before starting another.')
-            if message.contact_id not in CONTACTS:
+            if isinstance(message,Start) and message.contact_id not in CONTACTS:
                 return await self.error('UNKNOWN_CONTACT','Choose one of the server-provided demo contacts.')
             if self.runtime.owner is not None:
                 return await self.error('CALL_BUSY','Another call is active. End it before starting a new call.')
@@ -266,7 +269,21 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                              *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
                 'verified_languages':settings.verified_languages,'voice_validated':False,
                 'interpreter':controller.interpreter.name,'api_cost_inr':0,'single_call':True,
-                'database_mode':'disposable' if disposable else 'persistent'}
+                'database_mode':'disposable' if disposable else 'persistent',
+                'inbound':{'enabled':controller.inbound is not None,'accounts':controller.inbound.accounts() if controller.inbound else [],
+                           'authentication':'server-issued simulated account session; not production authentication'}}
+
+    @app.post('/api/inbound/account')
+    def inbound_account(account: InboundAccount,request: Request):
+        expected=request.url.scheme+'://'+request.headers.get('host','')
+        if request.headers.get('origin')!=expected:
+            raise HTTPException(status_code=403,detail='Use this local desk to select a simulated account')
+        if controller.inbound is None:
+            raise HTTPException(status_code=403,detail='Inbound assistance is disabled')
+        try:
+            return controller.inbound.issue(account.account_id)
+        except OrderError as exc:
+            raise HTTPException(status_code=400,detail=str(exc)) from None
 
     @app.get('/api/schedule')
     def schedule():

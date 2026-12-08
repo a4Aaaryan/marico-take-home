@@ -30,7 +30,7 @@ class SessionContext(BaseModel):
     session_id: str
     retailer_id: str
     distributor_id: str
-    mode: Literal["outbound", "inbound"]
+    mode: Literal["outbound", "inbound_assistance"]
     language: str = "English"
     state: State = State.IDENTITY
     verified: bool = False

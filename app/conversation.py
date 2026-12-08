@@ -23,7 +23,7 @@ from app.workbook import json_text
 
 
 class ConversationController:
-    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False,memory_enabled=False,memory_policy=None):
+    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False,memory_enabled=False,memory_policy=None,inbound_enabled=False,inbound_policy=None):
         self.engine=engine
         from app.settings import ContactPolicy
         policy=contact_policy or ContactPolicy()
@@ -40,6 +40,11 @@ class ConversationController:
         if contact_policy is not None:
             from app.scheduling import Scheduler
             self.scheduler=Scheduler(engine,contact_policy,verified_languages,candidate_demo=candidate_demo)
+        self.inbound=None
+        if inbound_enabled:
+            from app.inbound import InboundAccess,InboundQueries
+            self.inbound=InboundAccess(engine,account_minutes=inbound_policy.account_minutes if inbound_policy else 10)
+            self.inbound_queries=InboundQueries(engine)
 
     def _settings(self,token):
         with connection(self.engine.database) as conn:
@@ -69,24 +74,35 @@ class ConversationController:
             s=self.engine._session(conn,token,private=False)
             return OrderSummary.model_validate_json(s['summary_json']) if s['summary_json'] else None
 
-    def _response(self,token,reply,code,*,outcome=None,recommendation=None):
+    def _response(self,token,reply,code,*,outcome=None,recommendation=None,inquiry=None):
         state=self.engine.session_state(token)
         summary=self._summary(token)
         private=state['verified'] and state['permission'] and state['state']!=State.CLOSED
         memories=self.memory.read(token) if self.memory and private else []
-        if any(m['value']=='short' for m in memories):
+        inbound=state['mode']=='inbound_assistance'
+        if inbound and code=='PLAYBACK_CANCELLED': reply=self._say(token,'Playback stopped. Ask your next question.','पढ़ना रोक दिया। अगला सवाल पूछें।')
+        if not inbound and any(m['value']=='short' for m in memories):
             if code=='CLARIFY_ASSENT': reply=self._say(token,'Product and quantity, or a full readback?','उत्पाद और मात्रा बताएँ, या पूरा सारांश माँगें।')
             if code=='NO_CROSS_SELL': reply=self._say(token,'No further suggestion. Ready for the full readback?','और सुझाव नहीं है। पूरा सारांश पढ़ूँ?')
         return {
             'type':'turn','reply':reply,'code':code,'language':self._settings(token)['language'],
-            **state,'cart':self.engine.cart(token).model_dump() if state['verified'] else None,
+            **state,'cart':self.engine.cart(token).model_dump() if state['verified'] and not inbound else None,
             'summary':summary.playback.model_dump() if summary else None,
             'outcome':outcome,'recommendation':recommendation,'interpreter':self.interpreter.name,
             'modality':'text','voice_validated':False,
             'memory_enabled':self.memory is not None,'memories':memories,
             'preference_proposal':self.memory.pending(token) if self.memory and private else None,
-            'replenishment':self.tools.replenishment(token) if state['permission'] and state['state']==State.DISCOVERY and not self.engine.cart(token).lines else [],
+            'inquiry':inquiry,
+            'replenishment':self.tools.replenishment(token) if not inbound and state['permission'] and state['state']==State.DISCOVERY and not self.engine.cart(token).lines else [],
         }
+
+    def start_inbound(self,account_token: str,*,language: str='English') -> dict:
+        if self.inbound is None: raise OrderError('INBOUND_DISABLED','Inbound assistance is not enabled')
+        if language not in {'English','Hindi'}: raise OrderError('UNSUPPORTED_LANGUAGE','Choose an English/Hindi candidate voice')
+        with self._lock:
+            opened=self.inbound.open(account_token,language)
+            reply=self._say(opened['token'],f"Welcome to Marico assistance. This is a read-only simulated call. Am I speaking with {opened['retailer_name']}?",f"Marico सहायता में स्वागत है। यह केवल जानकारी के लिए सिमुलेटेड कॉल है। क्या आप {opened['retailer_name']} से बोल रहे हैं?")
+            return {**self._response(opened['token'],reply,'VERIFY_IDENTITY'),'token':opened['token']}
 
     def start_call(self,contact_id: str,*,language: str = 'English',callback_id: str | None = None) -> dict:
         if language not in {'English','Hindi'}:
@@ -231,8 +247,12 @@ class ConversationController:
                 return self._response(token,self._say(token,'Sorry for the wrong contact. Goodbye.','गलत संपर्क के लिए क्षमा करें। नमस्ते।'),'WRONG_RETAILER',outcome=outcome)
             if identity_assent(text):
                 self.engine.verify_identity(token,matches=True)
+                if state['mode']=='inbound_assistance':
+                    return self._response(token,self._say(token,'Thank you. May I continue with your assistance query?','धन्यवाद। क्या मैं आपके सवाल में मदद करूँ?'),'ASK_PERMISSION')
                 return self._response(token,self._say(token,'Thank you. Is now a suitable time for a short order conversation?','धन्यवाद। क्या अभी ऑर्डर के बारे में थोड़ी बात कर सकते हैं?'),'ASK_PERMISSION')
             return self._response(token,self._say(token,'Please confirm whether I am speaking with the named retailer before we discuss account details.','खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।'),'VERIFY_IDENTITY')
+        if state['mode']=='inbound_assistance':
+            return self._inbound_turn(token,text,input_id,state,safety)
         if safety.action in {'complaint','escalate','callback','insight'}:
             self.cancel_preference(token)
             self._cancel_if_needed(token)
@@ -300,6 +320,65 @@ class ConversationController:
         if pending and pending.get('kind') in {'product','quantity','unit'} and proposal.action=='clarify':
             proposal=ActionProposal(action=pending.get('operation','set_quantity'),sku_hint=text[:120])
         return self._action(token,text,proposal,input_id,was_summary=was_summary)
+
+    def _inbound_turn(self,token,text,input_id,state,safety):
+        if self.inbound is None:
+            return self._response(token,'Inbound assistance is disabled. Please end this call.','INBOUND_DISABLED')
+        if state['state']==State.PERMISSION:
+            if permission_assent(text):
+                self.engine.grant_permission(token,agrees=True)
+                remembered=self.memory.context(token) if self.memory else {}
+                prefix=self._say(token,'I remember you prefer brief replies. ','आपको छोटे जवाब पसंद हैं। ') if remembered.get('response_style')=='short' else ''
+                return self._response(token,prefix+self._say(token,'What price, distributor availability or own purchase record would you like to check?','कीमत, वितरक की उपलब्धता या अपनी पिछली खरीद में क्या जानना चाहेंगे?'),'DISCOVERY')
+            if safety.action=='decline':
+                outcome=self.tools.close(token,'ended',{'reason':'inbound_permission_declined'})
+                return self._response(token,self._say(token,'Understood. Assistance call ended.','ठीक है। सहायता कॉल समाप्त हुई।'),'CALL_ENDED',outcome=outcome)
+            return self._response(token,self._say(token,'May I continue with your assistance query?','क्या मैं आपके सवाल में मदद करूँ?'),'ASK_PERMISSION')
+        if safety.action in {'complaint','escalate'}:
+            return self._action(token,text,safety,input_id)
+        if safety.action=='language':
+            if safety.language not in {'English','Hindi'}: return self._action(token,text,safety,input_id)
+            self._update(token,language=safety.language,pending=None,failures=0)
+            return self._response(token,self._say(token,'I will continue in English. What would you like to check?','मैं हिंदी में बात करूँगा। क्या जानना चाहेंगे?'),'LANGUAGE_CHANGED')
+        from app.inbound import query_kind
+        from app.memory import preference_request
+        kind=query_kind(text)
+        pending=self._settings(token)['pending_json']
+        pending=json.loads(pending) if pending else {}
+        if kind=='write' or preference_request(text) or safety.action in {'callback','summary','confirm'}:
+            return self._inbound_read_only(token)
+        hint=None
+        if not kind and pending.get('kind')=='inbound_product':
+            kind=pending['query_kind']; hint=pending['hint']
+        if not kind:
+            if safety.action in {'set_quantity','add_quantity','remove_item','recommend','insight'}:
+                return self._inbound_read_only(token)
+            products=self.engine.catalogue(token)
+            if resolve_products(text,products): kind='catalogue'
+            else:
+                context={'mode':'inbound_assistance','state':state['state'],'language':self._settings(token)['language'],
+                         'catalogue':[{k:p[k] for k in ('sku_id','name','pack_size','brand')} for p in products]}
+                if self.memory: context['confirmed_preferences']=self.memory.context(token)
+                try:
+                    proposal=self.interpreter.interpret(text,context)
+                    if not isinstance(proposal,ActionProposal): proposal=ActionProposal.model_validate(proposal)
+                    kind={'catalogue':'catalogue','history':'history'}.get(proposal.action)
+                    if proposal.action in {'set_quantity','add_quantity','remove_item','summary','confirm','preference','confirm_preference','callback','insight','reject_sku'}:
+                        return self._inbound_read_only(token)
+                except Exception:
+                    kind=None
+        if kind not in {'catalogue','history','retailer_stock'}:
+            self._update(token,pending=None)
+            return self._response(token,self._say(token,'Ask for a product price, distributor availability or your own purchase history. Shop stock is unknown.','उत्पाद की कीमत, वितरक की उपलब्धता या अपनी पिछली खरीद पूछें। दुकान का स्टॉक अज्ञात है।'),'INBOUND_HELP')
+        result=self.inbound_queries.answer(token,text,kind,hint=hint)
+        self._update(token,pending=result.get('pending'),failures=0)
+        return self._response(token,self._say(token,result['en'],result['hi']),result['code'],inquiry=result['inquiry'])
+
+    def _inbound_read_only(self,token):
+        self._update(token,pending=None)
+        with self.engine._transaction() as conn:
+            self.engine._audit(conn,self.engine._session(conn,token),'inbound_write_denied',{'code':'INBOUND_READ_ONLY'})
+        return self._response(token,self._say(token,'This inbound call is read-only. I can check prices, distributor availability and your own purchase records. Orders, stock updates, callbacks and preference changes are not enabled here.','यह सहायता कॉल केवल जानकारी के लिए है। कीमत, वितरक की उपलब्धता और अपनी खरीद पूछ सकते हैं। यहाँ ऑर्डर, स्टॉक, कॉलबैक या पसंद बदलने की सुविधा नहीं है।'),'INBOUND_READ_ONLY')
 
     def cancel_preference(self,token):
         with self._lock:

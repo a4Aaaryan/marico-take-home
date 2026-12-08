@@ -74,6 +74,11 @@ class OrderEngine:
     def _audit(self, conn, session, kind: str, payload: dict | None = None):
         conn.execute("INSERT INTO audit_events(session_id,retailer_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)", (session["session_id"],session["retailer_id"],kind,json_text(payload or {}),self.clock.now().isoformat()))
 
+    @staticmethod
+    def _outbound(session):
+        if 'mode' in session.keys() and session['mode']!='outbound':
+            raise OrderError('INBOUND_READ_ONLY','Inbound assistance cannot change orders, stock, callbacks or preferences')
+
     def _invalidate(self, conn, session, reason: str):
         if session["state"] != State.CLOSED:
             conn.execute("UPDATE sessions SET state=?, generation=generation+1, summary_json=NULL, summary_completed_at=NULL WHERE session_id=?", (State.DISCOVERY,session["session_id"]))
@@ -145,6 +150,7 @@ class OrderEngine:
         error = None
         with self._transaction() as conn:
             s = self._session(conn, token)
+            self._outbound(s)
             self._active(s)
             # Even a rejected correction invalidates previous assent/readback.
             self._invalidate(conn, s, "cart_edit")
@@ -183,6 +189,7 @@ class OrderEngine:
         summary = None
         with self._transaction() as conn:
             s = self._session(conn, token)
+            self._outbound(s)
             self._active(s)
             self._invalidate(conn, s, "new_summary")
             try:
@@ -241,6 +248,7 @@ class OrderEngine:
         result = None
         with self._transaction() as conn:
             s = self._session(conn,token)
+            self._outbound(s)
             existing = conn.execute("SELECT * FROM orders WHERE session_id=? AND draft_version=?", (s["session_id"],evidence.playback.version)).fetchone()
             if existing and explicit:
                 original = OrderSummary.model_validate_json(existing["summary_json"])
@@ -314,4 +322,4 @@ class OrderEngine:
     def session_state(self, token: str) -> dict:
         with connection(self.database) as conn:
             s = self._session(conn,token,private=False)
-            return {"session_id":s["session_id"],"state":s["state"],"verified":bool(s["verified"]),"permission":bool(s["permission"])}
+            return {"session_id":s["session_id"],"state":s["state"],"verified":bool(s["verified"]),"permission":bool(s["permission"]),'mode':s['mode'] if 'mode' in s.keys() else 'outbound'}

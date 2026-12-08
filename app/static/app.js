@@ -3,9 +3,12 @@ import {Recorder} from './audio.js';
 const $ = id => document.getElementById(id);
 const state = {socket: null, call: false, busy: false, ending: false, awaitingStop: false,
   response: null, audio: null, pending: null, recorder: null, recording: false,
-  opening: false, wantRecord: false, captureGeneration: 0, minEpoch: 0, bootstrap: null};
+  opening: false, wantRecord: false, captureGeneration: 0, minEpoch: 0, bootstrap: null, startingAccount: false};
 let recordingTimer, stopWaiters = [];
 const money = paise => new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR'}).format(paise / 100);
+const inboundMode = () => $('call-mode').value === 'inbound_assistance';
+const contacts = () => inboundMode() ? state.bootstrap?.inbound?.accounts || [] : state.bootstrap?.contacts || [];
+const contactKey = item => inboundMode() ? item.account_id : item.contact_id;
 
 function notice(text, style = '') { $('notice').textContent = text; $('notice').className = `notice ${style}`; }
 function send(message) {
@@ -18,9 +21,11 @@ function activity(text, active = false) {
   $('activity').append(dot, document.createTextNode(text));
 }
 function controls() {
-  const eligible = state.bootstrap?.contacts.some(item => item.contact_id === $('contact').value && item.eligible);
+  const eligible = contacts().some(item => contactKey(item) === $('contact').value && (inboundMode() || item.eligible));
   $('start').disabled = !eligible || state.call || state.ending;
   $('contact').disabled = state.call; $('language').disabled = state.call;
+  $('call-mode').disabled = state.call;
+  $('start').textContent = inboundMode() ? 'Start assistance call' : 'Start call ↗';
   const unavailable = !state.call || !state.response || state.response.state === 'CLOSED' || state.busy || state.awaitingStop || state.ending;
   // Keep a held button live so release cannot be swallowed during async setup.
   $('record').disabled = unavailable && !state.wantRecord;
@@ -43,19 +48,42 @@ function bubble(speaker, text, detail) {
 function paragraph(parent, text, tag = 'p') { const node = document.createElement(tag); node.textContent = text; parent.append(node); return node; }
 function showResponse(response) {
   state.response = response;
+  const inbound = response.mode === 'inbound_assistance';
   $('language-badge').textContent = response.language;
   const labels = {IDENTITY:'Verify identity',PERMISSION:'Ask permission',DISCOVERY:'Conversation in progress',
     SUMMARY_PLAYING:'Readback in progress',AWAITING_CONFIRMATION:'Awaiting confirmation',CLOSED:'Call complete'};
-  $('call-badge').textContent = labels[response.state] || 'Conversation';
+  $('call-badge').textContent = inbound && response.state === 'DISCOVERY' ? 'Assistance in progress' : labels[response.state] || 'Conversation';
   $('step-identity').classList.toggle('active', response.verified);
   $('step-permission').classList.toggle('active', response.permission);
-  $('step-draft').classList.toggle('active', Boolean(response.cart?.lines?.length));
-  $('step-confirm').classList.toggle('active', response.outcome?.kind === 'order');
+  $('step-draft').classList.toggle('active', inbound ? response.permission : Boolean(response.cart?.lines?.length));
+  $('step-confirm').classList.toggle('active', inbound ? Boolean(response.inquiry) : response.outcome?.kind === 'order');
+  $('inquiry-card').hidden = !(inbound && response.verified && response.permission && response.state !== 'CLOSED');
+  $('inquiry-facts').replaceChildren();
+  const inquiry = response.inquiry;
+  if (inquiry?.kind === 'catalogue') {
+    const p = inquiry.product;
+    paragraph($('inquiry-facts'),`${p.name} · ${p.pack_size}`,'strong');
+    paragraph($('inquiry-facts'),`${money(p.billing_price_paise)} per ${p.selling_unit}`);
+    paragraph($('inquiry-facts'),`Distributor availability: ${p.available_units} sellable units`);
+    paragraph($('inquiry-facts'),`Source snapshot ${inquiry.source_snapshot_date} · Current simulator balance`,'small');
+  } else if (inquiry?.kind === 'history') {
+    if (!inquiry.records.length) paragraph($('inquiry-facts'),'No recorded purchase for this product. Missing is not zero.');
+    for (const row of inquiry.records) {
+      paragraph($('inquiry-facts'),`${row.name} · ${row.pack_size}`,'strong');
+      paragraph($('inquiry-facts'),`${row.quantity} units · ${row.order_date}`);
+      paragraph($('inquiry-facts'),row.record_type === 'captured_reservation' ? 'Captured reservation · not delivered' : 'Supplied purchase summary','small');
+    }
+    if (inquiry.has_more) paragraph($('inquiry-facts'),'Showing three most recent records.','small');
+  } else if (inquiry?.kind === 'retailer_stock') {
+    paragraph($('inquiry-facts'),'Shop stock: unknown','strong');
+    paragraph($('inquiry-facts'),'No retailer stock record was supplied or recorded. This does not mean zero stock.');
+  } else paragraph($('inquiry-facts'),'Ask a product price, distributor availability or your own purchase history.');
   const lines = response.cart?.lines || [];
   $('memory-card').hidden = !(response.memory_enabled && response.verified && response.permission && response.state !== 'CLOSED');
+  document.querySelector('#memory-card .card-footnote').textContent = inbound ? 'Existing preferences can be recalled. Preference changes are available in an outbound conversation.' : 'Say “keep replies short” or “use normal replies”, then confirm. Full order readbacks always stay complete.';
   $('memory-facts').replaceChildren();
   const remembered = response.memories?.[0], proposed = response.preference_proposal;
-  $('memory-badge').textContent = remembered ? remembered.source_session_id === response.session_id ? 'Confirmed this call' : 'From previous call' : 'Confirm first';
+  $('memory-badge').textContent = remembered ? remembered.source_session_id === response.session_id ? 'Confirmed this call' : 'From previous call' : inbound ? 'Read only' : 'Confirm first';
   if (remembered) {
     paragraph($('memory-facts'),remembered.value === 'short' ? 'Brief replies' : 'Normal-length replies','strong');
     paragraph($('memory-facts'),`Confirmed ${new Date(remembered.created_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})} · Valid until ${new Date(remembered.expires_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}`,'small');
@@ -158,6 +186,7 @@ function receiveAudio(meta, bytes) {
 }
 function resolveStops(error) { for (const item of stopWaiters.splice(0)) { clearTimeout(item.timer); error ? item.reject(error) : item.resolve(); } }
 function requestStop(preserveHold = false) {
+  if (state.startingAccount) { endCall(); return Promise.resolve(); }
   silence(); state.pending = null; state.captureGeneration++; state.wantRecord = false;
   finishRecording(true).catch(() => {});
   state.wantRecord = preserveHold;
@@ -212,21 +241,36 @@ function endCall() {
   state.wantRecord = false; state.captureGeneration++; silence(); state.pending = null;
   finishRecording(true).catch(() => {}); state.ending = true;
   activity('Ending call'); notice('Ending the call and saving its final outcome…'); controls();
+  if (state.startingAccount) return;
   try { send({type:'end'}); } catch (error) { state.socket?.close(); notice(error.message,'error'); }
 }
-function startCall() {
+async function startCall() {
   state.call = true; state.busy = true; state.ending = state.awaitingStop = false;
   state.response = null; state.minEpoch = 0;
   $('conversation').replaceChildren(); $('outcome-card').hidden = true;
   $('suggestions-card').hidden = true; $('suggestions').replaceChildren();
   $('memory-card').hidden = true; $('memory-facts').replaceChildren();
+  $('inquiry-card').hidden = true; $('inquiry-facts').replaceChildren();
   $('draft-lines').replaceChildren(); $('draft-empty').hidden = false; $('draft-total').hidden = true;
   $('draft-badge').textContent = 'No items yet'; $('draft-note').textContent = 'A draft does not reserve stock. Confirmation follows a complete readback.';
   for (const node of document.querySelectorAll('.step')) node.classList.remove('active');
+  let startMessage;
+  if (inboundMode()) {
+    state.startingAccount = true; state.socket = null; controls(); activity('Selecting simulated account');
+    try {
+      const result = await fetch('/api/inbound/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:$('contact').value})});
+      if (!result.ok) throw new Error('Could not select this simulated account. Refresh and try again.');
+      const account = await result.json();
+      startMessage = {type:'start_inbound',account_token:account.account_token,language:$('language').value};
+    } catch (error) {
+      state.call = state.busy = state.ending = false; notice(error.message,'error'); activity('Needs attention'); return;
+    } finally { state.startingAccount = false; controls(); }
+    if (state.ending) { state.call = state.busy = state.ending = false; activity('Call cancelled'); notice('Assistance call cancelled before it started.'); controls(); return; }
+  } else startMessage = {type:'start',contact_id:$('contact').value,language:$('language').value,
+    callback_id:state.bootstrap.contacts.find(item => item.contact_id === $('contact').value)?.callback_id ?? null};
   const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   state.socket = socket; socket.binaryType = 'arraybuffer';
-  socket.onopen = () => send(state.ending ? {type:'end'} : {type:'start',contact_id:$('contact').value,language:$('language').value,
-    callback_id:state.bootstrap.contacts.find(item => item.contact_id === $('contact').value)?.callback_id ?? null});
+  socket.onopen = () => { send(state.ending ? {type:'end'} : startMessage); startMessage = null; };
   socket.onmessage = ({data}) => {
     if (state.socket !== socket) return;
     if (typeof data !== 'string') { const meta = state.pending; state.pending = null; if (meta) receiveAudio(meta,data); return; }
@@ -272,24 +316,39 @@ function startCall() {
   notice('Preparing the local voice assistant. First model loading may take longer.'); activity('Starting call',true); controls();
 }
 function retailerChanged() {
-  const retailer = state.bootstrap?.contacts.find(item => item.contact_id === $('contact').value);
+  const retailer = contacts().find(item => contactKey(item) === $('contact').value);
   if (!retailer) return;
   $('retailer-name').textContent = retailer.name;
   $('avatar').textContent = retailer.name.split(' ').slice(0,2).map(word => word[0]).join('');
-  $('retailer-detail').textContent = `${retailer.distributor_id} · Preferred ${retailer.language} · ${retailer.calling_window} IST`;
+  $('retailer-detail').textContent = inboundMode() ? `${retailer.distributor_id} · Preferred ${retailer.language} · Simulated account${retailer.do_not_call ? ' · Outbound opt-out remains active' : ''}` : `${retailer.distributor_id} · Preferred ${retailer.language} · ${retailer.calling_window} IST`;
   $('language-badge').textContent = $('language').value;
+  controls();
+}
+function populateContacts(selected = '') {
+  $('contact').replaceChildren();
+  for (const retailer of contacts()) {
+    const option = document.createElement('option'); option.value = contactKey(retailer);
+    option.textContent = `${retailer.name}${!inboundMode() && !retailer.eligible ? ' · unavailable' : ''}`;
+    option.disabled = !inboundMode() && !retailer.eligible; $('contact').append(option);
+  }
+  $('contact').value = contacts().some(item => contactKey(item) === selected && (inboundMode() || item.eligible)) ? selected : inboundMode() ? contacts()[0]?.account_id || '' : state.bootstrap.default_contact;
+  document.querySelector('label[for="contact"]').textContent = inboundMode() ? 'Simulated retailer account' : 'Demo retailer';
+  $('call-title').textContent = inboundMode() ? 'Retailer-initiated assistance' : 'Outbound conversation';
+  document.querySelector('h1').textContent = inboundMode() ? 'Your questions. Clear answers.' : 'A conversation. A clear order.';
+  document.querySelector('.intro').textContent = inboundMode() ? 'Check prices, distributor availability and your own purchase records.' : 'Listen, clarify and confirm. Every order begins with the retailer.';
+  $('mode-note').textContent = inboundMode() ? 'Local simulated account selection. Confirm identity before checking your records. Read only; outbound opt-outs stay active.' : 'Choose a demo retailer for an outbound conversation.';
+  document.querySelector('.draft-card').hidden = inboundMode();
+  $('schedule-title').closest('section').hidden = inboundMode();
+  document.querySelector('#step-draft b').textContent = inboundMode() ? 'Query' : 'Draft';
+  document.querySelector('#step-confirm b').textContent = inboundMode() ? 'Answer' : 'Confirm';
+  retailerChanged(); controls();
 }
 async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
   const selected = $('contact').value;
-  $('contact').replaceChildren();
-  for (const retailer of state.bootstrap.contacts) {
-    const option = document.createElement('option'); option.value = retailer.contact_id;
-    option.textContent = `${retailer.name}${retailer.eligible ? '' : ' · unavailable'}`; option.disabled = !retailer.eligible;
-    $('contact').append(option);
-  }
-  $('contact').value = state.bootstrap.contacts.some(item => item.contact_id === selected && item.eligible) ? selected : state.bootstrap.default_contact;
+  document.querySelector('#call-mode option[value="inbound_assistance"]').disabled = !state.bootstrap.inbound?.enabled;
+  populateContacts(selected);
   const date = new Date(state.bootstrap.simulation_time);
   $('clock').textContent = `${date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})} · ${date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})}`;
   const covered = state.bootstrap.languages.filter(item => state.bootstrap.verified_languages.includes(item.language)).reduce((n,item) => n + item.retailers,0);
@@ -326,6 +385,7 @@ $('stop').addEventListener('click',() => requestStop().catch(error => notice(err
 $('play').addEventListener('click',playCurrent);
 $('contact').addEventListener('change',retailerChanged);
 $('language').addEventListener('change',retailerChanged);
+$('call-mode').addEventListener('change',() => { $('inquiry-card').hidden = true; $('memory-card').hidden = true; $('suggestions-card').hidden = true; populateContacts(); });
 $('record').addEventListener('pointerdown',event => { if (event.button !== 0) return; event.preventDefault(); $('record').setPointerCapture(event.pointerId); beginRecording(); });
 $('record').addEventListener('pointerup',() => finishRecording().catch(error => notice(error.message,'error')));
 $('record').addEventListener('pointercancel',() => finishRecording(true).catch(() => {}));

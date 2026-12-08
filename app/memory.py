@@ -129,6 +129,7 @@ class RetailerMemory:
         if value is None: raise OrderError('UNSUPPORTED_PREFERENCE','Use brief or normal replies; no other memory type is enabled')
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token); self.engine._active(s)
+            self.engine._outbound(s)
             if s['state']!='DISCOVERY': raise OrderError('INVALID_STATE','Cancel the readback before proposing a preference')
             self._source(conn,s,input_id,text)
             self._cancel(conn,s)
@@ -143,6 +144,7 @@ class RetailerMemory:
         if not preference_assent(text): raise OrderError('EXPLICIT_PREFERENCE_CONFIRMATION_REQUIRED','Explicitly confirm this preference')
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token); self.engine._active(s)
+            self.engine._outbound(s)
             if s['state']!='DISCOVERY': raise OrderError('INVALID_STATE','A preference cannot confirm an order')
             self._source(conn,s,input_id,text)
             row=conn.execute("SELECT * FROM memory_proposals WHERE proposal_id=? AND session_id=? AND status='pending'",(proposal_id,s['session_id'])).fetchone()

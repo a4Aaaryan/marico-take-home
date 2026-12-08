@@ -69,7 +69,7 @@ def scalar(controller,sql):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel',choices=['msedge','chrome','chromium'],default='msedge')
-    parser.add_argument('--stage',type=int,choices=[5,6,7],default=5)
+    parser.add_argument('--stage',type=int,choices=[5,6,7,8],default=5)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     from playwright.sync_api import sync_playwright

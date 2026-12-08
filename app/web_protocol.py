@@ -23,6 +23,16 @@ class Audio(Control):
     nbytes: int = Field(ge=1600,le=960000,multiple_of=2)
 
 
+class InboundAccount(Control):
+    account_id: str = Field(pattern=r'^DEMO-\d{4}$')
+
+
+class InboundStart(Control):
+    type: Literal['start_inbound']
+    account_token: str = Field(pattern=r'^[A-Za-z0-9_-]{43}$')
+    language: Literal['English','Hindi']
+
+
 class Played(Control):
     type: Literal['playback_finished']
     audio_id: str = Field(pattern=r'^[a-f0-9]{32}$')
@@ -38,4 +48,4 @@ class End(Control):
     type: Literal['end']
 
 
-CONTROL = TypeAdapter(Annotated[Start | Audio | Played | Stop | End,Field(discriminator='type')])
+CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | Stop | End,Field(discriminator='type')])

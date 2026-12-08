@@ -19,7 +19,8 @@ def make_controller(settings,root,database,interpreter_name,*,scheduled=False):
     return ConversationController(OrderEngine(database,SimulationClock(settings.simulation_time)),interpreter,
                                   contact_policy=settings.contact_policy if scheduled else None,
                                   verified_languages=settings.verified_languages,candidate_demo=scheduled,
-                                  memory_enabled=settings.features.memory,memory_policy=settings.memory_policy)
+                                  memory_enabled=settings.features.memory,memory_policy=settings.memory_policy,
+                                  inbound_enabled=settings.features.inbound,inbound_policy=settings.inbound_policy)
 
 
 def run_demo(settings,root):

@@ -37,6 +37,11 @@ class MemoryPolicy(BaseModel):
     proposal_minutes: int = Field(default=10,strict=True,ge=1,le=60)
 
 
+class InboundPolicy(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    account_minutes: int = Field(default=10,strict=True,ge=1,le=60)
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     database: str
@@ -54,6 +59,7 @@ class Settings(BaseModel):
     speech: Speech = Field(default_factory=Speech)
     contact_policy: ContactPolicy = Field(default_factory=ContactPolicy)
     memory_policy: MemoryPolicy = Field(default_factory=MemoryPolicy)
+    inbound_policy: InboundPolicy = Field(default_factory=InboundPolicy)
     soft_deadline_ist: datetime
 
     @field_validator("simulation_time", "soft_deadline_ist")

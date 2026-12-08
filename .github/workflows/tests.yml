@@ -22,7 +22,9 @@ jobs:
       - name: Install pinned application dependencies
         run: python -m pip install -r requirements.lock.txt
       - name: Verify all implemented stages
-        run: python -m scripts.verify_stage7
+        run: python -m scripts.verify_stage8
+      - name: Exercise scoped read-only inbound assistance
+        run: python -m scripts.inbound_demo
       - name: Exercise confirmed preference recall across independent calls
         run: python -m scripts.memory_demo
       - name: Audit CPU policy against source data
@@ -37,8 +39,9 @@ jobs:
         with:
           name: regression-evidence
           path: |
-            results/stage7_tests.xml
-            results/stage7_verification.json
+            results/stage8_tests.xml
+            results/stage8_verification.json
+            results/stage8_inbound_demo.json
             results/stage7_memory_demo.json
             results/stage6_policy_report.json
             results/stage3_demo.json

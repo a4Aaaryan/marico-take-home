@@ -30,7 +30,7 @@ def test_configuration_has_no_unearned_language_or_feature_claims():
     assert settings.soft_deadline_ist.isoformat()=='2026-12-10T15:30:00+05:30'
     assert settings.verified_languages==[]
     assert settings.features.memory
-    assert not settings.features.inbound and not settings.features.stock_updates
+    assert settings.features.inbound and not settings.features.stock_updates
     assert (root/settings.workbook).is_file()
     with pytest.raises(ValidationError,match='explicit'):
         settings.model_copy().model_validate({**settings.model_dump(),'simulation_time':datetime(2026,11,20,17,0)})

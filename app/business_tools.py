@@ -69,6 +69,7 @@ class BusinessTools:
             raise OrderError('INVALID_CALLBACK_TIME','Confirm a future absolute IST timestamp')
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token)
+            self.engine._outbound(s)
             if s['state']=='CLOSED':
                 raise OrderError('SESSION_CLOSED','Session is closed')
             p=conn.execute('SELECT do_not_call,calling_window FROM preferences WHERE retailer_id=?',(s['retailer_id'],)).fetchone()
@@ -83,6 +84,7 @@ class BusinessTools:
     def insight(self,token: str,detail: str) -> dict:
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token)
+            self.engine._outbound(s)
             if s['state']=='CLOSED':
                 raise OrderError('SESSION_CLOSED','Session is closed')
             insight='INS-'+uuid4().hex
@@ -98,5 +100,6 @@ class BusinessTools:
     def reject_sku(self,token: str,sku_id: str) -> None:
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token)
+            self.engine._outbound(s)
             conn.execute('INSERT INTO recommendation_rejections VALUES (?,?,?,?) ON CONFLICT(retailer_id,sku_id) DO UPDATE SET source_session=excluded.source_session,expires_at=excluded.expires_at',(s['retailer_id'],sku_id,s['session_id'],(self.engine.clock.now()+timedelta(days=self.rejection_cooldown_days)).isoformat()))
             self.engine._audit(conn,s,'recommendation_rejected',{'sku_id':sku_id})

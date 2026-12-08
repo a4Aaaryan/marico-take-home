@@ -1,0 +1,25 @@
+{
+  "stage": 8,
+  "scope": "account-bound retailer-initiated UI and read-only queries outside outbound windows",
+  "speech": "synthetic browser microphone and fake STT/TTS; muted output",
+  "authentication": "server-issued simulated account selection; not production authentication",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "checks": {
+    "inbound_available_for_dnc_account_outside_outbound_window": true,
+    "fresh_identity_permission_and_no_sales_pitch": true,
+    "grounded_billing_price_mapped_stock_and_source_date": true,
+    "ambiguous_pack_requires_a_scoped_clarification": true,
+    "shop_stock_unknown_is_distinct_from_distributor_quantity": true,
+    "own_purchase_records_only_and_cross_account_denial": true,
+    "orders_stock_preferences_and_outbound_ledger_unchanged": true,
+    "shared_hindi_candidate_template_route": true,
+    "mobile_inbound_layout_without_horizontal_overflow": true,
+    "escape_during_account_selection_cannot_open_a_late_call": true,
+    "outbound_dnc_remains_enforced": true,
+    "no_page_errors_or_external_requests": true
+  },
+  "console_errors": [],
+  "external_requests": [],
+  "passed": true
+}

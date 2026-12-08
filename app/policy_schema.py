@@ -24,7 +24,8 @@ def migrate_policy(database):
             conn.execute('CREATE INDEX attempts_retailer_date ON outbound_attempts(retailer_id,created_at)')
             conn.execute('CREATE INDEX outcomes_kind_date ON call_outcomes(kind,created_at)')
             # Conservatively count older persisted calls; never reset contact limits.
-            conn.execute("INSERT INTO outbound_attempts SELECT 'legacy-'||session_id,session_id,retailer_id,NULL,'legacy',created_at FROM sessions")
+            has_mode=any(r['name']=='mode' for r in conn.execute('PRAGMA table_info(sessions)'))
+            conn.execute("INSERT INTO outbound_attempts SELECT 'legacy-'||session_id,session_id,retailer_id,NULL,'legacy',created_at FROM sessions"+(" WHERE mode='outbound'" if has_mode else ''))
             conn.execute("INSERT INTO metadata VALUES ('policy_schema_version','6')")
             conn.commit()
             return 'created'
