@@ -12,7 +12,7 @@ from threading import RLock
 from uuid import uuid4
 
 from app.business_tools import BusinessTools
-from app.assent import identity_assent,permission_assent
+from app.assent import identity_assent,permission_assent,identity_claim_name,identity_name_match
 from app.catalogue import normalise,quantity_and_unit,resolve_products
 from app.contracts import ActionProposal,CartEdit,ConfirmationEvidence,OrderSummary,State,SummaryPlayback
 from app.conversation_schema import migrate_conversations
@@ -248,12 +248,22 @@ class ConversationController:
             with connection(self.engine.database) as conn:
                 session=self.engine._session(conn,token,private=False)
                 name=conn.execute('SELECT name FROM retailers WHERE retailer_id=?',(session['retailer_id'],)).fetchone()[0]
-            if identity_assent(text,retailer_name=name):
+                names=[r[0] for r in conn.execute('SELECT DISTINCT name FROM retailers')]
+            if identity_assent(text,retailer_name=name,known_names=names):
                 self.engine.verify_identity(token,matches=True)
+                self._update(token,failures=0)
                 if state['mode']=='inbound_assistance':
                     return self._response(token,self._say(token,'Thank you. May I continue with your assistance query?','धन्यवाद। क्या मैं आपके सवाल में मदद करूँ?'),'ASK_PERMISSION')
                 return self._response(token,self._say(token,'Thank you. Is now a suitable time for a short order conversation?','धन्यवाद। क्या अभी ऑर्डर के बारे में थोड़ी बात कर सकते हैं?'),'ASK_PERMISSION')
-            return self._response(token,self._say(token,'Please confirm whether I am speaking with the named retailer before we discuss account details.','खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।'),'VERIFY_IDENTITY')
+            failures=self._settings(token)['clarification_failures']+1
+            self._update(token,failures=failures)
+            if failures>=3:
+                outcome=self.tools.close(token,'ended',{'reason':'identity_unconfirmed'},allow_unverified=True)
+                return self._response(token,self._say(token,'I could not confirm the shop, so I have ended this call without accessing account details or creating an order.','दुकान की पहचान पक्की नहीं हुई। खाते की जानकारी खोले या ऑर्डर बनाए बिना कॉल समाप्त कर दी है।'),'IDENTITY_UNCONFIRMED',outcome=outcome)
+            candidate=identity_name_match(identity_claim_name(text),name,names)=='candidate'
+            en=f"That sounded like {name}. Is that the shop you mean? Please say yes, or say wrong number if this is a different shop." if candidate else f"I am calling {name}. Are you speaking for this shop? Please say yes, or say wrong number if this is a different shop."
+            hi=f"क्या आपका मतलब {name} है? हाँ कहें, या दूसरी दुकान हो तो गलत नंबर कहें।" if candidate else f"यह कॉल {name} के लिए है। क्या आप इसी दुकान से बोल रहे हैं? हाँ कहें, या दूसरी दुकान हो तो गलत नंबर कहें।"
+            return self._response(token,self._say(token,en,hi),'VERIFY_IDENTITY')
         if state['mode']=='inbound_assistance':
             return self._inbound_turn(token,text,input_id,state,safety)
         if safety.action in {'complaint','escalate','callback','insight'}:

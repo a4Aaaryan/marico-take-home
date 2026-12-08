@@ -1,0 +1,84 @@
+{
+  "stage": 9,
+  "modality": "deterministic name fixtures; no STT or pronunciation accuracy measurement",
+  "cases": [
+    {
+      "heard_name": "Balaji Provision",
+      "bound_shop": "Balaji Provisions",
+      "result": "exact",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "Balaajee Provision",
+      "bound_shop": "Balaji Provisions",
+      "result": "phonetic",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "Bala Jee Provisions",
+      "bound_shop": "Balaji Provisions",
+      "result": "phonetic",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "Shree Laxmi Stores",
+      "bound_shop": "Sri Lakshmi Stores",
+      "result": "phonetic",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "Sarma Traders",
+      "bound_shop": "Sharma Traders",
+      "result": "phonetic",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "Mohamad General Store",
+      "bound_shop": "Mohammed General Store",
+      "result": "phonetic",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "Krishana Super Stores",
+      "bound_shop": "Krishna Super Store",
+      "result": "phonetic",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "biology provision",
+      "bound_shop": "Balaji Provisions",
+      "result": "candidate",
+      "requires_fresh_identity_yes": true
+    },
+    {
+      "heard_name": "बालाजी प्रोविजन",
+      "bound_shop": "Balaji Provisions",
+      "result": "candidate",
+      "requires_fresh_identity_yes": true
+    },
+    {
+      "heard_name": "Gupta Traders",
+      "bound_shop": "Balaji Provisions",
+      "result": "conflict",
+      "requires_fresh_identity_yes": false
+    },
+    {
+      "heard_name": "A2 Mart",
+      "bound_shop": "A1 Mart",
+      "result": "none",
+      "requires_fresh_identity_yes": false
+    }
+  ],
+  "passed": true,
+  "scope": "public shop-name evidence within the server-bound account only",
+  "collision_check": "all distinct supplied public shop names; other shop names remain conflicts",
+  "phonetic_assumptions": {
+    "minimum_consonant_key_length": 3,
+    "matching_business_suffix_required": true,
+    "automatic_match_string_similarity_minimum": 0.72,
+    "calibrated_probability": false,
+    "numbers_fuzzily_matched": false
+  },
+  "models_called": false,
+  "paid_api_requests": 0
+}

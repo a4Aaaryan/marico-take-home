@@ -2,7 +2,7 @@
   "stage": 9,
   "passed": true,
   "test_counts": {
-    "tests": 383,
+    "tests": 424,
     "failures": 0,
     "errors": 0,
     "skipped": 0
@@ -56,7 +56,7 @@
   "policy_evidence": "results/stage6_policy_report.json; separate reproducible CPU source audit",
   "memory_evidence": "results/stage7_memory_demo.json; separate typed three-call persistence/changed-preference demonstration",
   "inbound_evidence": "results/stage8_inbound_demo.json; typed diagnostic, no live speech/model accuracy claim",
-  "implementation_sha256": "f1c125af8cd5812dd1e5b1ee052019b0e989dbfc44aef0c1604ddfb40b1f1fe9",
+  "implementation_sha256": "6c02b59af7b6a7a8a9dda39a69534f797bd892215956356429e3457660de5a60",
   "implementation_unchanged_during_verification": true,
   "integration_evidence": "results/stage9_integration.json; separately generated typed shared-database flow",
   "acceptance_status": "automated gate only; human microphone/pronunciation review deferred, Hindi/latency gaps open"

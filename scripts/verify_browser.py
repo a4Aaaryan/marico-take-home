@@ -181,6 +181,31 @@ def main():
                 page.screenshot(path=str(results/f'stage{args.stage}_confirmed.png'),full_page=True)
                 page.locator('#end').click()
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
+                if args.stage>=9:
+                    page.locator('#contact').select_option('TEST-0042')
+                    page.locator('#start').click(); ready(page)
+                    record(page,voice,'Hello, yes, I am from biology provision.'); ready(page)
+                    assert page.locator('#call-badge').inner_text()=='Verify identity'
+                    assert 'Balaji Provisions' in page.locator('.bubble').last.inner_text()
+                    assert 'That sounded like' in page.locator('.bubble').last.inner_text()
+                    assert 'say yes' in page.locator('.bubble').last.inner_text()
+                    page.screenshot(path=str(results/'stage9_identity_clarification.png'),full_page=True)
+                    report['checks']['misheard_shop_gets_explicit_scoped_identity_clarification']=True
+                    record(page,voice,'Yes, I am from Balaji Provision.'); ready(page)
+                    assert page.locator('#call-badge').inner_text()=='Ask permission'
+                    record(page,voice,'Yes, you can continue.'); ready(page)
+                    assert page.locator('#call-badge').inner_text()=='Conversation in progress'
+                    assert scalar(controller,'SELECT COUNT(*) FROM orders')==1
+                    report['checks']['balaji_screenshot_identity_then_separate_permission']=True
+                    page.locator('#end').click()
+                    page.wait_for_function("() => !document.querySelector('#start').disabled")
+                    page.locator('#start').click(); ready(page)
+                    record(page,voice,'Hello, yes, I am from Balaajee Provision.'); ready(page)
+                    assert page.locator('#call-badge').inner_text()=='Ask permission'
+                    report['checks']['phonetic_shop_name_leeway_without_account_switch']=True
+                    page.locator('#end').click()
+                    page.wait_for_function("() => !document.querySelector('#start').disabled")
+                    page.locator('#contact').select_option('TEST-0063')
                 blocked = context.new_page()
                 blocked.add_init_script("""(() => {
                     const original = HTMLMediaElement.prototype.play;

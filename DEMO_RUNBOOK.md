@@ -28,6 +28,8 @@ The web `/health` endpoint confirms the application process is responsive; it de
 
 Replies play automatically when the browser allows it. The **Assistant voice** player shows the actual reply and exposes volume/mute controls. Use **Play reply** if autoplay is blocked, or **Replay reply** after it finishes. If it is silent, check the player, browser-tab mute state, Windows volume mixer and selected output device. The server has been checked for non-silent speech, which does not establish audibility through a particular device. Refresh with **Ctrl+Shift+R** after an app update. You can confirm identity naturally, for example “Yes, I am speaking from Mahalaxmi Mart”; permission to continue is a separate decision.
 
+Identity also accepts “Hello, yes, I am from Balaji Provision”, owner/manager formulations and unambiguous phonetic variants. A weaker name match prompts “Did you mean Balaji Provisions?”; a fresh yes confirms the already-bound shop without needing to pronounce its name again. A different known shop remains a conflict. Three unresolved identity replies end the call without an order; for another independent fixture use a fresh disposable server as described above. This name-only leeway never applies to SKU, quantity, price or order consent.
+
 ## Fresh-machine setup
 
 Use Windows x64 with Python 3.12 and a compatible NVIDIA driver for the pinned CUDA 12.4 llama.cpp runtime. The supplied source ZIP deliberately omits weights and installed packages. Install dependencies and explicitly download the pinned models before attempting voice; setup requires internet and several GB of disk space. No API account or key is needed. Fresh-machine setup has not been independently accepted; the existing laptop is the tested environment.
