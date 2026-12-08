@@ -272,7 +272,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                 'languages':[{'language':'English','retailers':0,'status':'candidate'},
                              *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
                 'verified_languages':settings.verified_languages,'voice_validated':False,
-                'interpreter':controller.interpreter.name,'api_cost_inr':None if settings.llm_provider=='gemini' else 0,'single_call':True,
+                'interpreter':controller.interpreter.name,'api_cost_inr':None if settings.llm_provider!='local' else 0,'single_call':True,
                 'database_mode':'disposable' if disposable else 'persistent',
                 'inbound':{'enabled':controller.inbound is not None,'accounts':controller.inbound.accounts() if controller.inbound else [],
                            'authentication':'server-issued simulated account session; not production authentication'}}

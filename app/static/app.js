@@ -175,7 +175,8 @@ function receiveAudio(meta, bytes) {
   if (bytes.byteLength !== meta.nbytes) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
   silence(); showResponse(meta.response);
   if (meta.transcript) bubble('Retailer',meta.transcript.text,meta.transcript.critical_uncertain ? 'Uncertain transcription · clarification required' : null);
-  const processing = meta.response.dialogue?.provider === 'gemini' ? 'Gemini conversation' : meta.response.dialogue?.model_called ? 'local AI conversation' : 'local voice assistant';
+  const cloudNames = {gemini:'Gemini',groq:'Groq'};
+  const processing = cloudNames[meta.response.dialogue?.provider] ? `${cloudNames[meta.response.dialogue.provider]} conversation` : meta.response.dialogue?.model_called ? 'local AI conversation' : 'local voice assistant';
   const timing = meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Local voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
   const url = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
@@ -386,8 +387,9 @@ function populateContacts(selected = '') {
 async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
-  const cloud = state.bootstrap.interpreter === 'gemini_agent';
-  $('inference-provider').textContent = cloud ? 'Gemini + local speech' : 'On this laptop';
+  const provider = {gemini_agent:'Gemini',groq_agent:'Groq'}[state.bootstrap.interpreter];
+  const cloud = Boolean(provider);
+  $('inference-provider').textContent = cloud ? `${provider} + local speech` : 'On this laptop';
   $('api-meter').textContent = cloud ? 'API usage metered' : '₹0 APIs';
   const selected = $('contact').value;
   document.querySelector('#call-mode option[value="inbound_assistance"]').disabled = !state.bootstrap.inbound?.enabled;

@@ -13,7 +13,7 @@ from app.catalogue import normalise, quantity_and_unit, resolve_products
 from app.contracts import CartEdit, ConfirmationEvidence, State
 from app.database import connection
 from app.dialogue_contracts import DialogueAction, DialogueDecision
-from app.gemini import ProviderUnavailable
+from app.providers import ProviderUnavailable
 from app.orders import OrderError
 from app.semantic import record_decision, validated_decision
 
@@ -199,8 +199,9 @@ class ToolAgentDialogue:
             response['dialogue']['provider_details'] = getattr(exc, 'details', {})
             return response
 
-    def _agent_finish(self, token, text, response, trace, metrics, started, *, wording='gemini', error=None):
-        response['dialogue'] = {'model_called': True, 'provider': 'gemini', 'wording': wording,
+    def _agent_finish(self, token, text, response, trace, metrics, started, *, wording=None, error=None):
+        provider = self.interpreter.provider
+        response['dialogue'] = {'model_called': True, 'provider': provider, 'wording': wording or provider,
                                 'tools': trace, 'requests': metrics,
                                 'seconds': round(perf_counter() - started, 3)}
         if error:

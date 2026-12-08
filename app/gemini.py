@@ -4,26 +4,12 @@ import re
 from time import monotonic, perf_counter
 
 import httpx
+from app.providers import CloudAgent, ProviderUnavailable
 
 
-class ProviderUnavailable(RuntimeError):
-    def __init__(self, code, details=None):
-        self.code = code
-        self.details = details or {}
-        super().__init__(code)
-
-
-class GeminiAgent:
+class GeminiAgent(CloudAgent):
     name = 'gemini_agent'
-
-    def __init__(self, settings, *, fallback=None, client=None):
-        self.settings = settings
-        self.fallback = fallback
-        self.client = client or httpx.Client(
-            timeout=httpx.Timeout(connect=5, read=settings.timeout_seconds, write=10, pool=5),
-            trust_env=False, follow_redirects=False,
-        )
-        self.unavailable_until = 0
+    provider = 'gemini'
 
     def generate(self, contents, tools, system):
         if monotonic() < self.unavailable_until:
@@ -83,12 +69,3 @@ class GeminiAgent:
                                                        min(details.get('retry_after_seconds', 0), 600))
             code = exc.code if isinstance(exc, ProviderUnavailable) else type(exc).__name__
             raise ProviderUnavailable(code, details) from None
-
-    # The legacy local route remains a visible fallback, never a retry of tools.
-    def decide(self, text, context):
-        if self.fallback is None:
-            raise ProviderUnavailable('NO_LOCAL_FALLBACK')
-        return self.fallback.decide(text, context)
-
-    def phrase(self, text, context, response):
-        return self.fallback.phrase(text, context, response)

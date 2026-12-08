@@ -1,0 +1,18 @@
+{
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "scope": "one synthetic tool-selection check",
+  "requests": 1,
+  "automatic_retries": 0,
+  "business_tools_executed": false,
+  "human_voice_validated": false,
+  "reported_model": "openai/gpt-oss-120b",
+  "seconds": 0.666,
+  "tokens": {
+    "prompt_tokens": 153,
+    "completion_tokens": 27,
+    "total_tokens": 180,
+    "reasoning_tokens": 8
+  },
+  "passed": true
+}

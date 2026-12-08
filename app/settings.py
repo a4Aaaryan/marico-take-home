@@ -42,9 +42,9 @@ class InboundPolicy(BaseModel):
     account_minutes: int = Field(default=10,strict=True,ge=1,le=60)
 
 
-class GeminiSettings(BaseModel):
+class AgentSettings(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    model: str = 'gemini-3.8-flash'
+    model: str
     timeout_seconds: int = Field(default=10, ge=3, le=60)
     cooldown_seconds: int = Field(default=60, ge=10, le=600)
     max_output_tokens: int = Field(default=1024, ge=128, le=2048)
@@ -54,17 +54,26 @@ class GeminiSettings(BaseModel):
     local_fallback: bool = True
 
 
+class GeminiSettings(AgentSettings):
+    model: str = 'gemini-3.8-flash'
+
+
+class GroqSettings(AgentSettings):
+    model: str = 'openai/gpt-oss-120b'
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     database: str
     workbook: str
     simulation_time: datetime
     stt_provider: Literal["local"] = "local"
-    llm_provider: Literal["local", "gemini"] = "local"
+    llm_provider: Literal["local", "gemini", "groq"] = "local"
     tts_provider: Literal["local"] = "local"
     llm_url: str = "http://127.0.0.1:8081/v1/chat/completions"
     llm_model: str = "qwen3-4b"
     gemini: GeminiSettings = Field(default_factory=GeminiSettings)
+    groq: GroqSettings = Field(default_factory=GroqSettings)
     language_candidates: list[str] = Field(default_factory=lambda: ["English", "Hindi"])
     verified_languages: list[str] = Field(default_factory=list)
     language_coverage_status: str = "pending"

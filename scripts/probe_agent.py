@@ -12,18 +12,23 @@ from scripts.chat import make_controller
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--live', action='store_true', help='Allow at most 12 Gemini requests for one typed journey; no retries or local fallback.')
+    parser.add_argument('--live', action='store_true', help='Allow at most 12 configured cloud requests for one typed journey; no retries or local fallback.')
+    parser.add_argument('--provider', choices=['gemini', 'groq'], help='Defaults to llm_provider in config.json.')
     parser.add_argument('--pace-seconds', type=int, default=0, help='Pause between retailer turns for low-RPM accounts; not included in measured turn latency.')
     args = parser.parse_args()
     if not args.live:
         parser.error('This live probe requires --live; it is never run by pytest.')
     settings, root = load_settings()
-    settings.gemini.local_fallback = False
-    settings.gemini.max_requests_per_call = 12
-    report = {'scope': 'one synthetic typed native-tool order', 'model': settings.gemini.model,
+    provider = args.provider or settings.llm_provider
+    if provider not in {'gemini', 'groq'}:
+        parser.error('Select a cloud provider with --provider.')
+    cloud = getattr(settings, provider)
+    cloud.local_fallback = False
+    cloud.max_requests_per_call = 12
+    report = {'scope': 'one synthetic typed native-tool order', 'provider': provider, 'model': cloud.model,
               'human_voice_validated': False, 'playback': 'explicitly simulated completion; no audio', 'turns': []}
     with TemporaryDirectory(prefix='cloud_agent_', dir=root / 'runtime') as folder:
-        c = make_controller(settings, root, Path(folder) / 'probe.sqlite3', 'gemini')
+        c = make_controller(settings, root, Path(folder) / 'probe.sqlite3', provider)
         token = c.start_call('TEST-0063')['token']
         for index, text in enumerate([
             'Yes, I run this shop. You can continue in this call only.',
@@ -49,7 +54,8 @@ def main():
         receipt = (final.get('outcome') or {}).get('receipt')
         report['receipt'] = receipt
         report['passed'] = bool(receipt and {line['sku_id']: line['quantity'] for line in receipt['lines']} == {'P001': 20, 'P006': 10})
-    (root / 'results' / 'stage1_cloud_agent.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    filename = 'stage1_groq_agent.json' if provider == 'groq' else 'stage1_cloud_agent.json'
+    (root / 'results' / filename).write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Typed order passed:', report['passed'])
     raise SystemExit(0 if report['passed'] else 1)
 

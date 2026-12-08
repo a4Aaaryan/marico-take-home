@@ -4,6 +4,8 @@
 **Working deadline:** 10 December, 15:30 IST (soft; actual submission time unconfirmed)  
 **Status:** Stage 1 tool agent implemented; deterministic transaction/privacy regressions pass. A full live cloud order remains blocked by intermittent provider timeouts/quota errors. Speech migration has not started.
 
+**Provider update (8 December):** Gemini's requested upfront payment was declined. Groq Free with `openai/gpt-oss-120b` is the configured interim provider; a paid OpenAI model is a candidate for 9 December after the user funds their account. Provider transports share the existing tool/transaction controller and request caps. One synthetic Groq tool-selection check passed in 0.666 seconds (180 tokens, no retries or business execution); longer conversations remain unverified and subject to free-tier token limits. See [evidence](results/stage1_groq_connectivity.json). No OpenAI API requests have been made.
+
 **Authority:** This plan supersedes [V5](IMPLEMENTATION_PLAN_V5.md) for future implementation. The [challenge](Marico_Candidate_Challenge%20(002).docx) and [synthetic workbook](Marico_Synthetic_Data.xlsx) remain the requirements and data sources. Preserve the existing local implementation and evidence as a recoverable checkpoint.
 
 ## Outcome and constraints

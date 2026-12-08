@@ -20,6 +20,10 @@ def make_controller(settings,root,database,interpreter_name,*,scheduled=False):
         from app.gemini import GeminiAgent
         fallback=LocalLLMInterpreter(settings.llm_url,settings.llm_model) if settings.gemini.local_fallback else None
         interpreter=GeminiAgent(settings.gemini,fallback=fallback)
+    elif interpreter_name=='groq':
+        from app.groq import GroqAgent
+        fallback=LocalLLMInterpreter(settings.llm_url,settings.llm_model) if settings.groq.local_fallback else None
+        interpreter=GroqAgent(settings.groq,fallback=fallback)
     return ConversationController(OrderEngine(database,SimulationClock(settings.simulation_time)),interpreter,
                                   contact_policy=settings.contact_policy if scheduled else None,
                                   verified_languages=settings.verified_languages,candidate_demo=scheduled,
@@ -58,7 +62,7 @@ def main():
     parser.add_argument('--database',type=Path)
     parser.add_argument('--contact',default='TEST-0063')
     parser.add_argument('--language',choices=['English','Hindi'],default='English')
-    parser.add_argument('--interpreter',choices=['rules','local','gemini'],default='rules')
+    parser.add_argument('--interpreter',choices=['rules','local','gemini','groq'],default='rules')
     parser.add_argument('--demo',action='store_true')
     parser.add_argument('--output',type=Path)
     args=parser.parse_args()
