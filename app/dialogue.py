@@ -52,7 +52,6 @@ class ModelDialogue:
                 if action.source_text.casefold() not in text.casefold():
                     raise ValueError('Model invented a source excerpt')
         except Exception:
-            self._cancel_if_needed(token)
             response=self._response(token,self._say(token,'I had trouble processing that reply. Could you try once more? Your order has not been placed.','जवाब समझने में तकनीकी परेशानी हुई। कृपया फिर कहें। ऑर्डर नहीं बनाया गया है।'),'INTERPRETER_UNAVAILABLE')
             response['dialogue']={'model_called':True,'decision_valid':False,'wording':'backend'}
             return response
@@ -173,7 +172,6 @@ class ModelDialogue:
                 summary=self.engine.prepare_summary(token,language=self._settings(token)['language'])
                 return self._response(token,summary.text,'SUMMARY_PLAYING')
         if not actions or kinds<={'clarify','confirm'}:
-            if state['state'] in {State.SUMMARY_PLAYING,State.AWAITING_CONFIRMATION}: self._cancel_if_needed(token)
             if decision.assent=='conditional':
                 return self._response(token,self._say(token,'I have not placed an order or accepted that condition. What would you like to clarify first?','ऑर्डर बनाया या शर्त स्वीकार नहीं की है। पहले क्या स्पष्ट करना चाहेंगे?'),'CONDITIONAL_REQUEST')
             if decision.assent=='negative' and state['state']==State.AWAITING_CONFIRMATION:

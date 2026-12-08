@@ -1,8 +1,10 @@
 # Marico AI Retail Relationship Assistant
 
-Future implementation follows [IMPLEMENTATION_PLAN_V6.md](IMPLEMENTATION_PLAN_V6.md) and the supplied challenge. Stage 0 diagnosed the lost order readback, added server-side `.env` loading and a minimal opt-in [provider probe](scripts/probe_cloud.py). Sarvam connectivity passed; Gemini generation returned service errors/timeouts. The running app remains local. Stage 9 below describes the historical local checkpoint; [EVALUATOR_BRIEF.md](EVALUATOR_BRIEF.md) has not yet been migrated to cloud evidence.
+Current implementation follows [IMPLEMENTATION_PLAN_V6.md](IMPLEMENTATION_PLAN_V6.md). Stage 1 adds a Gemini tool-calling conversation with scoped backend validation, natural replies, bounded usage and a labelled local fallback. Configuration currently selects **Gemini 3.6 Flash** while 3.8 is unavailable. The tested 3.5 alias redirects to 3.6. Cloud access and a two-item readback worked; quota errors/timeouts prevented a complete live order. [Live evidence](results/stage1_cloud_agent.json) is separate from deterministic tests. **Stage 1's complete live-order gate remains open.**
 
-## Current checkpoint: Stage 9 — integration evidence and submission preparation
+For a typed manual test, run `.venv\Scripts\python.exe -m scripts.chat --interpreter gemini`. Use `/played` to explicitly simulate completion of a full readback before approving; this does not validate audio. The browser uses the configured model via `.venv\Scripts\python.exe -m scripts.serve --temporary`. Speech remains local until Stage 2; local dialogue fallback requires the existing llama.cpp server. Keys belong only in ignored `.env`. No automatic API retries run; failures trigger a cooldown, and successful writes are never replayed through fallback. Stage 9 below is historical local evidence; the evaluator brief is not yet updated for a completed cloud product.
+
+## Historical local checkpoint: Stage 9 — integration evidence and submission preparation
 
 The live browser now uses **state-aware Qwen interpretation on every open conversational turn**, including identity, permission, questions, preferences, callbacks, corrections and order approval. The model receives the last question and bounded recent dialogue. A natural answer is not checked against an acceptance phrase list. The diagnostic rule interpreter remains available for deterministic regression tests; it is not the live conversational route.
 
@@ -44,7 +46,7 @@ The [commercial model](results/stage9_commercial_model.json) reproduces the plan
 
 The ZIP is generated at **runtime/submission/marico_source.zip**; [package evidence](results/stage9_package.json) records its SHA256 and size, and its `MANIFEST.json` records file hashes. It is ignored by Git because it is reproducible. [Preflight evidence](results/stage9_preflight.json) is machine-specific; an operational pass does not remove the human acceptance hold. CI performs the cumulative tests, shared-database integration, commercial arithmetic, retained demos and source-bundle integrity check; it does not run local speech models. Optional local real-model probe: start the existing LLM server, then run `scripts.smoke_release_models`.
 
-The earlier-stage sections below retain their checkpoint decisions and diagnostic fixtures. The live conversational route is the state-aware model architecture described above.
+The earlier-stage sections below retain historical local decisions and diagnostic fixtures. The current cloud migration status is stated at the top of this file.
 
 ## Stage 8 — retailer-initiated read-only assistance retained
 

@@ -175,7 +175,7 @@ function receiveAudio(meta, bytes) {
   if (bytes.byteLength !== meta.nbytes) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
   silence(); showResponse(meta.response);
   if (meta.transcript) bubble('Retailer',meta.transcript.text,meta.transcript.critical_uncertain ? 'Uncertain transcription · clarification required' : null);
-  const processing = meta.response.dialogue?.model_called ? 'local AI conversation' : 'local voice assistant';
+  const processing = meta.response.dialogue?.provider === 'gemini' ? 'Gemini conversation' : meta.response.dialogue?.model_called ? 'local AI conversation' : 'local voice assistant';
   const timing = meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Local voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
   const url = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
@@ -273,7 +273,7 @@ async function finishRecording(discard = false) {
     state.busy = true;
     send({type:'audio',input_id:crypto.randomUUID(),sample_rate:16000,nbytes:bytes.byteLength});
     state.socket.send(bytes);
-    activity('Understanding your request',true); notice('The local assistant is processing your request. Stop remains available.');
+    activity('Understanding your request',true); notice('The assistant is processing your request. Stop remains available.');
   } finally { controls(); }
 }
 function endCall() {
@@ -386,6 +386,9 @@ function populateContacts(selected = '') {
 async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
+  const cloud = state.bootstrap.interpreter === 'gemini_agent';
+  $('inference-provider').textContent = cloud ? 'Gemini + local speech' : 'On this laptop';
+  $('api-meter').textContent = cloud ? 'API usage metered' : '₹0 APIs';
   const selected = $('contact').value;
   document.querySelector('#call-mode option[value="inbound_assistance"]').disabled = !state.bootstrap.inbound?.enabled;
   populateContacts(selected);

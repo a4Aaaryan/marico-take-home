@@ -65,6 +65,9 @@ def validated_decision(conn, session, decision_id, text, *, scope, input_id=None
     if scope=='order':
         return (target['state']=='AWAITING_CONFIRMATION' and target.get('playback')==playback
                 and len(actions)==1 and actions[0]['action']=='confirm')
+    if scope=='callback':
+        return (target.get('pending',{}).get('kind')=='callback'
+                and len(actions)==1 and actions[0]['action']=='confirm')
     if scope=='preference':
         return (target['state']=='DISCOVERY' and target.get('pending',{}).get('proposal_id')==proposal_id
                 and len(actions)==1 and actions[0]['action'] in {'confirm','confirm_preference'})

@@ -56,7 +56,9 @@ class BrowserCall:
     def cancel_summary(self):
         if self.token:
             self.controller.cancel_preference(self.token)
-        if self.token and self.controller.engine.session_state(self.token)['state'] in {'SUMMARY_PLAYING','AWAITING_CONFIRMATION'}:
+        # Stopping an ordinary answer must not erase a previously completed
+        # readback. An unfinished/replayed full readback remains cancellable.
+        if self.token and self.controller.engine.session_state(self.token)['state'] == 'SUMMARY_PLAYING':
             self.controller.stop_playback(self.token)
 
     async def stopped(self):
@@ -227,7 +229,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
     root = Path(root).resolve()
     if controller is None:
         from scripts.chat import make_controller
-        controller = make_controller(settings,root,database or root/settings.database,'local',scheduled=True)
+        controller = make_controller(settings,root,database or root/settings.database,settings.llm_provider,scheduled=True)
     runtime = Runtime(controller,voice or configured_voice(settings,root))
     app = FastAPI(title='Marico local call desk',docs_url=None,redoc_url=None,openapi_url=None)
     app.state.runtime = runtime
@@ -270,7 +272,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                 'languages':[{'language':'English','retailers':0,'status':'candidate'},
                              *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
                 'verified_languages':settings.verified_languages,'voice_validated':False,
-                'interpreter':controller.interpreter.name,'api_cost_inr':0,'single_call':True,
+                'interpreter':controller.interpreter.name,'api_cost_inr':None if settings.llm_provider=='gemini' else 0,'single_call':True,
                 'database_mode':'disposable' if disposable else 'persistent',
                 'inbound':{'enabled':controller.inbound is not None,'accounts':controller.inbound.accounts() if controller.inbound else [],
                            'authentication':'server-issued simulated account session; not production authentication'}}
@@ -301,7 +303,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
 
     @app.get('/health')
     def health():
-        return {'status':'ok','mode':'local','model_readiness':'not_probed','voice_validated':False}
+        return {'status':'ok','mode':settings.llm_provider,'model_readiness':'not_probed','voice_validated':False}
 
     @app.websocket('/ws')
     async def websocket(ws: WebSocket):

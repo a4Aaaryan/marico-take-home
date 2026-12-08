@@ -1,0 +1,21 @@
+{
+  "scope": "synthetic provider connectivity; no retailer records or microphone",
+  "human_voice_validated": false,
+  "requests": [
+    {
+      "provider": "gemini",
+      "http_status": 200,
+      "seconds": 3.285,
+      "model": "gemini-3.5-flash",
+      "passed": true,
+      "tokens": {
+        "promptTokenCount": 41,
+        "candidatesTokenCount": 12,
+        "totalTokenCount": 95,
+        "thoughtsTokenCount": 42
+      }
+    }
+  ],
+  "automatic_retries": 0,
+  "passed": true
+}

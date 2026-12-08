@@ -196,7 +196,7 @@ class VoiceReply:
 
 def spoken_reply(response: dict) -> str:
     """Short routine speech; authoritative full summaries always pass through."""
-    if response.get('dialogue',{}).get('wording')=='local_model':
+    if response.get('dialogue',{}).get('wording') in {'local_model','gemini'}:
         return response['reply']
     hindi = response['language'] == 'Hindi'
     if response['code'] == 'CLARIFY_PRODUCT':
@@ -231,7 +231,7 @@ class VoiceConversation:
             if response['code']=='PREFERENCE_PROPOSED':
                 self.controller.cancel_preference(token)
             # A generated summary whose audio failed cannot be acknowledged.
-            if response.get('summary'):
+            if response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'}:
                 self.controller.stop_playback(token)
             raise
         times = {**(timings or {}), 'tts_seconds': perf_counter() - started}

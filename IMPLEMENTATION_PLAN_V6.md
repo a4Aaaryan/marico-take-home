@@ -2,14 +2,15 @@
 
 **Decision date:** 8 December 2026 (IST)  
 **Working deadline:** 10 December, 15:30 IST (soft; actual submission time unconfirmed)  
-**Status:** Stage 0 diagnosis and provider checks completed; application still uses the local pipeline. Gemini generation availability remains a blocker.  
+**Status:** Stage 1 tool agent implemented; deterministic transaction/privacy regressions pass. A full live cloud order remains blocked by intermittent provider timeouts/quota errors. Speech migration has not started.
+
 **Authority:** This plan supersedes [V5](IMPLEMENTATION_PLAN_V5.md) for future implementation. The [challenge](Marico_Candidate_Challenge%20(002).docx) and [synthetic workbook](Marico_Synthetic_Data.xlsx) remain the requirements and data sources. Preserve the existing local implementation and evidence as a recoverable checkpoint.
 
 ## Outcome and constraints
 
 Deliver a retailer-facing voice agent that can conduct a natural, proactive sales conversation, answer combined requests, handle corrections and exceptions, and reliably complete a confirmed simulated order. The model directs the conversation and chooses scoped business tools; the backend owns account access, catalogue facts, prices, stock, order state and irreversible writes. The next milestone is **one complete typed cloud-agent order followed by one complete human voice order**, including a correction and natural approval.
 
-The manual call in the new context is the primary failure case: ~10.7 seconds average across its ten timed turns, weak product/name transcription, reactive and mechanical replies, and an order that remained unconfirmed despite two explicit requests. Earlier 452 passing tests and local-model probes establish backend regression coverage, not this user experience. Root cause of the failed confirmation remains **unverified** until the real event and decision trace is inspected.
+The manual call in the new context is the primary failure case: ~10.7 seconds average across its ten timed turns, weak product/name transcription, reactive and mechanical replies, and an order that remained unconfirmed despite two explicit requests. Earlier 452 passing tests and local-model probes establish backend regression coverage, not this user experience. Stage 0 traced the lost readback; the exact browser gesture causing its cancellation remains unknown.
 
 The workbook has 100 synthetic retailers, 20 SKUs, 1,000 retailer–SKU purchase summaries, 200 distributor stock snapshots and **19** supplied scenarios. It contains no current retailer-side stock. Recommendations must say they are estimates based on purchase history and ask about actual shop stock. Preferred languages: Hindi 30, Tamil 15, Gujarati/Marathi/Telugu 10 each, and Kannada/Malayalam/Bengali/Odia/Assamese 5 each. English is an important switching case, although no retailer has it as their recorded preference. The challenge permits public APIs for synthetic data and requires any real outbound calling to be simulated or approved and consent-based.
 
@@ -46,6 +47,8 @@ Official documentation currently lists `saaras:v4` with keyterms and realtime tr
 
 **Exit:** the exact manual transcript and several unseen paraphrases complete typed orders with correct SQL receipts; combined queries, indirect references, correction, conditional approval, offer refusal and callback work. Retain the original 19 scenarios and focused transaction/privacy regressions. No paid APIs run in CI.
 
+**Stage 1 checkpoint (8 December):** Native Gemini tool calls now handle the live route, including combined reads, scoped cart edits, callback/preference proposals, separate approvals and inbound restrictions. Financial readbacks and sensitive outcomes retain authoritative backend text. Completed readbacks survive unrelated dialogue and interruption of an ordinary answer; corrections require a new readback. Requests have per-turn/per-call caps, no automatic retries, and a failure cooldown; fallback is labelled and cannot replay a write. Deterministic tests cover a corrected two-item receipt and replay protection. A live 3.5 alias probe succeeded (Google redirects it to 3.6), so configuration temporarily selects **3.6 Flash**, not Flash-Lite. The first live journey reached a correct two-item readback, then hit HTTP 429; a paced direct-3.6 journey timed out. See [connectivity](results/stage1_gemini_connectivity.json), [first journey](results/stage1_first_attempt.json), and [paced journey](results/stage1_cloud_agent.json). **Do not close this stage's live-order gate or claim voice validation yet.** Gemini 3.8 remains the planned primary when available. [Model alias documentation](https://aistudio.google.com/docs/models/gemini-3.5-flash).
+
 ### 2. Connect cloud speech and the existing browser — 9 December, P0
 
 - Use `saaras:v4` for speech recognition. Start with the existing ≤30-second push-to-talk clips; use `codemix` or `transcribe` after testing product names and Hindi/Hinglish. Supply at most 50 scoped keyterms: current shop name, 20 product names/brands, packs and relevant variants. Keyterms bias recognition; they are not certainty. Clarify uncertain **product or quantity** specifically before a write.
@@ -77,4 +80,4 @@ The workbook is explicitly synthetic. Send only the current retailer's minimum n
 
 ## Working rule for the next implementation turn
 
-Implement **one stage at a time**, show its actual exit evidence, and check that prior business invariants still hold before moving on. The first work item is the Stage 0 confirmation trace and provider baseline. This document authorizes a direction; it does not claim that the cloud agent has already been built or tested.
+Implement **one stage at a time**, show its actual exit evidence, and check that prior business invariants still hold before moving on. Next: finish one complete live typed cloud order when account/service capacity permits, then begin Stage 2. Manual human voice testing remains deferred to the user.

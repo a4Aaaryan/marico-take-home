@@ -1,0 +1,72 @@
+{
+  "scope": "one synthetic typed native-tool order",
+  "model": "gemini-3.6-flash",
+  "human_voice_validated": false,
+  "playback": "explicitly simulated completion; no audio",
+  "turns": [
+    {
+      "input": "Yes, I run this shop. You can continue in this call only.",
+      "reply": "Thank you. Based on your past purchase history, it looks like you might be running low on Saffola Gold 1 litre. How much stock do you currently have in your shop, and would you like to order 10 units?",
+      "code": "CONVERSATION",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "gemini",
+        "wording": "gemini",
+        "tools": [
+          {
+            "tool": "update_call_access",
+            "code": "OK"
+          },
+          {
+            "tool": "get_account_overview",
+            "code": "OK"
+          }
+        ],
+        "requests": [
+          {
+            "model": "gemini-3.6-flash",
+            "seconds": 2.712,
+            "reported_model": "gemini-3.6-flash",
+            "tokens": {
+              "promptTokenCount": 2171,
+              "candidatesTokenCount": 56,
+              "totalTokenCount": 2363,
+              "thoughtsTokenCount": 136
+            }
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "seconds": 1.908,
+            "reported_model": "gemini-3.6-flash",
+            "tokens": {
+              "promptTokenCount": 5589,
+              "candidatesTokenCount": 49,
+              "totalTokenCount": 5708,
+              "thoughtsTokenCount": 70
+            }
+          }
+        ],
+        "seconds": 4.726
+      }
+    },
+    {
+      "input": "Send fifteen Parachute 500 ml bottles and ten Saffola Gold 1 litre packs.",
+      "reply": "I could not complete that reply. Your current draft is safe; shall we check it?",
+      "code": "AGENT_UNAVAILABLE",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "gemini",
+        "wording": "backend_fallback",
+        "tools": [],
+        "requests": [],
+        "seconds": 10.162,
+        "error": "ReadTimeout",
+        "provider_details": {}
+      }
+    }
+  ],
+  "receipt": null,
+  "passed": false
+}

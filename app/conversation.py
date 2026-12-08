@@ -21,9 +21,10 @@ from app.interpreters import Interpreter,RuleInterpreter,is_assent
 from app.orders import OrderEngine,OrderError
 from app.workbook import json_text
 from app.dialogue import ModelDialogue
+from app.agent import ToolAgentDialogue
 
 
-class ConversationController(ModelDialogue):
+class ConversationController(ToolAgentDialogue,ModelDialogue):
     def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False,memory_enabled=False,memory_policy=None,inbound_enabled=False,inbound_policy=None):
         self.engine=engine
         from app.settings import ContactPolicy
@@ -35,6 +36,8 @@ class ConversationController(ModelDialogue):
         from app.semantic import migrate_semantic
         migrate_semantic(engine.database)
         self._dialogue_history={}
+        self._agent_references={}
+        self._agent_requests={}
         self.memory=None
         if memory_enabled:
             from app.memory import RetailerMemory
@@ -157,6 +160,8 @@ class ConversationController(ModelDialogue):
             raise ValueError('Unknown call end reason')
         with self._lock:
             self._dialogue_history.pop(token,None)
+            self._agent_references.pop(token,None)
+            self._agent_requests.pop(token,None)
             self.cancel_preference(token)
             if self.engine.session_state(token)['state'] != State.CLOSED:
                 self.tools.close(token,reason,allow_unverified=True)
@@ -220,6 +225,8 @@ class ConversationController(ModelDialogue):
         return denied
 
     def _dispatch(self,token,text,input_id,uncertain):
+        if callable(getattr(self.interpreter,'generate',None)):
+            return self._agent_dispatch(token,text,input_id,uncertain)
         if callable(getattr(self.interpreter,'decide',None)):
             return self._model_dispatch(token,text,input_id,uncertain)
         state=self.engine.session_state(token)

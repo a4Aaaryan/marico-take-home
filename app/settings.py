@@ -42,16 +42,29 @@ class InboundPolicy(BaseModel):
     account_minutes: int = Field(default=10,strict=True,ge=1,le=60)
 
 
+class GeminiSettings(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    model: str = 'gemini-3.8-flash'
+    timeout_seconds: int = Field(default=10, ge=3, le=60)
+    cooldown_seconds: int = Field(default=60, ge=10, le=600)
+    max_output_tokens: int = Field(default=1024, ge=128, le=2048)
+    max_requests_per_turn: int = Field(default=4, ge=1, le=5)
+    max_tools_per_turn: int = Field(default=10, ge=1, le=16)
+    max_requests_per_call: int = Field(default=80, ge=1, le=200)
+    local_fallback: bool = True
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     database: str
     workbook: str
     simulation_time: datetime
     stt_provider: Literal["local"] = "local"
-    llm_provider: Literal["local"] = "local"
+    llm_provider: Literal["local", "gemini"] = "local"
     tts_provider: Literal["local"] = "local"
     llm_url: str = "http://127.0.0.1:8081/v1/chat/completions"
     llm_model: str = "qwen3-4b"
+    gemini: GeminiSettings = Field(default_factory=GeminiSettings)
     language_candidates: list[str] = Field(default_factory=lambda: ["English", "Hindi"])
     verified_languages: list[str] = Field(default_factory=list)
     language_coverage_status: str = "pending"
