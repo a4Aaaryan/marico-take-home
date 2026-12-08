@@ -53,6 +53,8 @@ class BrowserCall:
         await self.send({'type':'error','code':code,'message':message})
 
     def cancel_summary(self):
+        if self.token:
+            self.controller.cancel_preference(self.token)
         if self.token and self.controller.engine.session_state(self.token)['state'] in {'SUMMARY_PLAYING','AWAITING_CONFIRMATION'}:
             self.controller.stop_playback(self.token)
 

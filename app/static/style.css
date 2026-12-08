@@ -839,4 +839,6 @@ footer {
 .policy-row { padding: 12px 24px; border-bottom: 1px solid var(--line, #e5e9eb); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .policy-row p { margin: 5px 0; }
 .policy-row small { color: #607684; }
+.policy-row > strong, .policy-row > small { display: block; }
+#memory-facts small { margin-top: 6px; }
 .policy-row details { margin-top: 6px; }

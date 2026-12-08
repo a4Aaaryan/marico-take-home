@@ -124,7 +124,9 @@ def test_trade_up_is_an_alternative_and_rejection_blocks_it(controller):
     with connection(controller.engine.database) as conn:
         conn.execute("UPDATE preferences SET cross_sell_hint='Parachute 200 ml to 500 ml trade-up' WHERE retailer_id='R002'"); conn.commit()
     assert controller.tools.cross_sell(token) is None
-    controller.turn(token,'Send 2 pieces P002')
+    offered=controller.turn(token,'Send 2 pieces P002')
+    from app.voice import spoken_reply
+    assert 'instead of 200 ml' in spoken_reply(offered)
     suggestion=controller.tools.cross_sell(token)
     assert suggestion['sku_id']=='P001' and suggestion['kind']=='trade_up'
     assert controller.engine.cart(token).lines[0].sku_id=='P002'

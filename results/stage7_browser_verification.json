@@ -1,0 +1,21 @@
+{
+  "stage": 7,
+  "scope": "confirmed preference capture, scoped recall across two independent browser calls/application restart, changed preference and full order confirmation",
+  "speech": "synthetic browser microphone and fake STT/TTS; muted output; no human voice validation",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "checks": {
+    "proposal_does_not_save_unconfirmed_memory": true,
+    "explicit_preference_confirmation_is_separate_from_order": true,
+    "recall_hidden_until_identity_and_permission": true,
+    "recall_survives_application_restart_without_bypassing_contact_limits": true,
+    "brief_preference_preserves_complete_order_readback": true,
+    "changed_preference_supersedes_old_and_cannot_confirm_the_order": true,
+    "fresh_complete_readback_and_explicit_assent_still_capture_order": true,
+    "different_retailer_never_receives_prior_memory": true,
+    "no_page_errors_or_external_requests": true
+  },
+  "console_errors": [],
+  "external_requests": [],
+  "passed": true
+}

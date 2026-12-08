@@ -69,7 +69,7 @@ def scalar(controller,sql):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel',choices=['msedge','chrome','chromium'],default='msedge')
-    parser.add_argument('--stage',type=int,choices=[5,6],default=5)
+    parser.add_argument('--stage',type=int,choices=[5,6,7],default=5)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     from playwright.sync_api import sync_playwright
@@ -79,7 +79,7 @@ def main():
               'browser_channel':args.channel,'microphone':'browser synthetic device only; ambient microphone never opened',
               'output':'synthetic silent WAV, browser muted; no human listening',
               'voice_validated':False,'paid_api_requests':0,'checks':{},'console_errors':[],'external_requests':[]}
-    path = results/('stage5_browser_verification.json' if args.stage==5 else 'stage6_transport_browser_verification.json')
+    path = results/('stage5_browser_verification.json' if args.stage==5 else f'stage{args.stage}_transport_browser_verification.json')
     try:
         with TemporaryDirectory(prefix='stage5_browser_',dir=root/'runtime') as scratch:
             controller = make_controller(settings,root,Path(scratch)/'browser.sqlite3','rules')

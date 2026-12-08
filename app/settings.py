@@ -31,6 +31,12 @@ class ContactPolicy(BaseModel):
     allow_consented_callback_outside_window: bool = True
 
 
+class MemoryPolicy(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    expiry_days: int = Field(default=90,strict=True,ge=1,le=365)
+    proposal_minutes: int = Field(default=10,strict=True,ge=1,le=60)
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     database: str
@@ -47,6 +53,7 @@ class Settings(BaseModel):
     features: Features = Field(default_factory=Features)
     speech: Speech = Field(default_factory=Speech)
     contact_policy: ContactPolicy = Field(default_factory=ContactPolicy)
+    memory_policy: MemoryPolicy = Field(default_factory=MemoryPolicy)
     soft_deadline_ist: datetime
 
     @field_validator("simulation_time", "soft_deadline_ist")

@@ -23,7 +23,7 @@ from app.workbook import json_text
 
 
 class ConversationController:
-    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False):
+    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False,memory_enabled=False,memory_policy=None):
         self.engine=engine
         from app.settings import ContactPolicy
         policy=contact_policy or ContactPolicy()
@@ -31,6 +31,11 @@ class ConversationController:
         self.interpreter=interpreter or RuleInterpreter()
         self._lock=RLock()
         migrate_conversations(engine.database)
+        self.memory=None
+        if memory_enabled:
+            from app.memory import RetailerMemory
+            from app.settings import MemoryPolicy
+            self.memory=RetailerMemory(engine,memory_policy or MemoryPolicy())
         self.scheduler=None
         if contact_policy is not None:
             from app.scheduling import Scheduler
@@ -67,12 +72,19 @@ class ConversationController:
     def _response(self,token,reply,code,*,outcome=None,recommendation=None):
         state=self.engine.session_state(token)
         summary=self._summary(token)
+        private=state['verified'] and state['permission'] and state['state']!=State.CLOSED
+        memories=self.memory.read(token) if self.memory and private else []
+        if any(m['value']=='short' for m in memories):
+            if code=='CLARIFY_ASSENT': reply=self._say(token,'Product and quantity, or a full readback?','उत्पाद और मात्रा बताएँ, या पूरा सारांश माँगें।')
+            if code=='NO_CROSS_SELL': reply=self._say(token,'No further suggestion. Ready for the full readback?','और सुझाव नहीं है। पूरा सारांश पढ़ूँ?')
         return {
             'type':'turn','reply':reply,'code':code,'language':self._settings(token)['language'],
             **state,'cart':self.engine.cart(token).model_dump() if state['verified'] else None,
             'summary':summary.playback.model_dump() if summary else None,
             'outcome':outcome,'recommendation':recommendation,'interpreter':self.interpreter.name,
             'modality':'text','voice_validated':False,
+            'memory_enabled':self.memory is not None,'memories':memories,
+            'preference_proposal':self.memory.pending(token) if self.memory and private else None,
             'replenishment':self.tools.replenishment(token) if state['permission'] and state['state']==State.DISCOVERY and not self.engine.cart(token).lines else [],
         }
 
@@ -95,6 +107,7 @@ class ConversationController:
             self.engine.cancel_playback(token)
 
     def _clarify(self,token,en,hi,code='CLARIFY',*,pending=None,critical=True):
+        self.cancel_preference(token)
         self._cancel_if_needed(token)
         settings=self._settings(token)
         previous=json.loads(settings['pending_json']) if settings['pending_json'] else None
@@ -114,6 +127,7 @@ class ConversationController:
 
     def stop_playback(self,token: str) -> dict:
         with self._lock:
+            self.cancel_preference(token)
             self.engine.cancel_playback(token,reason='stopped')
             return self._response(token,self._say(token,'Playback stopped. A complete fresh summary is required before confirmation.','पढ़ना रोक दिया। पुष्टि से पहले पूरा सारांश दोबारा पढ़ना होगा।'),'PLAYBACK_CANCELLED')
 
@@ -122,6 +136,7 @@ class ConversationController:
         if reason not in {'ended','disconnected'}:
             raise ValueError('Unknown call end reason')
         with self._lock:
+            self.cancel_preference(token)
             if self.engine.session_state(token)['state'] != State.CLOSED:
                 self.tools.close(token,reason,allow_unverified=True)
                 self._update(token,pending=None)
@@ -188,6 +203,7 @@ class ConversationController:
         n=normalise(text)
         safety=RuleInterpreter().interpret(text,{})
         if safety.action=='do_not_call':
+            self.cancel_preference(token)
             outcome=self.tools.do_not_call(token)
             return self._response(token,self._say(token,'I have recorded do-not-call and cancelled pending callbacks.','मैंने दोबारा कॉल न करने की इच्छा दर्ज कर दी है और लंबित कॉलबैक रद्द कर दिए हैं।'),'DO_NOT_CALL',outcome=outcome)
         if state['state']==State.CLOSED:
@@ -196,12 +212,14 @@ class ConversationController:
                 detail={'kind':outcome['kind'],**json.loads(outcome['detail_json'])} if outcome else None
             return self._response(token,self._say(token,'This call is already closed.','यह कॉल समाप्त हो चुकी है।'),'SESSION_CLOSED',outcome=detail)
         if safety.action=='identity_no' and state['verified']:
+            self.cancel_preference(token)
             with self.engine._transaction() as conn:
                 s=self.engine._session(conn,token)
                 conn.execute('UPDATE sessions SET verified=0,permission=0 WHERE session_id=?',(s['session_id'],))
             outcome=self.tools.close(token,'wrong_retailer',allow_unverified=True)
             return self._response(token,self._say(token,'Sorry for the wrong contact. Goodbye.','गलत संपर्क के लिए क्षमा करें। नमस्ते।'),'WRONG_RETAILER',outcome=outcome)
         if self._privacy_denied(token,text):
+            self.cancel_preference(token)
             self._cancel_if_needed(token)
             return self._response(token,self._say(token,'I can help only with this verified retailer account. I cannot share another retailer’s private information.','मैं केवल इसी सत्यापित खाते में मदद कर सकता हूँ। दूसरे रिटेलर की निजी जानकारी साझा नहीं कर सकता।'),'PRIVACY_DENIED')
         if uncertain or not text.strip():
@@ -216,6 +234,7 @@ class ConversationController:
                 return self._response(token,self._say(token,'Thank you. Is now a suitable time for a short order conversation?','धन्यवाद। क्या अभी ऑर्डर के बारे में थोड़ी बात कर सकते हैं?'),'ASK_PERMISSION')
             return self._response(token,self._say(token,'Please confirm whether I am speaking with the named retailer before we discuss account details.','खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।'),'VERIFY_IDENTITY')
         if safety.action in {'complaint','escalate','callback','insight'}:
+            self.cancel_preference(token)
             self._cancel_if_needed(token)
             return self._action(token,text,safety,input_id)
         settings=self._settings(token)
@@ -236,12 +255,23 @@ class ConversationController:
         if state['state']==State.PERMISSION:
             if permission_assent(text):
                 self.engine.grant_permission(token,agrees=True)
+                remembered=self.memory.context(token) if self.memory else {}
+                if remembered.get('response_style')=='short':
+                    return self._response(token,self._say(token,'I remember you prefer brief replies. Product, pack and quantity?','आपको छोटे जवाब पसंद हैं, यह याद है। उत्पाद, पैक और मात्रा बताएँ।'),'DISCOVERY')
+                if remembered.get('response_style')=='normal':
+                    return self._response(token,self._say(token,'I remember you prefer normal-length replies. What product, pack size and quantity would you like?','आपको सामान्य जवाब पसंद हैं, यह याद है। कौन सा उत्पाद, पैक और कितनी मात्रा चाहिए?'),'DISCOVERY')
                 return self._response(token,self._say(token,'What product, pack size and quantity would you like?','कौन सा उत्पाद, पैक और कितनी मात्रा चाहिए?'),'DISCOVERY')
             if safety.action=='decline':
                 self.engine.grant_permission(token,agrees=False)
                 outcome=self.tools.close(token,'refusal',{'reason':'permission_declined'})
                 return self._response(token,self._say(token,'Understood. No order has been created. Goodbye.','ठीक है। कोई ऑर्डर नहीं बनाया। नमस्ते।'),'PERMISSION_DECLINED',outcome=outcome)
             return self._response(token,self._say(token,'May we continue, or would you prefer a callback?','क्या हम आगे बात करें, या आप कॉलबैक चाहेंगे?'),'ASK_PERMISSION')
+        memory_response=self._memory_turn(token,text,input_id,pending,safety)
+        if memory_response is not None: return memory_response
+        if pending and pending.get('kind')=='preference':
+            # A different request cancelled it; do not send a stale proposal ID
+            # to interpretation or reuse it as conversational context.
+            pending=None
         if is_assent(text):
             if state['state']==State.AWAITING_CONFIRMATION:
                 summary=self._summary(token)
@@ -258,6 +288,7 @@ class ConversationController:
         context=self.tools.context(token)
         context={**context,'state':state['state'],'language':settings['language'],'pending':pending,'cart':self.engine.cart(token).model_dump(),'catalogue':[{k:p[k] for k in ['sku_id','name','brand','pack_size']} for p in self.engine.catalogue(token)]}
         context['replenishment']=[{key:p[key] for key in ('sku_id','name','pack_size','proposed_units','reason_codes')} for p in self.tools.replenishment(token)]
+        if self.memory: context['confirmed_preferences']=self.memory.context(token)
         try:
             proposal=self.interpreter.interpret(text,context)
             if not isinstance(proposal,ActionProposal):
@@ -269,6 +300,43 @@ class ConversationController:
         if pending and pending.get('kind') in {'product','quantity','unit'} and proposal.action=='clarify':
             proposal=ActionProposal(action=pending.get('operation','set_quantity'),sku_hint=text[:120])
         return self._action(token,text,proposal,input_id,was_summary=was_summary)
+
+    def cancel_preference(self,token):
+        with self._lock:
+            if self.memory: self.memory.cancel(token)
+            else:
+                pending=self._settings(token)['pending_json']
+                if pending and json.loads(pending).get('kind')=='preference': self._update(token,pending=None)
+
+    def _memory_turn(self,token,text,input_id,pending,safety):
+        from app.memory import style_from_text,preference_request
+        from app.assent import preference_assent
+        value=style_from_text(text)
+        if pending and pending.get('kind')=='preference':
+            if self.memory and preference_assent(text):
+                try:
+                    saved=self.memory.confirm(token,pending['proposal_id'],text,input_id)
+                except OrderError:
+                    self.cancel_preference(token); raise
+                label='brief' if saved['value']=='short' else 'normal-length'
+                return self._response(token,self._say(token,f'Remembered: {label} replies for future calls. Full order readbacks remain complete.',f"याद रखा: {'छोटे' if saved['value']=='short' else 'सामान्य'} जवाब। ऑर्डर का पूरा सारांश हमेशा पढ़ूँगा।"),'PREFERENCE_CONFIRMED')
+            self.cancel_preference(token)
+            if not self.memory:
+                return self._response(token,self._say(token,'Preference memory is disabled. Nothing was saved.','पसंद याद रखने की सुविधा बंद है। कुछ नहीं सहेजा।'),'MEMORY_DISABLED')
+            if safety.action=='decline':
+                return self._response(token,self._say(token,'Preference not saved. Your draft is unchanged.','पसंद नहीं सहेजी। ड्राफ्ट नहीं बदला।'),'PREFERENCE_DECLINED')
+            if is_assent(text):
+                return self._response(token,self._say(token,'That did not confirm the preference. Request it again; no order or preference was saved.','पसंद की पुष्टि नहीं हुई। फिर से बताएँ; कोई ऑर्डर या पसंद नहीं सहेजी।'),'EXPLICIT_PREFERENCE_CONFIRMATION_REQUIRED')
+        if value is not None or preference_request(text):
+            self._cancel_if_needed(token)
+            if self.memory is None:
+                return self._response(token,self._say(token,'Preference memory is disabled. Nothing was saved.','पसंद याद रखने की सुविधा बंद है। कुछ नहीं सहेजा।'),'MEMORY_DISABLED')
+            if value is None:
+                return self._clarify(token,'I can remember brief or normal replies after confirmation. Please state one preference on its own.','पुष्टि के बाद छोटे या सामान्य जवाब की पसंद याद रख सकता हूँ। केवल एक पसंद बताएँ।','UNSUPPORTED_PREFERENCE',critical=False)
+            self.memory.propose(token,text,input_id)
+            label='brief' if value=='short' else 'normal-length'
+            return self._response(token,self._say(token,f'May I remember {label} replies for future calls for {self.memory.policy.expiry_days} days? Full order readbacks stay complete. Please say yes or no.',f"क्या अगले {self.memory.policy.expiry_days} दिनों के लिए {'छोटे' if value=='short' else 'सामान्य'} जवाब की पसंद याद रखूँ? ऑर्डर का पूरा सारांश पढ़ूँगा। हाँ या नहीं कहें।"),'PREFERENCE_PROPOSED')
+        return None
 
     def _callback_at(self,text,proposal):
         now=self.engine.clock.now()
@@ -303,6 +371,8 @@ class ConversationController:
 
     def _action(self,token,text,proposal,input_id,*,was_summary=False):
         action=proposal.action
+        if action in {'preference','confirm_preference'}:
+            return self._clarify(token,'Please state a supported preference explicitly, such as keep replies short. Nothing was saved.','कृपया पसंद साफ बताएँ, जैसे जवाब छोटे रखें। कुछ नहीं सहेजा।','EXPLICIT_PREFERENCE_REQUIRED',critical=False)
         if action in {'complaint','escalate'}:
             kind='complaint' if action=='complaint' else 'commercial_request' if proposal.note=='unauthorised_commercial_request' else 'human_request'
             outcome=self.tools.escalate(token,kind,text)

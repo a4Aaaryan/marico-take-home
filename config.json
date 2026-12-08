@@ -10,7 +10,8 @@
   "language_candidates": ["English", "Hindi"],
   "verified_languages": [],
   "language_coverage_status": "candidates_pending_microphone_review",
-  "features": {"memory": false, "inbound": false, "stock_updates": false},
+  "features": {"memory": true, "inbound": false, "stock_updates": false},
+  "memory_policy": {"expiry_days": 90, "proposal_minutes": 10},
   "speech": {"cpu_threads": 8, "beam_size": 3, "hindi_voice": "hf_alpha"},
   "contact_policy": {
     "unsolicited_interval_hours": 24,

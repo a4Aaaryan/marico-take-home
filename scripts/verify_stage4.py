@@ -45,6 +45,10 @@ def main(stage=4):
         report['scope']+='; scoped replenishment evidence, contact limits, transactional callback admission and source-policy audit'
         report['policy_evidence']='results/stage6_policy_report.json; separate reproducible CPU source audit'
         report['browser_evidence']='results/stage6_browser_verification.json; separately generated in Edge with fake speech'
+    if stage>=7:
+        report['scope']+='; source-linked confirmed enum memory, identity/permission isolation, expiry, version conflicts, rollback and preference/order separation'
+        report['memory_evidence']='results/stage7_memory_demo.json; separate typed three-call persistence/changed-preference demonstration'
+        report['browser_evidence']='results/stage7_browser_verification.json and results/stage7_transport_browser_verification.json; separate Edge/fake-speech probes'
     (results/f'stage{stage}_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report['passed'] else 1)

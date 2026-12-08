@@ -1,0 +1,58 @@
+{
+  "stage": 7,
+  "modality": "typed text; no speech/model inference",
+  "paid_api_requests": 0,
+  "voice_validated": false,
+  "feature": "confirmed response_style enum only",
+  "calls": [
+    {
+      "session_id": "b57198320a954788aa640a771f2af664",
+      "confirmed_memory": {
+        "memory_id": "MEM-dfec27d035f6448780bd84f40d5bd842",
+        "retailer_id": "R063",
+        "key": "response_style",
+        "value": "short",
+        "version": 1,
+        "status": "active",
+        "source_session_id": "b57198320a954788aa640a771f2af664",
+        "source_input_id": "call1-style",
+        "confirmation_input_id": "call1-style-confirm",
+        "created_at": "2026-11-20T17:00:00+05:30",
+        "expires_at": "2027-02-18T17:00:00+05:30"
+      }
+    },
+    {
+      "session_id": "717bf135d2fe4af5bcca975583f0e14c",
+      "recalled_reply": "I remember you prefer brief replies. Product, pack and quantity?",
+      "confirmed_memory": {
+        "memory_id": "MEM-b31d96957a3d4290b4ed8f4fe2a4ba45",
+        "retailer_id": "R063",
+        "key": "response_style",
+        "value": "normal",
+        "version": 2,
+        "status": "active",
+        "source_session_id": "717bf135d2fe4af5bcca975583f0e14c",
+        "source_input_id": "call2-style",
+        "confirmation_input_id": "call2-style-confirm",
+        "created_at": "2026-11-20T17:20:00+05:30",
+        "expires_at": "2027-02-18T17:20:00+05:30"
+      }
+    },
+    {
+      "session_id": "571949729de64fa4a2f3d7a1b32e0be0",
+      "recalled_reply": "I remember you prefer normal-length replies. What product, pack size and quantity would you like?"
+    }
+  ],
+  "confirmed_versions": 2,
+  "active_memories": 1,
+  "captured_orders": 0,
+  "callback_attempts": 2,
+  "passed": true,
+  "application_controllers_recreated_between_calls": true,
+  "database_reset_between_calls": false,
+  "clock": "simulation time advanced to explicitly consented callbacks; no contact limits bypassed",
+  "model_memory_context": {
+    "response_style": "normal"
+  },
+  "raw_conversation_memory": false
+}

@@ -2,9 +2,49 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 6 — CPU recommendations and contact scheduling
+## Current checkpoint: Stage 7 — confirmed cross-call preference memory
 
-Stage 6 adds scoped replenishment estimates, evidence explanations and a contact queue to the existing browser voice desk. It preserves the order controller, exact confirmation gate, push-to-talk and Stop/End controls. **Your hands-on microphone/pronunciation tests are deferred at your request.** Stage 4 Hindi/latency gaps remain open. Cross-call preference memory and inbound extensions remain later stages.
+Stage 7 adds one confirmed live preference: **brief or normal replies**, remembered across independent calls. The browser, local speech pipeline, contact rules, recommendations and transactional order safeguards are retained. **Your microphone/pronunciation tests remain deferred**, and the Stage 4 Hindi/latency gaps remain open. Inbound assistance has not been started.
+
+### Use and verify Stage 7
+
+After identity and permission, say **“Keep replies short”**, **“I prefer short replies”** or **“Use normal replies”**. Hindi examples are **“जवाब छोटे रखें”** and **“सामान्य जवाब दें”**. The assistant asks whether to remember the preference for future calls. A separate **“yes”** / **“हाँ याद रखें”** saves it; **“no”** declines only that preference. The browser shows an unconfirmed proposal separately from the remembered fact, then displays its confirmation date and recall expiry. Supported phrasing is deliberately bounded; mixed requests and unsupported facts require clarification.
+
+On a later independent call, after fresh identity and permission, the assistant naturally recalls the preference and the desk marks it **From previous call**. Brief style shortens selected routine prompts; normal style restores their baseline wording. Existing short speech prompts remain in use for latency. **Full order readbacks, quantities, prices, confirmation rules and safety explanations are never truncated by the preference.** The preference cannot fill a missing quantity or authorise an order. Changing it while awaiting order confirmation invalidates that readback; the subsequent yes confirms only the preference. An order then needs a fresh complete readback and fresh explicit assent.
+
+To demonstrate recall in the browser, keep the same server/database and use a specifically agreed callback, or retain the database and deliberately advance the simulation clock for the next eligible call. Restarting `serve --temporary` starts a new database and loses that temporary run's preferences. Normal persistent startup preserves memory, orders, stock and contact attempts; memory never bypasses the Stage 6 contact rules. The automated demonstration below recreates controllers between calls over the same disposable database and advances only to consented callback appointments.
+
+| Decision | Benefit | Limitation / tradeoff |
+| --- | --- | --- |
+| One typed `response_style` enum, confirmed through live tools | A useful recall example with no API, training, embeddings or extra model call | Calling-window/language/event memory and post-call extraction are deferred; DNC, SKU rejection, callbacks and complaints retain their existing dedicated records |
+| Anchored English/Hindi phrase matching plus separate bounded assent | A model cannot invent or confirm a preference; combined commands and arbitrary instructions are not stored as facts | Fewer paraphrases are accepted; unsupported requests need a repeat |
+| Additive SQLite proposals and versioned facts, linked to source/confirmation session turns | Survives restart; deduplicates unchanged values; confirmation, supersession and audit write together | Concurrent changes reject a stale proposal and require a fresh request |
+| One enum fact in model context; recall only after identity and permission | No past quotations or raw conversation-memory injection; a small addition to context | Recall is scoped to one retailer and one preference type |
+
+`features.memory` enables the module in `config.json`. `memory_policy` sets **90 days of recall eligibility** and a **10-minute confirmation proposal lifetime**, using the simulation clock; these are configurable prototype assumptions. Expired facts are excluded from recall rather than erased from local audit history. Reconfirming an unchanged active value creates no duplicate fact and does not extend its expiry. A changed or expired preference gets a new version, and the previous version is superseded. Outstanding callbacks/complaints remain durable separate records.
+
+Memory stores only a whitelisted enum plus source IDs, version, status and timestamps. Its source is checked against the current reliable retailer turn's hash; unconfirmed proposals never become context facts. The model receives at most `{"response_style":"short"}` or `{"response_style":"normal"}`, far below the 200-token memory budget. Stop, interruption, uncertain speech, a different request, failed proposal TTS, end and disconnect invalidate an unfinished proposal. Stopping after an already explicit confirmation preserves the confirmed fact. Disabling memory stops new memory use/writes while leaving order/privacy protections intact.
+
+### Stage 7 evidence
+
+The [cumulative gate](results/stage7_verification.json) passes **327 tests**, retaining all earlier tests and **19/19 supplied text scenarios**, and adding source validation, two-call recall/change, identity/permission isolation, enum boundaries, Hindi assent, expiry/deduplication, concurrency, rollback, feature-off behavior and interrupted-proposal safeguards. The [typed demonstration](results/stage7_memory_demo.json) uses **three independent calls with controller recreation**, recalls brief replies, confirms normal replies, and recalls the newer version on a third agreed callback. It creates no orders and does not reset the database between calls.
+
+The [Edge memory probe](results/stage7_browser_verification.json) uses real browser controls with a **synthetic microphone, fake STT/TTS and muted output**. It verifies persistence across an application restart, permission-gated recall, another retailer's isolation, complete readback under brief style, preference confirmation separated from order confirmation, and a fresh readback followed by a captured **INR 1,760.00** order. The [browser regression](results/stage7_transport_browser_verification.json) separately repeats the earlier transport, interruption and corrected-order safeguards. Existing voice trade-up output now preserves the explicit alternative wording instead of turning it into an additional-item offer. These checks establish integration behavior, not microphone or language accuracy.
+
+Screenshots: [confirmed preference](results/stage7_confirmed_preference.png), [recall after restart](results/stage7_recall.png), [changed preference](results/stage7_changed_preference.png).
+
+```powershell
+.venv/Scripts/python.exe -m scripts.verify_stage7
+.venv/Scripts/python.exe -m scripts.memory_demo
+.venv/Scripts/python.exe -m scripts.verify_memory_browser
+.venv/Scripts/python.exe -m scripts.verify_browser --stage 7
+```
+
+Browser probes use the existing optional browser dependencies and installed Edge. CI runs the cumulative model-free gate, the typed recall demonstration, CPU policy audit and existing order/conversation demos. **Stage 7 adds no dependencies, API charges, GPU work or Kaggle workload.** Earlier checkpoint evidence is preserved. Human speech review and verified language coverage remain unchanged.
+
+## Stage 6 — CPU recommendations and contact scheduling retained
+
+Stage 6 added scoped replenishment estimates, evidence explanations and a contact queue to the existing browser voice desk. It preserves the order controller, exact confirmation gate, push-to-talk and Stop/End controls. **Your hands-on microphone/pronunciation tests are deferred at your request.** Stage 4 Hindi/latency gaps remain open. Stage 7 now adds the confirmed response-style memory described above; inbound remains later work.
 
 ### Stage 6 behavior and architecture decisions
 
@@ -215,7 +255,7 @@ Turn IDs prevent replaying an addition or callback. If execution is interrupted 
 
 ### Remaining scope
 
-Stage 3 itself covers text. Stages 4–6 now supply the local speech runtime, browser microphone/playback integration, contact admission and statistical replenishment described above. Cross-call preferences, inbound assistance and production authentication remain later work. Basic calling-window/DNC gates and current-retailer isolation are retained. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
+Stage 3 itself covers text. Stages 4–7 now supply the local speech runtime, browser microphone/playback integration, contact admission, statistical replenishment and confirmed response-style memory described above. Inbound assistance and production authentication remain later work. Basic calling-window/DNC gates and current-retailer isolation are retained. Threshold-based peer recommendations are not used; no other retailer's raw data is sent to interpretation.
 
 ## Stage 2 — transactional order core retained
 
@@ -325,4 +365,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Stage 7 is confirmed cross-call preference memory. It has not been started. Human microphone, pronunciation, language expansion and remaining voice acceptance checks remain pending; the user will perform hands-on testing later. Retain all prior tests and distinguish automated integration evidence from human voice validation.
+Stage 8 is the small read-only inbound assistant. It has not been started. Human microphone, pronunciation, language expansion and remaining voice acceptance checks remain pending; the user will perform hands-on testing later. Retain all prior tests and distinguish automated integration evidence from human voice validation.

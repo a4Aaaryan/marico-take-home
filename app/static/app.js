@@ -52,6 +52,15 @@ function showResponse(response) {
   $('step-draft').classList.toggle('active', Boolean(response.cart?.lines?.length));
   $('step-confirm').classList.toggle('active', response.outcome?.kind === 'order');
   const lines = response.cart?.lines || [];
+  $('memory-card').hidden = !(response.memory_enabled && response.verified && response.permission && response.state !== 'CLOSED');
+  $('memory-facts').replaceChildren();
+  const remembered = response.memories?.[0], proposed = response.preference_proposal;
+  $('memory-badge').textContent = remembered ? remembered.source_session_id === response.session_id ? 'Confirmed this call' : 'From previous call' : 'Confirm first';
+  if (remembered) {
+    paragraph($('memory-facts'),remembered.value === 'short' ? 'Brief replies' : 'Normal-length replies','strong');
+    paragraph($('memory-facts'),`Confirmed ${new Date(remembered.created_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})} · Valid until ${new Date(remembered.expires_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}`,'small');
+  } else paragraph($('memory-facts'),'No confirmed preference yet.');
+  if (proposed) paragraph($('memory-facts'),`Awaiting your confirmation: ${proposed.value === 'short' ? 'brief' : 'normal-length'} replies. Nothing saved yet.`);
   const suggestions = response.permission ? response.replenishment || [] : [];
   $('suggestions-card').hidden = !suggestions.length;
   $('suggestions').replaceChildren();
@@ -210,6 +219,7 @@ function startCall() {
   state.response = null; state.minEpoch = 0;
   $('conversation').replaceChildren(); $('outcome-card').hidden = true;
   $('suggestions-card').hidden = true; $('suggestions').replaceChildren();
+  $('memory-card').hidden = true; $('memory-facts').replaceChildren();
   $('draft-lines').replaceChildren(); $('draft-empty').hidden = false; $('draft-total').hidden = true;
   $('draft-badge').textContent = 'No items yet'; $('draft-note').textContent = 'A draft does not reserve stock. Confirmation follows a complete readback.';
   for (const node of document.querySelectorAll('.step')) node.classList.remove('active');
@@ -221,7 +231,10 @@ function startCall() {
     if (state.socket !== socket) return;
     if (typeof data !== 'string') { const meta = state.pending; state.pending = null; if (meta) receiveAudio(meta,data); return; }
     const event = JSON.parse(data);
-    if (event.type === 'audio_reply') state.pending = event;
+    if (event.type === 'audio_reply') {
+      state.pending = event;
+      if (event.response.code === 'VERIFY_IDENTITY') loadSchedule().catch(() => {});
+    }
     if (event.type === 'processing') { state.busy = true; activity(event.phase === 'starting' ? 'Preparing local voice' : 'Understanding your request',true); }
     if (event.type === 'ready' && !state.awaitingStop && !state.ending) state.busy = false;
     if (event.type === 'stopping') { state.awaitingStop = true; state.minEpoch = event.epoch; }

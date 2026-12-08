@@ -27,6 +27,11 @@ def identity_assent(text: str) -> bool:
     }
 
 
+def preference_assent(text: str) -> bool:
+    return canonical(text) in {'yes','yes please','yes remember that','yes save that preference',
+                               'हाँ','जी हाँ','हाँ याद रखें','जी हाँ याद रखें','haan'}
+
+
 def permission_assent(text: str) -> bool:
     value = canonical(text)
     return confirmation_assent(text) or value in {'yes we can talk','yes go ahead'} or bool(

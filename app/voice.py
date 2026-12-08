@@ -205,6 +205,8 @@ def spoken_reply(response: dict) -> str:
         return 'कितने अलग पैक चाहिए? बॉक्स से पैक का हिसाब उपलब्ध नहीं है।' if hindi else 'How many individual packs? I do not have a box conversion.'
     if response['code'] == 'CART_UPDATED':
         recommendation = response.get('recommendation')
+        if recommendation and recommendation.get('kind')=='trade_up':
+            return response['reply']
         if recommendation:
             product = f"{recommendation['name']} {recommendation['pack_size']}"
             return f'ड्राफ्ट बदल दिया। क्या {product} भी चाहिए? आप मना कर सकते हैं।' if hindi else f'Draft updated. Would {product} also be useful? You can decline.'
@@ -224,6 +226,8 @@ class VoiceConversation:
         try:
             audio = self.voice.synthesize(text, response['language'])
         except Exception:
+            if response['code']=='PREFERENCE_PROPOSED':
+                self.controller.cancel_preference(token)
             # A generated summary whose audio failed cannot be acknowledged.
             if response.get('summary'):
                 self.controller.stop_playback(token)
