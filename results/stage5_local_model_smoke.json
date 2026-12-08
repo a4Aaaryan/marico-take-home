@@ -1,0 +1,184 @@
+{
+  "stage": 5,
+  "live_models_tested": true,
+  "interpreter": "local_llm",
+  "input_source": "Kokoro synthesized English fixtures, not microphone",
+  "transport": "real app WebSocket through ASGI test client; no browser in this command",
+  "playback_events": "simulated client acknowledgements; browser ended events tested separately",
+  "human_voice_review": "deferred",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "remote_inference_requests": 0,
+  "turns": [
+    {
+      "input": "Yes.",
+      "input_sha256": "21da6ff4c16104e736c6c79cc98100ab520ff31c966b3e518b4927361e1b9bdb",
+      "response": {
+        "type": "turn",
+        "reply": "Thank you. Is now a suitable time for a short order conversation?",
+        "code": "ASK_PERMISSION",
+        "language": "English",
+        "session_id": "8f22c31069bd4b2bbc7c62ec160efa0d",
+        "state": "PERMISSION",
+        "verified": true,
+        "permission": false,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "Thank you. Is now a suitable time for a short order conversation?"
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.6064876556396485,
+            "no_speech_prob": 0.006559067405760288
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 4.598261600003752,
+        "controller_seconds": 0.049518599997099955,
+        "tts_seconds": 3.043541400002141,
+        "total_seconds": 7.691899100005685
+      }
+    },
+    {
+      "input": "Yes.",
+      "input_sha256": "50716943508358d0907883f6196fba86a4ac2e37df508adad2737fd7eccb479e",
+      "response": {
+        "type": "turn",
+        "reply": "What product, pack size and quantity would you like?",
+        "code": "DISCOVERY",
+        "language": "English",
+        "session_id": "8f22c31069bd4b2bbc7c62ec160efa0d",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "What product, pack size and quantity would you like?"
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.5374146461486816,
+            "no_speech_prob": 0.00482355197891593
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.7172616999960155,
+        "controller_seconds": 0.04825810000329511,
+        "tts_seconds": 1.7827136999985669,
+        "total_seconds": 4.5488598000010825
+      }
+    },
+    {
+      "input": "Send ten bottles of Parachute 500 ml.",
+      "input_sha256": "9aeeda534d838ada1d7ddaa03c7d9860327ae5b96a734d9c4172eb21c83989f7",
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 1760.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "8f22c31069bd4b2bbc7c62ec160efa0d",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 10,
+              "unit_price_paise": 17600,
+              "line_total_paise": 176000
+            }
+          ],
+          "total_paise": 176000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "reason_codes": [
+            "own_cross_sell_hint",
+            "in_stock",
+            "own_purchase_history"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "name": "Saffola Masala Oats",
+            "pack_size": "40 g"
+          }
+        },
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "spoken_reply": "Draft updated. Would Saffola Masala Oats 40 g also be useful? You can decline."
+      },
+      "transcript": {
+        "text": "Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.2635801593462626,
+            "no_speech_prob": 0.004763171076774597
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.760709099995438,
+        "controller_seconds": 1.9035907000070438,
+        "tts_seconds": 4.057014700003492,
+        "total_seconds": 8.721850100002484
+      }
+    }
+  ],
+  "passed": true,
+  "configured_runtime_database_used": false
+}

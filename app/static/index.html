@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122f40">
+  <title>Marico · Retailer call desk</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/" aria-label="Marico call desk home"><span class="brand-icon">m</span>marico<span class="brand-divider"></span><span class="brand-product">Retail relationships</span></a><span class="demo-tag"><span class="dot"></span>LOCAL SIMULATION</span></header>
+  <main>
+    <section class="page-heading"><div><p class="eyebrow">THE RETAILER CALL DESK</p><h1>A conversation. A clear order.</h1><p class="intro">Listen, clarify and confirm. Every order begins with the retailer.</p></div><div class="connection"><span id="connection-dot" class="dot muted"></span><span id="connection-label">Connecting to local desk…</span></div></section>
+    <section class="overview" aria-label="Environment"><div><span class="metric-label">INFERENCE</span><strong>On this laptop <span class="metric-tag">₹0 APIs</span></strong></div><div><span class="metric-label">SIMULATION CLOCK · IST</span><strong id="clock">—</strong></div><div><span class="metric-label">REVIEWED LANGUAGE COVERAGE</span><strong><span id="coverage">0 / 100 retailers</span> <span class="metric-tag amber">Review pending</span></strong></div></section>
+    <div class="desk-grid">
+      <section class="call-card card" aria-labelledby="call-title">
+        <div class="section-heading"><h2 id="call-title">Outbound conversation</h2><span id="call-badge" class="pill">Ready to begin</span></div>
+        <div class="setup"><div class="field"><label for="contact">Demo retailer</label><select id="contact" disabled><option>Loading retailers…</option></select></div><div class="field language-field"><label for="language">Conversation language</label><select id="language"><option value="English">English · candidate</option><option value="Hindi">हिन्दी · candidate</option></select></div></div>
+        <div class="retailer-strip"><div id="avatar" class="avatar">MM</div><div><h3 id="retailer-name">Mahalaxmi Mart</h3><p id="retailer-detail">Synthetic retailer · identity confirmation required</p></div><span id="language-badge" class="language-badge">English</span></div>
+        <div class="call-progress" aria-label="Call progress"><span id="step-identity" class="step">1 <b>Identity</b></span><span class="step-line"></span><span id="step-permission" class="step">2 <b>Permission</b></span><span class="step-line"></span><span id="step-draft" class="step">3 <b>Draft</b></span><span class="step-line"></span><span id="step-confirm" class="step">4 <b>Confirm</b></span></div>
+        <div id="conversation" class="conversation" role="log" aria-label="Conversation transcript" aria-live="polite"><div id="empty-conversation" class="empty-conversation"><div class="voice-orbit" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><h3>Make room for a real conversation.</h3><p>Start a simulated call, then hold the microphone button to speak. Use headphones for a clearer conversation.</p><div class="empty-note">Identity first. A full readback. Your explicit confirmation.</div></div></div>
+        <div id="notice" class="notice" role="status">Audio stays local. Microphone access starts only when you record.</div>
+        <div class="call-controls"><button id="start" class="button primary" disabled>Start call <span aria-hidden="true">↗</span></button><button id="record" class="button record" disabled aria-label="Hold to speak; release to send"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8"></path></svg><span id="record-label">Hold to speak</span></button><button id="stop" class="button secondary" disabled><span class="stop-square" aria-hidden="true"></span>Stop</button><button id="end" class="button text-button" disabled>End call</button><button id="play" class="button secondary" hidden>Play reply</button></div>
+        <div class="control-caption"><span id="activity"><span class="dot muted"></span>Not in a call</span><span>Hold <kbd>Space</kbd> on the mic button · <kbd>Esc</kbd> to stop</span></div>
+      </section>
+      <aside class="side-column">
+        <section class="card draft-card" aria-labelledby="draft-title"><div class="section-heading"><h2 id="draft-title">Order draft</h2><span id="draft-badge" class="pill subtle">No items yet</span></div><div id="draft-empty" class="draft-empty"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m12 13 12-6 12 6v22l-12 6-12-6zM12 13l12 6 12-6M24 19v22M18 10l12 6"></path></svg><p>The retailer leads. The draft follows.</p><span>Items appear after identity and permission.</span></div><div id="draft-lines"></div><div id="draft-total" class="draft-total" hidden><span>Order total</span><strong id="total">₹0.00</strong></div><p id="draft-note" class="card-footnote">A draft does not reserve stock. Confirmation follows a complete readback.</p></section>
+        <section id="outcome-card" class="card outcome-card" hidden aria-labelledby="outcome-title"><p class="eyebrow">CALL OUTCOME</p><h2 id="outcome-title">—</h2><div id="outcome-detail"></div></section>
+        <section class="card language-card"><div class="section-heading"><h2>Language readiness</h2><span class="pill amber">In progress</span></div><p class="small-copy">English and Hindi are speech candidates. Your microphone and pronunciation review is still pending.</p><details><summary>View dataset language coverage <span aria-hidden="true">+</span></summary><div id="languages" class="language-list"></div></details></section>
+        <div class="trust-note"><span class="dot"></span><div><strong>Grounded in the supplied data</strong><p>Prices and stock come from the catalogue. Callbacks and human handoffs are simulated.</p></div></div>
+      </aside>
+    </div>
+    <footer><span>Marico take-home · Synthetic retailer data</span><span>One active call · Local inference · No audio recordings retained</span></footer>
+  </main>
+</body>
+</html>

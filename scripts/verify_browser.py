@@ -1,0 +1,191 @@
+"""Actual Edge automation, fake mic and tone TTS; no human/model accuracy claim."""
+import argparse
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import socket
+import sys
+from tempfile import TemporaryDirectory
+from threading import Thread
+from time import monotonic,sleep
+
+import uvicorn
+
+from app.database import connection
+from app.settings import load_settings
+from app.web import create_app
+from scripts.chat import make_controller
+from tests.web_helpers import ScriptVoice
+
+
+@contextmanager
+def server(app):
+    sock = socket.socket()
+    sock.bind(('127.0.0.1',0))
+    runtime = uvicorn.Server(uvicorn.Config(app,log_level='warning',ws_max_size=1000000))
+    thread = Thread(target=runtime.run,kwargs={'sockets':[sock]},daemon=True)
+    thread.start()
+    deadline = monotonic()+10
+    while not runtime.started:
+        if not thread.is_alive() or monotonic()>deadline:
+            raise RuntimeError('Browser verification server did not start')
+        sleep(.05)
+    try:
+        yield f'http://127.0.0.1:{sock.getsockname()[1]}'
+    finally:
+        runtime.should_exit = True
+        thread.join(timeout=15)
+        sock.close()
+
+
+def ready(page):
+    page.wait_for_function("() => !document.querySelector('#record').disabled && document.querySelector('#activity').textContent === 'Your turn'")
+
+
+def record(page,voice,text,*,keyboard=False,interrupt=False):
+    if not interrupt:
+        ready(page)
+    voice.lines.append(text)
+    previous = page.locator('.bubble.retailer').count()
+    button = page.locator('#record')
+    if keyboard:
+        button.focus(); page.keyboard.down('Space')
+    else:
+        button.hover(); page.mouse.down()
+    page.wait_for_function("() => document.querySelector('#record').classList.contains('recording')")
+    page.wait_for_timeout(350)
+    if keyboard:
+        page.keyboard.up('Space')
+    else:
+        page.mouse.up()
+    page.wait_for_function("count => document.querySelectorAll('.bubble.retailer').length > count",arg=previous)
+
+
+def scalar(controller,sql):
+    with connection(controller.engine.database) as conn:
+        return conn.execute(sql).fetchone()[0]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--channel',choices=['msedge','chrome','chromium'],default='msedge')
+    args = parser.parse_args()
+    sys.stdout.reconfigure(encoding='utf-8')
+    from playwright.sync_api import sync_playwright
+    settings, root = load_settings()
+    results = root/'results'; results.mkdir(exist_ok=True)
+    report = {'stage':5,'scope':'real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller',
+              'browser_channel':args.channel,'microphone':'browser synthetic device only; ambient microphone never opened',
+              'output':'synthetic silent WAV, browser muted; no human listening',
+              'voice_validated':False,'paid_api_requests':0,'checks':{},'console_errors':[],'external_requests':[]}
+    path = results/'stage5_browser_verification.json'
+    try:
+        with TemporaryDirectory(prefix='stage5_browser_',dir=root/'runtime') as scratch:
+            controller = make_controller(settings,root,Path(scratch)/'browser.sqlite3','rules')
+            voice = ScriptVoice()
+            voice.long_summaries = True
+            with server(create_app(settings=settings,root=root,controller=controller,voice=voice)) as url, sync_playwright() as playwright:
+                browser = playwright.chromium.launch(channel=None if args.channel=='chromium' else args.channel,headless=True,
+                    args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--mute-audio'])
+                context = browser.new_context(viewport={'width':1440,'height':1050},permissions=['microphone'])
+                page = context.new_page()
+                page.on('pageerror',lambda error: report['console_errors'].append(str(error)))
+                page.on('request',lambda request: report['external_requests'].append(request.url) if not request.url.startswith((url,'blob:', 'data:')) else None)
+                page.goto(url)
+                page.locator('#start').wait_for(state='visible')
+                page.wait_for_function("() => !document.querySelector('#start').disabled")
+                page.screenshot(path=str(results/'stage5_desktop.png'),full_page=True)
+                assert page.locator('#coverage').inner_text()=='0 / 100 retailers'
+                page.locator('summary').click()
+                assert page.locator('#languages').get_by_text('Tamil · 15 retailers',exact=True).is_visible()
+                assert page.locator('#languages .language-row').count()==11
+                page.locator('summary').click()
+                report['checks']['language_gaps_visible']=True
+                assert page.evaluate("""async () => {
+                    const {pcm16} = await import('/static/audio.js');
+                    for (const rate of [16000,44100,48000]) {
+                        const source = new Float32Array(rate).fill(.25);
+                        const data = pcm16([source.slice(0,137),source.slice(137)],rate);
+                        if (data.byteLength !== 32000) return false;
+                        const view = new DataView(data);
+                        for (let i=0;i<16000;i++) if (view.getInt16(i*2,true)!==8192) return false;
+                    }
+                    for (const samples of [new Float32Array(10),new Float32Array(960).fill(NaN)]) {
+                        try { pcm16([samples],16000); return false; } catch (_) {}
+                    }
+                    return true;
+                }""")
+                report['checks']['resampling_16_44_and_48khz_and_invalid_samples']=True
+                page.locator('#start').click(); ready(page)
+                assert page.locator('#draft-lines').inner_text()==''
+                record(page,voice,'yes'); ready(page)
+                record(page,voice,'yes',keyboard=True); ready(page)
+                record(page,voice,'Send 10 pieces P001'); ready(page)
+                assert '₹1,760.00' in page.locator('#total').inner_text()
+                report['checks']['real_worklet_pcm_upload_and_grounded_draft']=True
+                page.locator('#stop').click(); ready(page)
+                record(page,voice,'summary')
+                assert page.locator('#call-badge').inner_text()=='Readback in progress'
+                assert scalar(controller,'SELECT COUNT(*) FROM orders')==0
+                # Interrupt an actual media element before its natural end.
+                record(page,voice,'yes',interrupt=True); ready(page)
+                page.wait_for_timeout(2100)
+                assert scalar(controller,'SELECT COUNT(*) FROM orders')==0
+                report['checks']['hold_to_interrupt_stops_before_new_capture']=True
+                record(page,voice,'Change P001 to 15 pieces'); ready(page)
+                record(page,voice,'summary'); ready(page)
+                page.wait_for_function("() => document.querySelector('#call-badge').textContent === 'Awaiting confirmation'")
+                record(page,voice,'yes')
+                page.wait_for_function("() => document.querySelector('#outcome-title').textContent === 'Order captured'")
+                assert scalar(controller,'SELECT total_paise FROM orders')==264000
+                assert scalar(controller,'SELECT COUNT(*) FROM orders')==1
+                report['checks']['natural_end_gates_fresh_confirmation_and_corrected_order']=True
+                page.screenshot(path=str(results/'stage5_confirmed.png'),full_page=True)
+                page.locator('#end').click()
+                page.wait_for_function("() => !document.querySelector('#start').disabled")
+                blocked = context.new_page()
+                blocked.add_init_script("""(() => {
+                    const original = HTMLMediaElement.prototype.play;
+                    let first = true;
+                    HTMLMediaElement.prototype.play = function() {
+                        if (first) { first=false; return Promise.reject(new DOMException('Test autoplay block','NotAllowedError')); }
+                        return original.call(this);
+                    };
+                })();""")
+                blocked.goto(url)
+                blocked.locator('#start').click()
+                blocked.locator('#play').wait_for(state='visible')
+                blocked.locator('#play').click(); ready(blocked)
+                blocked.locator('#end').click()
+                blocked.wait_for_function("() => !document.querySelector('#start').disabled")
+                blocked.close()
+                report['checks']['autoplay_block_requires_play_button']=True
+                # A denied request is surfaced without sending a fabricated turn.
+                page.evaluate("() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Test denial', 'NotAllowedError'); }; }")
+                page.locator('#start').click(); ready(page)
+                before = scalar(controller,'SELECT COUNT(*) FROM conversation_turns')
+                page.locator('#record').hover(); page.mouse.down()
+                page.wait_for_function("() => document.querySelector('#notice').textContent.includes('permission was denied')")
+                page.mouse.up()
+                assert scalar(controller,'SELECT COUNT(*) FROM conversation_turns')==before
+                report['checks']['microphone_denial_fails_without_turn']=True
+                page.locator('#end').click(); page.wait_for_function("() => !document.querySelector('#start').disabled")
+                page.set_viewport_size({'width':390,'height':844})
+                page.screenshot(path=str(results/'stage5_mobile.png'),full_page=True)
+                assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth')
+                report['checks']['mobile_layout_without_horizontal_overflow']=True
+                assert not report['console_errors'],report['console_errors']
+                assert not report['external_requests'],report['external_requests']
+                report['checks']['no_page_errors_or_external_requests']=True
+                context.close(); browser.close()
+        report['passed']=all(report['checks'].values()) and len(report['checks'])>=6
+    except Exception as exc:
+        report['passed']=False; report['error']=f'{type(exc).__name__}: {exc}'
+        raise
+    finally:
+        path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+
+
+if __name__=='__main__':
+    main()

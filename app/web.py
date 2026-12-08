@@ -1,0 +1,276 @@
+"""Single-call localhost transport. Model work never blocks the control reader."""
+import asyncio
+from contextlib import suppress
+from pathlib import Path
+from time import perf_counter
+from uuid import uuid4
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from app.database import connection
+from app.orders import OrderError
+from app.settings import load_settings
+from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm
+from app.web_protocol import CONTROL, Start, Audio, Played, Stop, End
+
+
+CONTACTS = ('TEST-0063','TEST-0059','TEST-0083','TEST-0042')
+STATIC = Path(__file__).parent/'static'
+
+
+class BrowserCall:
+    def __init__(self, ws, runtime):
+        self.ws, self.runtime = ws, runtime
+        self.controller, self.voice = runtime.controller, runtime.voice
+        self.service = VoiceConversation(self.controller,self.voice)
+        self.token = None
+        self.job = None
+        self.epoch = 0
+        self.expected = None
+        self.outstanding = None
+        self.connected = True
+        self.ending = False
+        self.send_lock = asyncio.Lock()
+
+    @property
+    def busy(self):
+        return self.job is not None and not self.job.done()
+
+    async def send(self, payload, audio=None):
+        if not self.connected:
+            return
+        async with self.send_lock:
+            await self.ws.send_json(payload)
+            if audio is not None:
+                await self.ws.send_bytes(audio)
+
+    async def error(self, code, message):
+        await self.send({'type':'error','code':code,'message':message})
+
+    def cancel_summary(self):
+        if self.token and self.controller.engine.session_state(self.token)['state'] in {'SUMMARY_PLAYING','AWAITING_CONFIRMATION'}:
+            self.controller.stop_playback(self.token)
+
+    async def stopped(self):
+        await asyncio.to_thread(self.cancel_summary)
+        response = await asyncio.to_thread(self.controller.snapshot,self.token) if self.token else None
+        await self.send({'type':'stopped','epoch':self.epoch,'ready':True,'response':response})
+
+    async def publish(self, reply, epoch):
+        if epoch != self.epoch or self.ending:
+            return
+        audio_id = uuid4().hex
+        # Only a full summary response may offer a completion event.
+        summary = reply.response.get('summary') if reply.response['code']=='SUMMARY_PLAYING' else None
+        self.outstanding = {'audio_id':audio_id,'summary':summary,'session_id':reply.response['session_id']}
+        await self.send({'type':'audio_reply','epoch':epoch,'audio_id':audio_id,
+                         'nbytes':len(reply.audio),'response':reply.response,
+                         'transcript':reply.transcript,'timings':reply.timings},reply.audio)
+
+    async def work(self, epoch, *, start=None, pcm=None, input_id=None):
+        try:
+            if start:
+                opened = await asyncio.to_thread(self.controller.start_call,start.contact_id,language=start.language)
+                self.token = opened.pop('token')
+                if epoch != self.epoch or self.ending:
+                    return
+                response, transcript, timings = opened, None, {}
+            else:
+                began = perf_counter()
+                language = self.controller._settings(self.token)['language']
+                transcript = await asyncio.to_thread(self.voice.transcribe,pcm,16000,language)
+                transcribed = perf_counter()
+                if epoch != self.epoch or self.ending:
+                    return
+                response = await asyncio.to_thread(self.controller.turn,self.token,transcript['text'],
+                                                   input_id=input_id,critical_uncertain=transcript['critical_uncertain'])
+                timings = {'stt_seconds':transcribed-began,'controller_seconds':perf_counter()-transcribed}
+            if epoch != self.epoch or self.ending:
+                return
+            reply = await asyncio.to_thread(self.service.render,self.token,response,transcript=transcript,timings=timings)
+            if not start:
+                reply.timings['total_seconds'] = perf_counter()-began
+            await self.publish(reply,epoch)
+        except OrderError as exc:
+            if epoch == self.epoch and not self.ending:
+                await self.error(exc.code,str(exc))
+        except Exception:
+            # Do not return model traces, local paths, tokens or arbitrary text.
+            if epoch == self.epoch and not self.ending:
+                await self.error('VOICE_UNAVAILABLE','Local speech could not complete. Check model setup and retry, or end this call.')
+                if self.token:
+                    await self.send({'type':'snapshot','response':await asyncio.to_thread(self.controller.snapshot,self.token)})
+        finally:
+            if epoch != self.epoch and not self.ending:
+                await self.stopped()
+            elif not self.ending:
+                await self.send({'type':'ready','epoch':self.epoch})
+
+    async def control(self, message):
+        if isinstance(message,Start):
+            if self.token or self.busy or self.runtime.owner is self:
+                return await self.error('ALREADY_STARTED','End this call before starting another.')
+            if message.contact_id not in CONTACTS:
+                return await self.error('UNKNOWN_CONTACT','Choose one of the server-provided demo contacts.')
+            if self.runtime.owner is not None:
+                return await self.error('CALL_BUSY','Another call is active. End it before starting a new call.')
+            self.runtime.owner = self
+            self.job = asyncio.create_task(self.work(self.epoch,start=message))
+            await self.send({'type':'processing','phase':'starting'})
+        elif isinstance(message,End):
+            self.ending = True
+            self.epoch += 1
+            self.expected = self.outstanding = None
+            await self.send({'type':'ending'})
+        elif isinstance(message,Stop):
+            self.epoch += 1
+            self.expected = self.outstanding = None
+            if self.busy:
+                await self.send({'type':'stopping','epoch':self.epoch,'ready':False})
+            else:
+                await self.stopped()
+        elif not self.token:
+            await self.error('START_REQUIRED','Start a call first.')
+        elif isinstance(message,Audio):
+            if self.busy or self.expected:
+                return await self.error('TURN_BUSY','Wait for the current turn before recording again.')
+            if self.outstanding:
+                self.outstanding = None
+                await asyncio.to_thread(self.cancel_summary)
+            self.expected = message
+        elif isinstance(message,Played):
+            if self.busy or self.outstanding != message.model_dump(exclude={'type'}):
+                return await self.error('STALE_PLAYBACK','That playback event is no longer current.')
+            self.outstanding = None
+            accepted = True
+            if message.summary:
+                accepted = await asyncio.to_thread(self.controller.playback_finished,self.token,message.summary)
+            await self.send({'type':'playback_accepted','audio_id':message.audio_id,'accepted':accepted,
+                             'state':self.controller.engine.session_state(self.token)['state']})
+
+    async def audio(self, data):
+        header, self.expected = self.expected, None
+        if not header or len(data) != header.nbytes or self.busy:
+            return await self.error('INVALID_AUDIO','Audio must match its header and arrive once, before another turn.')
+        validate_pcm(data,16000)
+        # Completed readbacks remain valid for the subsequent explicit assent.
+        # An unfinished playback was already invalidated at the audio header.
+        self.job = asyncio.create_task(self.work(self.epoch,pcm=data,input_id=header.input_id))
+        await self.send({'type':'processing','phase':'listening'})
+
+    async def run(self):
+        reason = 'disconnected'
+        try:
+            while not self.ending:
+                frame = await self.ws.receive()
+                if frame['type']=='websocket.disconnect':
+                    self.connected = False
+                    break
+                if frame.get('bytes') is not None:
+                    await self.audio(frame['bytes'])
+                elif frame.get('text') is not None:
+                    text = frame['text']
+                    if len(text)>4096:
+                        await self.ws.close(code=1009)
+                        self.connected = False
+                        break
+                    try:
+                        message = CONTROL.validate_json(text)
+                    except ValidationError:
+                        await self.error('INVALID_MESSAGE','Invalid control message.')
+                        continue
+                    await self.control(message)
+            if self.ending:
+                reason = 'ended'
+        except (WebSocketDisconnect,RuntimeError):
+            self.connected = False
+        finally:
+            self.ending = True
+            self.epoch += 1
+            self.expected = self.outstanding = None
+            # Thread inference cannot be force-cancelled safely. Drain it before
+            # releasing the single-call lease or closing its durable session.
+            if self.job:
+                with suppress(Exception):
+                    await asyncio.shield(self.job)
+            if self.token:
+                response = await asyncio.to_thread(self.controller.end_call,self.token,reason=reason)
+                with suppress(WebSocketDisconnect,RuntimeError):
+                    await self.send({'type':'ended','response':response})
+            if self.runtime.owner is self:
+                self.runtime.owner = None
+            if self.connected:
+                with suppress(RuntimeError):
+                    await self.ws.close()
+
+
+class Runtime:
+    def __init__(self,controller,voice):
+        self.controller, self.voice, self.owner = controller, voice, None
+
+
+def create_app(*, settings=None, root=None, controller=None, voice=None, database=None, disposable=False):
+    if settings is None:
+        settings, root = load_settings()
+    root = Path(root).resolve()
+    if controller is None:
+        from scripts.chat import make_controller
+        controller = make_controller(settings,root,database or root/settings.database,'local')
+    runtime = Runtime(controller,voice or configured_voice(settings,root))
+    app = FastAPI(title='Marico local call desk',docs_url=None,redoc_url=None,openapi_url=None)
+    app.state.runtime = runtime
+    app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','[::1]'])
+
+    @app.middleware('http')
+    async def headers(request,call_next):
+        response = await call_next(request)
+        response.headers.update({
+            'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
+            'Referrer-Policy':'no-referrer', 'Permissions-Policy':'microphone=(self)',
+            'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        })
+        return response
+
+    @app.get('/')
+    def index():
+        return FileResponse(STATIC/'index.html')
+
+    @app.get('/api/bootstrap')
+    def bootstrap():
+        with connection(controller.engine.database) as conn:
+            contacts = [dict(row) for row in conn.execute(
+                'SELECT r.contact_id,r.name,r.distributor_id,r.language,p.calling_window,p.do_not_call FROM retailers r JOIN preferences p USING(retailer_id) WHERE r.contact_id IN (?,?,?,?) ORDER BY r.contact_id',CONTACTS)]
+            counts = [dict(row) for row in conn.execute('SELECT language,COUNT(*) AS retailers FROM retailers GROUP BY language ORDER BY COUNT(*) DESC,language')]
+        now = settings.simulation_time.strftime('%H:%M')
+        for contact in contacts:
+            start,end = contact['calling_window'].split('-')
+            contact['eligible'] = not contact['do_not_call'] and start <= now < end
+        return {'contacts':contacts,'default_contact':'TEST-0063','simulation_time':settings.simulation_time.isoformat(),
+                'languages':[{'language':'English','retailers':0,'status':'candidate'},
+                             *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
+                'verified_languages':settings.verified_languages,'voice_validated':False,
+                'interpreter':controller.interpreter.name,'api_cost_inr':0,'single_call':True,
+                'database_mode':'disposable' if disposable else 'persistent'}
+
+    @app.get('/health')
+    def health():
+        return {'status':'ok','mode':'local','model_readiness':'not_probed','voice_validated':False}
+
+    @app.websocket('/ws')
+    async def websocket(ws: WebSocket):
+        # Exact same-origin protection, including port, against drive-by use of
+        # this local simulator. No credentials in query strings or browser state.
+        origin = ws.headers.get('origin')
+        expected = ('https' if ws.url.scheme=='wss' else 'http')+'://'+ws.headers.get('host','')
+        if origin != expected:
+            await ws.close(code=1008)
+            return
+        await ws.accept()
+        await BrowserCall(ws,runtime).run()
+
+    app.mount('/static',StaticFiles(directory=STATIC),name='static')
+    return app

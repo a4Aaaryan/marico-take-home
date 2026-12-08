@@ -2,7 +2,52 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 4 — local speech, acceptance still in progress
+## Current checkpoint: Stage 5 — browser voice call desk
+
+Stage 5 connects the existing local speech and order controller to a responsive, plain HTML/CSS/JavaScript browser interface. It adds push-to-talk, conversation transcripts, a grounded/versioned order draft, natural playback-completion events, Stop/End controls, durable call outcomes and explicit language readiness. **Your hands-on microphone/pronunciation tests are deferred at your request.** Stage 4 Hindi/latency gaps remain open; Stage 5 integration does not declare them passed. Statistics/scheduling, memory and inbound extensions are not implemented in this checkpoint.
+
+### Run the browser product
+
+After the model setup below, run these in separate PowerShell terminals:
+
+```powershell
+.venv/Scripts/python.exe -m scripts.start_llm
+```
+
+```powershell
+.venv/Scripts/python.exe -m scripts.serve --temporary
+```
+
+Open **http://127.0.0.1:8000** in current Edge or Chrome. `--temporary` uses a fresh disposable database for that server run, leaving saved runtime orders, preferences and stock untouched. Restarting that temporary server gives fresh fixtures. Omit `--temporary` to retain data in the configured database. Import remains non-destructive; starting the server does not reset saved stock. `--port 8001` selects another loopback port.
+
+Choose a server-provided demo retailer and an English/Hindi candidate voice, then **Start call**. Hold the microphone button while speaking; release to send. A focused mic button also supports holding Space or Enter. Microphone permission is requested only when recording. Use headphones. Recordings stop at 28 seconds; malformed, shorter-than-50-ms or over-30-second audio is rejected. The browser AudioWorklet captures audio and converts it to mono PCM16 at 16 kHz; no raw recordings are retained by the application. Transcripts are displayed in the page; conversation state and business audit records use the selected local database.
+
+**Stop** or Escape silences playback immediately, discards any recording and invalidates a pending readback. If local inference is already running, the page waits for it to drain and drops its late reply before allowing another recording. Threads are not force-killed. A complete fresh readback and fresh explicit assent are required after interruption. **End call** or disconnect closes the session after in-flight work drains. Stopping speech cannot undo an order that was already explicitly confirmed and committed; the authoritative receipt remains visible. Autoplay blocking exposes a Play reply button. Playback failures cannot unlock confirmation. Natural completion comes from the media element's `ended` event, never a timer or an audio-generation acknowledgement.
+
+There is no typed chat or manual “mark played” shortcut in the browser. Source-contact selection is an operator-controlled simulation; spoken names/IDs cannot change the session's retailer. The page shows all ten workbook languages and their retailer counts. English/Hindi remain candidates, the other languages are not installed, and reviewed preferred-language coverage stays **0/100** until actual review. This browser stage does not extend language-model coverage.
+
+### Stage 5 decisions and verification
+
+- **One process, one active call, shared model instances:** fits the laptop and keeps ownership clear. A second tab cannot start a concurrent call. Throughput is deliberately limited; do not launch multiple workers for this simulator.
+- **One utterance per upload over one WebSocket:** avoids streaming infrastructure and lets control events continue during inference. Replies remain buffered WAV audio, so the Stage 4 latency limitations still apply. Automatic hands-free barge-in is deferred.
+- **Keep the existing controller authoritative:** the client cannot set a retailer token, price, stock or cart directly. Server-bound audio IDs, summary versions and playback generations reject stale events. This is localhost demo protection with exact Origin/Host checks, not production authentication or proof that a human listened.
+
+The cumulative [Stage 5 regression evidence](results/stage5_verification.json) covers all earlier components plus transport isolation, malformed controls/audio, cancelled inference, disconnects, TTS failure and preservation of a receipt committed before a stop. The [real Edge automation](results/stage5_browser_verification.json) exercises the actual DOM, AudioWorklet/PCM upload, keyboard/pointer recording, interrupted audio, blocked autoplay, microphone denial, grounded draft, complete readback and corrected INR 2,640 order. It uses a **synthetic browser microphone, fake STT/TTS and the diagnostic rule controller**; output is muted, and it is not a language accuracy or human intelligibility test. Screenshots: [desktop](results/stage5_desktop.png), [confirmed order](results/stage5_confirmed.png), [mobile](results/stage5_mobile.png).
+
+The separate [local-model probe](results/stage5_local_model_smoke.json) passed using real faster-whisper, Qwen and Kokoro through the same WebSocket handlers. Synthesized English identity, permission and order utterances produced the expected controller states and a ten-pack P001 draft at INR 1,760.00. Its client playback acknowledgements are explicitly simulated. It is separate from real-browser automation and from your deferred human review.
+
+```powershell
+.venv/Scripts/python.exe -m scripts.verify_stage5
+# Optional browser tooling, separate from the speech runtime:
+uv pip install --python .venv/Scripts/python.exe --cache-dir .cache/uv -r requirements-browser.txt
+.venv/Scripts/python.exe -m scripts.verify_browser
+# With the local LLM server running:
+.venv/Scripts/python.exe -m scripts.smoke_browser_models
+```
+
+`verify_browser` uses installed Edge (or `--channel chrome`); no browser download is required on this laptop. All probes use disposable databases. CI runs cumulative model-free tests and typed demos, without speech weights, microphone access or browser downloads. Stage 4 benchmark artifacts are preserved.
+
+## Stage 4 — local speech baseline and pending review
 
 The optional runtime uses Qwen3-4B-Instruct-2507 Q4_K_M through a loopback-only llama.cpp server on the RTX 3060, faster-whisper small CPU INT8, and Kokoro-82M CPU with English/Hindi voice candidates. The business controller continues to own catalogue facts, quantities, permissions and order commitment. No paid API, remote inference, training or Kaggle runtime is required.
 
@@ -89,7 +134,7 @@ Local decisions and tradeoffs:
 - **Keep Hindi `hf_alpha` and beam size three:** three additional small Kokoro voice packs performed worse in the probe. The [same-audio decode probe](results/stage4_decoding_probe.json) found beam one unreliable on additional Hindi pack fields. These remain diagnostic observations; the selected voice still needs human review. Optional voice packs can be reproduced with `scripts.download_models --extra-hindi-voices`.
 - **Exact written Hindi numbers and bounded assent:** these improve clarity and preserve monetary facts, at the cost of rejecting unsupported or misheard phrases. Rejection/clarification is retained where the recording does not establish the critical field. The [rendering probe](results/stage4_hindi_rendering_probe.json) is separate from the complete benchmark.
 
-The candidate [Piper Hindi voice's model card](https://huggingface.co/rhasspy/piper-voices/blob/main/hi/hi_IN/priyamvada/medium/MODEL_CARD) identifies a non-commercial dataset licence; it was not installed as a replacement. No Groq account/key is available, and API comparison is deferred per the user's local-only instruction. No paid or remote inference requests were made. Human microphone, pronunciation, code-switching and the required voice exception/correction scenarios remain open Stage 4 gates; Stage 5 has not begun.
+The candidate [Piper Hindi voice's model card](https://huggingface.co/rhasspy/piper-voices/blob/main/hi/hi_IN/priyamvada/medium/MODEL_CARD) identifies a non-commercial dataset licence; it was not installed as a replacement. No Groq account/key is available, and API comparison is deferred per the user's local-only instruction. No paid or remote inference requests were made. Human microphone, pronunciation, code-switching and the required voice exception/correction scenarios remain open Stage 4 gates while Stage 5 integration is used.
 
 ## Stage 3 — text conversation controller retained
 
@@ -242,4 +287,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Finish Stage 4 with real microphone speech, English/Hindi pronunciation review, and an explicit decision on remaining quality/latency limitations. Then begin Stage 5 browser push-to-talk and playback controls. Retain all prior tests. Rules, synthetic speech loops and simulated completion events cannot establish real microphone or natural-playback reliability.
+Stage 6 adds the CPU statistical policy and scheduling/eligibility decisions after this browser checkpoint. Human microphone, pronunciation, language expansion and remaining voice acceptance checks remain pending; the user will perform hands-on testing later. Retain all prior tests and distinguish automated integration evidence from human voice validation.

@@ -21,7 +21,7 @@ class BusinessTools:
             return {'retailer_name':r['name'],'preferred_language':r['language'],'preferences':dict(p),'history':history}
 
     def close(self,token: str,kind: str,detail: dict | None = None,*,allow_unverified: bool = False) -> dict:
-        allowed={'refusal','do_not_call','insight','escalated','callback','wrong_retailer'}
+        allowed={'refusal','do_not_call','insight','escalated','callback','wrong_retailer','ended','disconnected'}
         if kind not in allowed:
             raise ValueError('Unknown outcome kind')
         with self.engine._transaction() as conn:

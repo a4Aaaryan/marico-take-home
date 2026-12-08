@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from app.workbook import profile_workbook
 
 
-def main():
+def main(stage=4):
     root = Path(__file__).resolve().parents[1]
     sources = ['Marico_Synthetic_Data.xlsx', 'Marico_Candidate_Challenge (002).docx', 'IMPLEMENTATION_PLAN_V5.md', 'MARICO_EVALUATOR_BRIEF_V2.md']
     def fingerprints():
@@ -18,8 +18,8 @@ def main():
     before = fingerprints()
     results = root / 'results'
     results.mkdir(exist_ok=True)
-    run = subprocess.run([sys.executable, '-m', 'pytest', '-q', '--junitxml', str(results/'stage4_tests.xml')], cwd=root)
-    suites = ET.parse(results/'stage4_tests.xml').getroot().findall('testsuite')
+    run = subprocess.run([sys.executable, '-m', 'pytest', '-q', '--junitxml', str(results/f'stage{stage}_tests.xml')], cwd=root)
+    suites = ET.parse(results/f'stage{stage}_tests.xml').getroot().findall('testsuite')
     after = fingerprints()
     workbook, _ = profile_workbook(root/sources[0])
     scenarios = {row['Scenario_ID']:'not_tested' for row in workbook['Call_Scenarios']}
@@ -28,7 +28,7 @@ def main():
             match = re.match(r'test_(CS\d{2})_', case.get('name',''))
             if match and match[1] in scenarios and case.get('classname')=='tests.test_scenarios':
                 scenarios[match[1]] = 'failed' if case.find('failure') is not None or case.find('error') is not None else 'skipped' if case.find('skipped') is not None else 'passed'
-    report = {'stage': 4, 'passed': run.returncode==0 and before==after and all(v=='passed' for v in scenarios.values()),
+    report = {'stage': stage, 'passed': run.returncode==0 and before==after and all(v=='passed' for v in scenarios.values()),
               'test_counts': {key:sum(int(s.get(key,0)) for s in suites) for key in ['tests','failures','errors','skipped']},
               'source_files_unchanged': before==after, 'source_sha256': after,
               'scope': 'cumulative Stage 1–3 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices',
@@ -36,7 +36,12 @@ def main():
               'live_models_run_by_this_command': False,
               'live_model_evidence': ['results/stage4_voice_smoke.json', 'results/stage4_voice_smoke_improved.json'],
               'voice_validated': False, 'verified_voice_languages': [], 'paid_api_requests': 0}
-    (results/'stage4_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+    if stage==5:
+        report['scope']+='; browser WebSocket boundaries, cancellation, single-call isolation and durable outcomes'
+        report['browser_evidence']='results/stage5_browser_verification.json; separately generated in Edge with fake speech'
+        report['live_model_evidence'].append('results/stage5_local_model_smoke.json; separate local-model transport probe')
+        report['human_voice_review']='deferred at user request; Stage 4 acceptance gaps remain open'
+    (results/f'stage{stage}_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report['passed'] else 1)
 

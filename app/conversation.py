@@ -107,6 +107,30 @@ class ConversationController:
             self.engine.cancel_playback(token,reason='stopped')
             return self._response(token,self._say(token,'Playback stopped. A complete fresh summary is required before confirmation.','पढ़ना रोक दिया। पुष्टि से पहले पूरा सारांश दोबारा पढ़ना होगा।'),'PLAYBACK_CANCELLED')
 
+    def end_call(self,token: str,*,reason: str = 'ended') -> dict:
+        """Close the transport without inventing refusal or overwriting an order."""
+        if reason not in {'ended','disconnected'}:
+            raise ValueError('Unknown call end reason')
+        with self._lock:
+            if self.engine.session_state(token)['state'] != State.CLOSED:
+                self.tools.close(token,reason,allow_unverified=True)
+                self._update(token,pending=None)
+            return {**self.snapshot(token),'reply':self._say(token,'Call ended.','कॉल समाप्त हुई।'),'code':'CALL_ENDED'}
+
+    def snapshot(self,token: str) -> dict:
+        """Authoritative own-session state, including a committed late outcome."""
+        with self._lock:
+            state=self.engine.session_state(token)
+            outcome=None
+            with connection(self.engine.database) as conn:
+                order=conn.execute('SELECT order_id FROM orders WHERE session_id=?',(state['session_id'],)).fetchone()
+                row=conn.execute('SELECT kind,detail_json FROM call_outcomes WHERE session_id=?',(state['session_id'],)).fetchone()
+            if order and state['verified']:
+                outcome={'kind':'order','receipt':self.engine.receipt(token,order['order_id'])}
+            elif row:
+                outcome={'kind':row['kind'],**json.loads(row['detail_json'])}
+            return self._response(token,self._say(token,'Call status updated.','कॉल की स्थिति बदल गई।'),'SESSION_STATUS',outcome=outcome)
+
     def turn(self,token: str,text: str,*,input_id: str | None = None,critical_uncertain: bool = False) -> dict:
         if not isinstance(text,str) or len(text)>1000 or type(critical_uncertain) is not bool:
             raise OrderError('INVALID_TURN','Text must be at most 1,000 characters with a boolean uncertainty flag')
