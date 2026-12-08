@@ -20,9 +20,10 @@ from app.database import connection
 from app.interpreters import Interpreter,RuleInterpreter,is_assent
 from app.orders import OrderEngine,OrderError
 from app.workbook import json_text
+from app.dialogue import ModelDialogue
 
 
-class ConversationController:
+class ConversationController(ModelDialogue):
     def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False,memory_enabled=False,memory_policy=None,inbound_enabled=False,inbound_policy=None):
         self.engine=engine
         from app.settings import ContactPolicy
@@ -31,6 +32,9 @@ class ConversationController:
         self.interpreter=interpreter or RuleInterpreter()
         self._lock=RLock()
         migrate_conversations(engine.database)
+        from app.semantic import migrate_semantic
+        migrate_semantic(engine.database)
+        self._dialogue_history={}
         self.memory=None
         if memory_enabled:
             from app.memory import RetailerMemory
@@ -152,6 +156,7 @@ class ConversationController:
         if reason not in {'ended','disconnected'}:
             raise ValueError('Unknown call end reason')
         with self._lock:
+            self._dialogue_history.pop(token,None)
             self.cancel_preference(token)
             if self.engine.session_state(token)['state'] != State.CLOSED:
                 self.tools.close(token,reason,allow_unverified=True)
@@ -215,6 +220,8 @@ class ConversationController:
         return denied
 
     def _dispatch(self,token,text,input_id,uncertain):
+        if callable(getattr(self.interpreter,'decide',None)):
+            return self._model_dispatch(token,text,input_id,uncertain)
         state=self.engine.session_state(token)
         n=normalise(text)
         safety=RuleInterpreter().interpret(text,{})
@@ -461,7 +468,7 @@ class ConversationController:
             raise ValueError
         return at
 
-    def _action(self,token,text,proposal,input_id,*,was_summary=False):
+    def _action(self,token,text,proposal,input_id,*,was_summary=False,semantic=False,offer=True):
         action=proposal.action
         if action in {'preference','confirm_preference'}:
             return self._clarify(token,'Please state a supported preference explicitly, such as keep replies short. Nothing was saved.','कृपया पसंद साफ बताएँ, जैसे जवाब छोटे रखें। कुछ नहीं सहेजा।','EXPLICIT_PREFERENCE_REQUIRED',critical=False)
@@ -525,7 +532,7 @@ class ConversationController:
                 return self._response(token,reply,'REPLENISHMENT_SUGGESTED')
             return self._offer(token)
         if action in {'set_quantity','add_quantity','remove_item'}:
-            return self._edit(token,text,proposal,was_summary)
+            return self._edit(token,text,proposal,was_summary,semantic=semantic,offer=offer)
         return self._clarify(token,'Please specify one product, pack and exact quantity, or ask about price, callback or a representative.','कृपया एक उत्पाद, पैक और सही मात्रा बताएं, या कीमत, कॉलबैक या प्रतिनिधि के बारे में पूछें।')
 
     def _offer(self,token):
@@ -547,7 +554,7 @@ class ConversationController:
             reply=self._say(token,f"Would you prefer {suggestion['name']} {suggestion['pack_size']} instead of 200 ml? Your draft stays unchanged until you specify the pack and quantity.",f"क्या 200 मिलीलीटर की जगह {suggestion['name']} {suggestion['pack_size']} चाहिए? सही पैक और मात्रा बताए बिना ड्राफ्ट नहीं बदलूँगा।")
         return self._response(token,reply,'CROSS_SELL_OFFERED',recommendation=suggestion)
 
-    def _edit(self,token,text,proposal,was_summary):
+    def _edit(self,token,text,proposal,was_summary,*,semantic=False,offer=True):
         settings=self._settings(token)
         pending=json.loads(settings['pending_json']) if settings['pending_json'] else None
         products=self.engine.catalogue(token)
@@ -556,6 +563,16 @@ class ConversationController:
         if pending and pending.get('kind')=='product':
             hint=pending['hint']+' '+raw_hint
         found=resolve_products(hint,products)
+        explicit_product=bool(re.search(r'\bp\d{3}\b|parachute|saffola|livon|nihar|set wet|\d+\s*(?:ml|litre|kg|g)\b',normalise(text)))
+        if semantic and not found and proposal.sku_hint and not explicit_product:
+            proposed=resolve_products(proposal.sku_hint,products)
+            # A model may resolve "that one" from the last question; it may
+            # not introduce an unmentioned product or override an explicit one.
+            recent=self._dialogue_history.get(token,[])
+            prior=' '.join(m['text'] for m in recent[-2:])
+            mentioned=resolve_products(prior,products)
+            if len(proposed)==1 and (proposed[0]['sku_id'] in {p['sku_id'] for p in mentioned} or proposed[0]['sku_id']==settings['offered_sku']):
+                found=proposed
         if not found and pending and pending.get('sku_id'):
             # Reuse the explicitly selected product only for a quantity-only reply.
             if not re.search(r'\bp\d{3}\b|parachute|saffola|livon|set wet|nihar',normalise(text)):
@@ -616,8 +633,9 @@ class ConversationController:
         if default_litre:
             detail+=self._say(token,'Using the README default 1-litre packs; pack size and billing price will be read back for confirmation. ','README के अनुसार 1 लीटर पैक चुने हैं; पुष्टि से पहले पैक और कीमत पढ़ेंगे। ')
         detail+=self._say(token,f"{product['name']} {product['pack_size']}. Draft total INR {cart.total_paise/100:.2f}. Ask for a summary when ready.",f"{product['name']} {product['pack_size']}। कुल INR {cart.total_paise/100:.2f}। तैयार होने पर सारांश मांगें।")
-        offer=self._offer(token)
-        if offer['code']=='CROSS_SELL_OFFERED':
-            detail+=' '+offer['reply']
-            return self._response(token,detail,'CART_UPDATED',recommendation=offer['recommendation'])
+        if offer:
+            suggestion=self._offer(token)
+            if suggestion['code']=='CROSS_SELL_OFFERED':
+                detail+=' '+suggestion['reply']
+                return self._response(token,detail,'CART_UPDATED',recommendation=suggestion['recommendation'])
         return self._response(token,detail,'CART_UPDATED')

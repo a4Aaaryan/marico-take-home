@@ -2,7 +2,7 @@
   "stage": 9,
   "passed": true,
   "test_counts": {
-    "tests": 424,
+    "tests": 450,
     "failures": 0,
     "errors": 0,
     "skipped": 0
@@ -14,7 +14,7 @@
     "IMPLEMENTATION_PLAN_V5.md": "a829e9215ed80a62a641beb33c79d93914ec3a6691a40bce0e490e3c16f71acd",
     "MARICO_EVALUATOR_BRIEF_V2.md": "a5af332b7a73029add2a887b6361c7e33035c0bcce2708cf2765d91d0f739eef"
   },
-  "scope": "cumulative Stage 1\u20133 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices; browser WebSocket boundaries, cancellation, single-call isolation and durable outcomes; scoped replenishment evidence, contact limits, transactional callback admission and source-policy audit; source-linked confirmed enum memory, identity/permission isolation, expiry, version conflicts, rollback and preference/order separation; account-bound inbound reads, one-use account sessions, immutable mode and order/tool write denial, DNC/attempt isolation; cross-stage persistent integration, commercial arithmetic, allowlisted reproducible packaging and stale-evidence rejection",
+  "scope": "cumulative Stage 1\u20133 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices; browser WebSocket boundaries, cancellation, single-call isolation and durable outcomes; scoped replenishment evidence, contact limits, transactional callback admission and source-policy audit; source-linked confirmed enum memory, identity/permission isolation, expiry, version conflicts, rollback and preference/order separation; account-bound inbound reads, one-use account sessions, immutable mode and order/tool write denial, DNC/attempt isolation; cross-stage persistent integration, commercial arithmetic, allowlisted reproducible packaging and stale-evidence rejection; model-dialogue routing with mocked proposals, source-bound semantic approval, corrected-readback transport and protected factual speech",
   "scenario_suite": {
     "modality": "text",
     "interpreter": "diagnostic_rules",
@@ -51,13 +51,14 @@
   "voice_validated": false,
   "verified_voice_languages": [],
   "paid_api_requests": 0,
-  "browser_evidence": "results/stage8_browser_verification.json and results/stage8_transport_browser_verification.json; Edge with synthetic microphone and fake speech",
-  "human_voice_review": "deferred at user request; Stage 4 acceptance gaps remain open",
+  "browser_evidence": "results/stage9_transport_browser_verification.json; Edge with fake speech, separately generated",
+  "human_voice_review": "initial user review begun; complete microphone/pronunciation acceptance pending",
   "policy_evidence": "results/stage6_policy_report.json; separate reproducible CPU source audit",
   "memory_evidence": "results/stage7_memory_demo.json; separate typed three-call persistence/changed-preference demonstration",
   "inbound_evidence": "results/stage8_inbound_demo.json; typed diagnostic, no live speech/model accuracy claim",
-  "implementation_sha256": "6c02b59af7b6a7a8a9dda39a69534f797bd892215956356429e3457660de5a60",
+  "implementation_sha256": "c9fe8d0f13050af0bdcbd7fb8c523475dc99af26961c6512cda87987914ad59f",
   "implementation_unchanged_during_verification": true,
   "integration_evidence": "results/stage9_integration.json; separately generated typed shared-database flow",
-  "acceptance_status": "automated gate only; human microphone/pronunciation review deferred, Hindi/latency gaps open"
+  "acceptance_status": "automated gate only; complete human voice acceptance pending, Hindi/latency gaps open",
+  "dialogue_evidence": "results/stage9_dialogue_model_probe.json; separately generated real-Qwen text conversations"
 }

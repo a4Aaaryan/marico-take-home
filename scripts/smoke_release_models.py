@@ -1,5 +1,6 @@
 """Local STT/LLM/TTS integration with synthesized speech; never human acceptance."""
 import hashlib
+import argparse
 import json
 from pathlib import Path
 import statistics
@@ -18,13 +19,16 @@ from tests.web_helpers import client_for,ORIGIN,start,played,audio,reply,until
 
 def main():
     if hasattr(sys.stdout,'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',default='results/stage9_local_model_smoke.json')
+    args=parser.parse_args()
     settings,root=load_settings()
     httpx.get('http://127.0.0.1:8081/health',timeout=3,trust_env=False).raise_for_status()
     report={'stage':9,'passed':False,'input_source':'Kokoro-synthesized English, not a microphone',
             'transport':'actual application WebSocket through ASGI test client; no browser',
             'playback':'simulated client completion acknowledgements; no human listening',
             'interpreter':'local_llm','live_models_tested':True,'voice_validated':False,
-            'human_voice_review':'deferred','paid_api_requests':0,'remote_inference_requests':0,'turns':[]}
+            'human_voice_review':'initial review begun; full microphone acceptance pending','paid_api_requests':0,'remote_inference_requests':0,'turns':[]}
     monitor=Monitor(root); monitor.thread.start()
     try:
         with TemporaryDirectory(prefix='stage9_models_',dir=root/'runtime') as scratch:
@@ -80,7 +84,9 @@ def main():
         times=[t['timings']['total_seconds'] for t in report['turns']]
         report['latency']={'samples':len(times),'median_seconds':statistics.median(times) if times else None,
                            'scope':'cold/warm mixed, complete input PCM to complete response WAV; excludes fixture synthesis and playback; not first streaming audio'}
-        (root/'results/stage9_local_model_smoke.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        destination=root/args.output
+        if not destination.resolve().is_relative_to(root/'results'): raise ValueError('Write evidence inside results/')
+        destination.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         print(json.dumps({'passed':report['passed'],'turns':len(report['turns']),'voice_validated':False}))
 
 

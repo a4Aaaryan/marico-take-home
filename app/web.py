@@ -69,7 +69,7 @@ class BrowserCall:
             return
         audio_id = uuid4().hex
         # Only a full summary response may offer a completion event.
-        summary = reply.response.get('summary') if reply.response['code']=='SUMMARY_PLAYING' else None
+        summary = reply.response.get('summary') if reply.response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} else None
         self.outstanding = {'audio_id':audio_id,'summary':summary,'session_id':reply.response['session_id']}
         await self.send({'type':'audio_reply','epoch':epoch,'audio_id':audio_id,
                          'nbytes':len(reply.audio),'response':reply.response,

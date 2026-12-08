@@ -59,11 +59,15 @@ def main(stage=4):
         report['browser_evidence']='results/stage8_browser_verification.json and results/stage8_transport_browser_verification.json; Edge with synthetic microphone and fake speech'
     if stage>=9:
         report['scope']+='; cross-stage persistent integration, commercial arithmetic, allowlisted reproducible packaging and stale-evidence rejection'
+        report['scope']+='; model-dialogue routing with mocked proposals, source-bound semantic approval, corrected-readback transport and protected factual speech'
         report['implementation_sha256']=implementation_fingerprint(root)
         report['implementation_unchanged_during_verification']=implementation_before==report['implementation_sha256']
         report['passed']=report['passed'] and report['implementation_unchanged_during_verification']
         report['integration_evidence']='results/stage9_integration.json; separately generated typed shared-database flow'
-        report['acceptance_status']='automated gate only; human microphone/pronunciation review deferred, Hindi/latency gaps open'
+        report['human_voice_review']='initial user review begun; complete microphone/pronunciation acceptance pending'
+        report['acceptance_status']='automated gate only; complete human voice acceptance pending, Hindi/latency gaps open'
+        report['dialogue_evidence']='results/stage9_dialogue_model_probe.json; separately generated real-Qwen text conversations'
+        report['browser_evidence']='results/stage9_transport_browser_verification.json; Edge with fake speech, separately generated'
     (results/f'stage{stage}_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report['passed'] else 1)

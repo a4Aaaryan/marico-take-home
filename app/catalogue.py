@@ -81,6 +81,10 @@ def quantity_and_unit(text: str) -> tuple[int | None,str,str]:
         return None,'sellable_unit',text
     if re.search(r'(?<!\w)-\s*\d|\d+\s*[./]\s*\d+',text):
         return None,'sellable_unit',text
+    tens={'twenty':20,'thirty':30,'forty':40,'fifty':50,'sixty':60,'seventy':70,'eighty':80,'ninety':90}
+    ones={word:NUMBER_WORDS[word] for word in ('one','two','three','four','five','six','seven','eight','nine')}
+    text=re.sub(r'\b('+'|'.join(tens)+r')(?:[- ]+('+'|'.join(ones)+r'))?\b',
+                lambda m:str(tens[m[1]]+ones.get(m[2],0)),text)
     for word,n in NUMBER_WORDS.items():
         # Include Devanagari combining marks, but allow sentence punctuation.
         # The end of "भेज़्दो" cannot become quantity 2; "दस।" still means 10.

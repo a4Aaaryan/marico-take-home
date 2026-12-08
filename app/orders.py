@@ -1,8 +1,8 @@
 """Scoped, persistent order core. No model, network, speech or arbitrary SQL tools.
 
 The browser's eventual playback event is a demo-client signal, not production
-attestation. Exact assent recognition here is deliberately conservative; natural
-language understanding will be integrated in a later, separately tested stage.
+attestation. Diagnostic phrase assent and source-bound live semantic approval
+share the same independent transaction, readback and stock validation gate.
 """
 from __future__ import annotations
 
@@ -242,13 +242,18 @@ class OrderEngine:
     def confirm(self, token: str, evidence: ConfirmationEvidence) -> dict:
         if not isinstance(evidence,ConfirmationEvidence):
             raise TypeError("Use validated ConfirmationEvidence")
-        # Exact whitelist intentionally fails closed for conditions/corrections.
+        # Diagnostic assent remains available. Live natural assent additionally
+        # needs a controller-recorded decision bound to this input and readback.
         explicit = confirmation_assent(evidence.transcript)
         error = None
         result = None
         with self._transaction() as conn:
             s = self._session(conn,token)
             self._outbound(s)
+            if evidence.semantic_decision_id:
+                from app.semantic import validated_decision
+                explicit=validated_decision(conn,s,evidence.semantic_decision_id,evidence.transcript,
+                    scope='order',input_id=evidence.input_id.removeprefix('turn-'),playback=evidence.playback.model_dump())
             existing = conn.execute("SELECT * FROM orders WHERE session_id=? AND draft_version=?", (s["session_id"],evidence.playback.version)).fetchone()
             if existing and explicit:
                 original = OrderSummary.model_validate_json(existing["summary_json"])

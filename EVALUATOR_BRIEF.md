@@ -2,7 +2,7 @@
 
 **Implemented prototype · 8 December 2026 · Stage 9 integration checkpoint**
 
-The product is a local voice desk for simulated retailer calls. Its strongest feature is grounded order capture: the language model interprets the request, while application code owns identity, product resolution, quantities, pricing, stock and confirmation. Explainable replenishment, confirmed cross-call preferences and retailer-initiated assistance reuse that core.
+The product is a local voice desk for simulated retailer calls. Its strongest feature is grounded order capture: the language model interprets every live conversational turn in context, while application code owns account binding, product/number validation, pricing, stock and transaction authority. Explainable replenishment, confirmed cross-call preferences and retailer-initiated assistance reuse that core.
 
 The browser and business flows are implemented. Initial user microphone review has begun; full speech/pronunciation acceptance remains pending. The first review identified overly rigid identity handling and silent playback at the user's device: natural account-bound identity phrases are now supported, and a visible audio player/replay control exposes playback and volume. Non-silent server speech was verified, and the user subsequently confirmed audible assistant speech after refreshing. This does not establish pronunciation accuracy or complete language acceptance. Hindi transcription and response latency remain known gaps. This checkpoint is a reviewable prototype, not a claim that every challenge requirement has passed voice acceptance. The original [V2 planning brief](MARICO_EVALUATOR_BRIEF_V2.md) is preserved separately.
 
@@ -12,11 +12,11 @@ The browser and business flows are implemented. Initial user microphone review h
 flowchart TD
     A[Manual simulated outbound contact or simulated inbound account] --> B[Browser microphone: hold to talk]
     B --> C[faster-whisper small: CPU INT8]
-    C --> D[Session controller and bounded LLM interpretation]
+    C --> D[State-aware dialogue: last question and recent context]
     L[Qwen3 4B Q4: llama.cpp on GPU] --> D
     D --> E[Scoped SQL and CPU recommendation policy]
     E --> F[(SQLite: supplied data, drafts, reservations, outcomes and memory)]
-    E --> G[Grounded response templates]
+    E --> G[Local conversational wording and protected factual readbacks]
     G --> H[Kokoro 82M: CPU]
     H --> I[Browser audio and visible transcript]
     I --> J[Full readback completion plus fresh explicit assent]
@@ -28,14 +28,20 @@ FastAPI serves a plain HTML/JavaScript frontend and a WebSocket connection. The 
 | Decision | Benefit | Cost or limit |
 |---|---|---|
 | Local STT–LLM–TTS, shared across both call modes | No mandatory API cost; works without an inference provider | Laptop latency and Hindi quality need improvement/review |
-| Backend owns business actions; templates speak authoritative facts | Model output cannot authorize a stock reservation or invent a price | More explicit clarification and less unrestricted conversation |
+| Model understands conversation; backend validates proposed actions and protects factual readbacks | Natural paraphrases without phrase whitelists; prices and reservations remain authoritative | Small-model accuracy still needs varied live evaluation; routine wording adds a local generation pass |
 | SQLite and one active call | Small footprint; transactional reservations and easy inspection | Production needs distributed workers and a transactional shared database |
 | Confirmed typed response-style memory | Relevant recall without inserting old transcripts into prompts | Only brief/normal response length is implemented |
 | Read-only inbound mode with server-issued simulated account session | Own prices, availability and purchase records without a sales objective | Account selection demonstrates isolation, not production authentication; no inbound writes |
 
 No carrier calls or real distributor OMS connection are made. The structured receipt is the integration boundary: retailer, distributor, SKU, pack, selling unit, quantity, integer-paise amounts, confirmation evidence and reservation status. Capturing an order is not shipment or delivery.
 
-Identity interpretation tolerates greetings, contractions, owner/from phrases, business suffix inflection and scoped phonetic name variation. A matching suffix, consonant evidence, spelling similarity and checks against other known public shop names permit stronger variants; weaker matches ask “Did you mean …?” and require fresh confirmation. These CPU heuristics have fixture evidence, not calibrated name-recognition accuracy. They never resolve a different account or relax SKU, quantity, price or order-consent checks. Three unresolved identity replies end the call without account disclosure or an order.
+Every open live turn uses Qwen, including identity and permission. Focused opening/approval schemas keep the small model on task; other turns produce typed action proposals. Only the bound shop name and conversational context are sent before identity and permission; cart, offered-product and confirmed-preference context is added afterwards. Full catalogue/history dumps are omitted from intent extraction: scoped tools retrieve those facts after interpretation. Recent dialogue is bounded to four in-memory messages per session and is not cross-call memory. The CPU name matcher supplies scoped phonetic evidence; weak candidates ask for clarification instead of silently changing accounts. Rule-mode phrase fixtures remain useful historical tests, but do not describe the live route.
+
+Natural final approval is stored as typed meaning with a request digest and exact readback target. The order core checks that binding alongside completed playback, cart version, stock, pricing and idempotency. Callback and memory approval target their own pending proposals. The model generates ordinary spoken wording after validated tool results; complete readbacks, financial facts and write/consent outcomes retain backend text. Wording that changes numeric facts falls back to the grounded result. Corrected readbacks use the same browser completion and interruption guards as initial readbacks.
+
+[Current real-model conversation evidence](results/stage9_dialogue_model_probe.json) includes natural paraphrases and complete outbound, preference/callback and inbound flows. It uses real local Qwen with text inputs and simulated playback events, not microphone/STT/TTS acceptance. No paid API requests, new weights or dependencies are involved.
+
+That probe passes **63/63 text checks**. The separate [current speech integration](results/stage9_dialogue_voice_smoke.json) passes **12/12 synthesized-English STT/Qwen/TTS turns**, with one corrected reservation and independent memory/inbound checks. Mixed cold/warm median processing time was **8.72 seconds** to a complete response WAV, excluding fixture synthesis and playback. Peak sampled benchmark/server RSS was **7.78 GiB**; minimum system-available RAM **0.48 GiB**; whole-system VRAM **3,997/6,144 MiB**. These are uncontrolled laptop observations with one-second sampling, not streaming latency or human acceptance. RAM headroom remains tight, and the planning latency target remains unmet.
 
 ## Business decisions
 
@@ -49,7 +55,7 @@ The supplied workbook contains 100 synthetic retailers, 20 SKUs, 1,000 retailer�
 
 ## Evidence and remaining acceptance
 
-The [cumulative Stage 9 gate](results/stage9_verification.json) passes **424 tests**, with zero failures or skips, including **19/19 supplied text scenarios**; it records source hashes and the implementation fingerprint. The earlier Stage 8 gate passed 353 tests. Earlier [browser evidence](results/stage8_browser_verification.json) and [transport regressions](results/stage8_transport_browser_verification.json) preserve 21 checks. The [updated transport probe](results/stage9_transport_browser_verification.json) passes 16 checks, including natural identity confirmation, visible unmuted audio/replay, muted non-order reply recovery, duplicate acknowledgement prevention and seek/mute invalidation of unfinished readbacks. These use synthetic microphone input and fake STT/TTS; they are integration checks, not human speech accuracy.
+The [cumulative Stage 9 gate](results/stage9_verification.json) records the current test count and outcome, with zero failures or skips, including **19/19 supplied text scenarios**; it records source hashes and the implementation fingerprint. The earlier Stage 8 gate passed 353 tests. Earlier [browser evidence](results/stage8_browser_verification.json) and [transport regressions](results/stage8_transport_browser_verification.json) preserve 21 checks. The [updated transport probe](results/stage9_transport_browser_verification.json) passes 16 checks, including natural identity confirmation, visible unmuted audio/replay, muted non-order reply recovery, duplicate acknowledgement prevention and seek/mute invalidation of unfinished readbacks. These use synthetic microphone input and fake STT/TTS; they are integration checks, not human speech accuracy.
 
 The [shared-database integration](results/stage9_integration.json) rejects early confirmation and stale playback, changes 10 to 15 units, captures one **₹2,640** order, reconciles distributor stock from 26 to 11 and recalls confirmed memory after recreating the controller. An independent inbound call sees that reservation in its own history. Foreign history and inbound writes are denied; a separate out-of-stock contact escalates safely. Two inbound calls leave outbound attempt accounting and DNC intact. Duplicate, unconfirmed, invalid-SKU and overstock cases are also covered by the cumulative tests; this does not establish a production-wide error rate.
 

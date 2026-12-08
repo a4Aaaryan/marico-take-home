@@ -1,0 +1,1335 @@
+{
+  "runtime": "real local Qwen3-4B; no speech recognition or microphone acceptance",
+  "passed": true,
+  "checks": 63,
+  "failures": 0,
+  "results": [
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "Yes, I am from Balaji Provision.",
+      "expected": "identity_yes",
+      "decision": {
+        "actions": [
+          {
+            "action": "identity_yes",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Yes, I am from Balaji Provision."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.607
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "You have reached the owner, speaking.",
+      "expected": "identity_yes",
+      "decision": {
+        "actions": [
+          {
+            "action": "identity_yes",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "You have reached the owner, speaking."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.343
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "Hello, yes, I am from biology provision.",
+      "expected": [
+        "identity_yes",
+        "clarify"
+      ],
+      "decision": {
+        "actions": [
+          {
+            "action": "clarify",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Hello, yes, I am from biology provision."
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.35
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "Who is calling and what is this regarding?",
+      "expected": null,
+      "decision": {
+        "actions": [],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.35
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "No, you have reached the wrong shop.",
+      "expected": "identity_no",
+      "decision": {
+        "actions": [
+          {
+            "action": "identity_no",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "No, you have reached the wrong shop."
+          }
+        ],
+        "assent": "negative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.281
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "Is this about Balaji Provisions?",
+      "expected": null,
+      "decision": {
+        "actions": [],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.299
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "Yes.",
+      "expected": "identity_yes",
+      "decision": {
+        "actions": [
+          {
+            "action": "identity_yes",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Yes."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.306
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Yes.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Yes."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.301
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "You can continue in this call only.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "You can continue in this call only."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.343
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Continue.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Continue."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.29
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "I am listening, tell me.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "I am listening, tell me."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.275
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Sure, I've got a little time right now.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Sure, I've got a little time right now."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.34
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "No callback needed, we can speak now.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "No callback needed, we can speak now."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.333
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Not now, please ring me tomorrow morning.",
+      "expected": "callback",
+      "decision": {
+        "actions": [
+          {
+            "action": "callback",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Not now, please ring me tomorrow morning."
+          }
+        ],
+        "assent": "negative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.369
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "I'd rather not discuss an order today.",
+      "expected": "decline",
+      "decision": {
+        "actions": [
+          {
+            "action": "decline",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "I'd rather not discuss an order today."
+          }
+        ],
+        "assent": "negative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.329
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Haan boliye, abhi baat kar sakte hain.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Haan boliye, abhi baat kar sakte hain."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.342
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "हाँ बोलिए, अभी बात कर सकते हैं।",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "हाँ बोलिए, अभी बात कर सकते हैं।"
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.361
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Send fifteen bottles of Parachute 500 ml.",
+      "expected": "set_quantity",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Send fifteen bottles of Parachute 500 ml."
+          },
+          {
+            "action": "set_quantity",
+            "sku_hint": "Parachute 500 ml",
+            "quantity": 15,
+            "unit": "bottles",
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Send fifteen bottles of Parachute 500 ml."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 1.421
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Everything sounds right, please place that order.",
+      "expected": "confirm",
+      "decision": {
+        "actions": [
+          {
+            "action": "confirm",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Everything sounds right, please place that order."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.552
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Go ahead with the exact order you just read.",
+      "expected": "confirm",
+      "decision": {
+        "actions": [
+          {
+            "action": "confirm",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Go ahead with the exact order you just read."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.813
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Yes, but only if it arrives tomorrow.",
+      "expected": null,
+      "decision": {
+        "actions": [],
+        "assent": "conditional",
+        "conversational_goal": "approve the exact order just read back"
+      },
+      "passed": true,
+      "seconds": 0.492
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Do not place it yet.",
+      "expected": null,
+      "decision": {
+        "actions": [],
+        "assent": "negative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.148
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Actually make the Parachute 500 ml twelve bottles.",
+      "expected": "set_quantity",
+      "decision": {
+        "actions": [
+          {
+            "action": "set_quantity",
+            "sku_hint": "Parachute 500 ml",
+            "quantity": 12,
+            "unit": "bottles",
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Actually make the Parachute 500 ml twelve bottles."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 1.95
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "What can you help me with?",
+      "expected": null,
+      "decision": {
+        "actions": [],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.184
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "How much would Parachute 500 ml cost me?",
+      "expected": "catalogue",
+      "decision": {
+        "actions": [
+          {
+            "action": "catalogue",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "How much would Parachute 500 ml cost me?"
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.403
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "Please keep your answers concise from now on.",
+      "expected": "preference",
+      "decision": {
+        "actions": [
+          {
+            "action": "preference",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": "response_style",
+            "preference_value": "short",
+            "note": null,
+            "source_text": "Please keep your answers concise from now on."
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.751
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "Please take my shop off your calling list.",
+      "expected": "do_not_call",
+      "decision": {
+        "actions": [
+          {
+            "action": "do_not_call",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Please take my shop off your calling list."
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.346
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "Could I speak to an actual person?",
+      "expected": "escalate",
+      "decision": {
+        "actions": [
+          {
+            "action": "escalate",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Could I speak to an actual person?"
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.315
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "That's me, I look after this store.",
+      "expected": "identity_yes",
+      "decision": {
+        "actions": [
+          {
+            "action": "identity_yes",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "That's me, I look after this store."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.349
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "You are speaking to the manager of Balaji Provisions.",
+      "expected": "identity_yes",
+      "decision": {
+        "actions": [
+          {
+            "action": "identity_yes",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "You are speaking to the manager of Balaji Provisions."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.333
+    },
+    {
+      "kind": "interpretation",
+      "state": "IDENTITY",
+      "text": "Yes, from Balaajee Provisions, speaking.",
+      "expected": "identity_yes",
+      "decision": {
+        "actions": [
+          {
+            "action": "identity_yes",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Yes, from Balaajee Provisions, speaking."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.352
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "I'm all ears.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "I'm all ears."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.284
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Talk to me now, rather than calling again.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Talk to me now, rather than calling again."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.346
+    },
+    {
+      "kind": "interpretation",
+      "state": "PERMISSION",
+      "text": "Haan ji, shuru kijiye.",
+      "expected": "permission",
+      "decision": {
+        "actions": [
+          {
+            "action": "permission",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Haan ji, shuru kijiye."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.34
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Please proceed with what you just described.",
+      "expected": "confirm",
+      "decision": {
+        "actions": [
+          {
+            "action": "confirm",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Please proceed with what you just described."
+          }
+        ],
+        "assent": "affirmative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 1.351
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Yes, only with a lower price.",
+      "expected": null,
+      "decision": {
+        "actions": [],
+        "assent": "conditional",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.198
+    },
+    {
+      "kind": "interpretation",
+      "state": "AWAITING_CONFIRMATION",
+      "text": "Hold on, I haven't agreed to buy yet.",
+      "expected": null,
+      "decision": {
+        "actions": [],
+        "assent": "negative",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.185
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "How many bottles do I still have in my shop?",
+      "expected": "retailer_stock",
+      "decision": {
+        "actions": [
+          {
+            "action": "retailer_stock",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "How many bottles do I still have in my shop?"
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.414
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "What did I buy on my previous visit?",
+      "expected": "history",
+      "decision": {
+        "actions": [
+          {
+            "action": "history",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "What did I buy on my previous visit?"
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.308
+    },
+    {
+      "kind": "interpretation",
+      "state": "DISCOVERY",
+      "text": "Could you give me a suggestion based on my last purchases?",
+      "expected": "recommend",
+      "decision": {
+        "actions": [
+          {
+            "action": "recommend",
+            "sku_hint": null,
+            "quantity": null,
+            "unit": null,
+            "language": null,
+            "callback_at": null,
+            "preference_key": null,
+            "preference_value": null,
+            "note": null,
+            "source_text": "Could you give me a suggestion based on my last purchases?"
+          }
+        ],
+        "assent": "unclear",
+        "conversational_goal": ""
+      },
+      "passed": true,
+      "seconds": 0.532
+    },
+    {
+      "kind": "journey",
+      "text": "Yes, I am speaking from Mahalaxmi Market.",
+      "expected": [
+        "ASK_PERMISSION"
+      ],
+      "code": "ASK_PERMISSION",
+      "reply": "Yes, I'm Marico's order assistant — happy to help you with your Marico products. Is now a convenient time for a quick conversation?",
+      "dialogue": {
+        "wording": "local_model",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "identity_yes"
+        ]
+      },
+      "passed": true,
+      "seconds": 1.13
+    },
+    {
+      "kind": "journey",
+      "text": "You can continue in this call only.",
+      "expected": [
+        "DISCOVERY"
+      ],
+      "code": "DISCOVERY",
+      "reply": "What products do you need today?",
+      "dialogue": {
+        "wording": "local_model",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "permission"
+        ]
+      },
+      "passed": true,
+      "seconds": 0.838
+    },
+    {
+      "kind": "journey",
+      "text": "What can you help me with?",
+      "expected": [
+        "CONVERSATION"
+      ],
+      "code": "CONVERSATION",
+      "reply": "I can help with your products, prices, purchase history, or draft order. What would you like to do next?",
+      "dialogue": {
+        "wording": "local_model",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": []
+      },
+      "passed": true,
+      "seconds": 1.218
+    },
+    {
+      "kind": "journey",
+      "text": "How much does Parachute 500 ml cost?",
+      "expected": [
+        "CATALOGUE_FACTS"
+      ],
+      "code": "CATALOGUE_FACTS",
+      "reply": "P001 Parachute Coconut Oil 500 ml: INR 176.00, 26 units available",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "catalogue"
+        ]
+      },
+      "passed": true,
+      "seconds": 0.774
+    },
+    {
+      "kind": "journey",
+      "text": "I need fifteen bottles of Parachute 500 ml.",
+      "expected": [
+        "CART_UPDATED"
+      ],
+      "code": "CART_UPDATED",
+      "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 2640.00. Ask for a summary when ready. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+      "dialogue": {
+        "wording": "backend_fallback",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "set_quantity"
+        ]
+      },
+      "passed": true,
+      "seconds": 2.57
+    },
+    {
+      "kind": "journey",
+      "text": "Could you read everything back?",
+      "expected": [
+        "SUMMARY_PLAYING"
+      ],
+      "code": "SUMMARY_PLAYING",
+      "reply": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00. Total INR 2640.00. Shall I capture this order?",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "summary"
+        ]
+      },
+      "passed": true,
+      "seconds": 0.757
+    },
+    {
+      "kind": "journey",
+      "text": "Actually make the Parachute 500 ml twelve bottles.",
+      "expected": [
+        "CORRECTED_SUMMARY"
+      ],
+      "code": "CORRECTED_SUMMARY",
+      "reply": "12 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2112.00. Total INR 2112.00. Shall I capture this order?",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "set_quantity"
+        ]
+      },
+      "passed": true,
+      "seconds": 2.615
+    },
+    {
+      "kind": "journey",
+      "text": "Everything sounds right, please place that order.",
+      "expected": [
+        "ORDER_CAPTURED"
+      ],
+      "code": "ORDER_CAPTURED",
+      "reply": "Your synthetic order is captured and stock reserved. This is not a delivery confirmation.",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "confirm"
+        ]
+      },
+      "passed": true,
+      "seconds": 0.702
+    },
+    {
+      "kind": "name_clarification",
+      "text": "Hello, yes, I am from biology provision.",
+      "code": "VERIFY_IDENTITY",
+      "reply": "Are you speaking on behalf of Balaji Provisions?",
+      "expected": [
+        "VERIFY_IDENTITY"
+      ],
+      "passed": true,
+      "seconds": 0.817
+    },
+    {
+      "kind": "name_clarification",
+      "text": "That's the shop I represent, yes.",
+      "code": "ASK_PERMISSION",
+      "reply": "Yes, that's correct. Is now a convenient time for a quick conversation?",
+      "expected": [
+        "ASK_PERMISSION"
+      ],
+      "passed": true,
+      "seconds": 0.881
+    },
+    {
+      "kind": "name_clarification",
+      "text": "We can talk now, no need for another call.",
+      "code": "DISCOVERY",
+      "reply": "What products do you need today?",
+      "expected": [
+        "DISCOVERY"
+      ],
+      "passed": true,
+      "seconds": 0.897
+    },
+    {
+      "kind": "name_clarification",
+      "text": "What did I buy previously?",
+      "code": "OWN_HISTORY",
+      "reply": "Your supplied purchase summaries include: Saffola Peanut Butter 340 g: 15 units (2026-11-08); Saffola Masala Oats 40 g: 24 units (2026-11-03); Saffola Gold 5 litre: 31 units (2026-11-01)",
+      "expected": [
+        "OWN_HISTORY"
+      ],
+      "passed": true,
+      "seconds": 0.497
+    },
+    {
+      "kind": "inbound",
+      "text": "Yes, this is Mahalaxmi Mart speaking.",
+      "code": "ASK_PERMISSION",
+      "reply": "Yes, thank you for confirming. Is now a convenient time for a quick conversation?",
+      "expected": [
+        "ASK_PERMISSION"
+      ],
+      "passed": true,
+      "seconds": 0.917
+    },
+    {
+      "kind": "inbound",
+      "text": "I am listening, please go on.",
+      "code": "DISCOVERY",
+      "reply": "What would you like to check?",
+      "expected": [
+        "DISCOVERY"
+      ],
+      "passed": true,
+      "seconds": 0.796
+    },
+    {
+      "kind": "inbound",
+      "text": "How much is Parachute 500 ml?",
+      "code": "INBOUND_CATALOGUE",
+      "reply": "Parachute Coconut Oil 500 ml: billing price INR 176.00 per piece. Mapped distributor availability: 14 sellable units. Source snapshot 2026-11-20. This is not your shop stock or a delivery promise.",
+      "expected": [
+        "INBOUND_CATALOGUE"
+      ],
+      "passed": true,
+      "seconds": 0.566
+    },
+    {
+      "kind": "inbound",
+      "text": "How many bottles of Parachute 500 ml do I still have in my shop?",
+      "code": "RETAILER_STOCK_UNKNOWN",
+      "reply": "Your shop stock is unknown: no retailer stock was supplied or recorded. Distributor availability is a separate figure. Stock updates are not enabled.",
+      "expected": [
+        "RETAILER_STOCK_UNKNOWN"
+      ],
+      "passed": true,
+      "seconds": 0.873
+    },
+    {
+      "kind": "inbound",
+      "text": "Could you send me five of those?",
+      "code": "INBOUND_READ_ONLY",
+      "reply": "I can check prices and distributor availability, but I can't send or process orders. Would you like me to look up the current price or availability for the product you're interested in?",
+      "expected": [
+        "INBOUND_READ_ONLY"
+      ],
+      "passed": true,
+      "seconds": 1.811
+    },
+    {
+      "kind": "memory_callback",
+      "text": "Yes, this is the shop owner speaking.",
+      "code": "ASK_PERMISSION",
+      "reply": "Yes, I'm with Marico's order assistance team. Is now a convenient time for a quick conversation?",
+      "dialogue": {
+        "wording": "local_model",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "identity_yes"
+        ]
+      },
+      "expected": [
+        "ASK_PERMISSION"
+      ],
+      "passed": true,
+      "seconds": 0.952
+    },
+    {
+      "kind": "memory_callback",
+      "text": "Please, carry on.",
+      "code": "DISCOVERY",
+      "reply": "What products do you need today?",
+      "dialogue": {
+        "wording": "local_model",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "permission"
+        ]
+      },
+      "expected": [
+        "DISCOVERY"
+      ],
+      "passed": true,
+      "seconds": 0.81
+    },
+    {
+      "kind": "memory_callback",
+      "text": "Please keep your answers concise from now on.",
+      "code": "PREFERENCE_PROPOSED",
+      "reply": "May I remember that you prefer brief replies for future calls for 90 days? Order readbacks will still be complete.",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "preference"
+        ]
+      },
+      "expected": [
+        "PREFERENCE_PROPOSED"
+      ],
+      "passed": true,
+      "seconds": 0.706
+    },
+    {
+      "kind": "memory_callback",
+      "text": "Yes, remember that for our future conversations.",
+      "code": "PREFERENCE_CONFIRMED",
+      "reply": "I will remember your preference for brief replies for future calls. Full order readbacks remain complete.",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "confirm_preference"
+        ]
+      },
+      "expected": [
+        "PREFERENCE_CONFIRMED"
+      ],
+      "passed": true,
+      "seconds": 0.807
+    },
+    {
+      "kind": "memory_callback",
+      "text": "Call me tomorrow at 11:30 AM.",
+      "code": "CALLBACK_PROPOSED",
+      "reply": "May I call you on 21 Nov 2026 at 11:30 IST? Please explicitly confirm this appointment, including if outside your usual window.",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "callback"
+        ]
+      },
+      "expected": [
+        "CALLBACK_PROPOSED"
+      ],
+      "passed": true,
+      "seconds": 0.735
+    },
+    {
+      "kind": "memory_callback",
+      "text": "That time works perfectly for me.",
+      "code": "CALLBACK_CONFIRMED",
+      "reply": "Callback confirmed for 2026-11-21T11:30:00+05:30. No order was placed.",
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "confirm"
+        ]
+      },
+      "expected": [
+        "CALLBACK_CONFIRMED"
+      ],
+      "passed": true,
+      "seconds": 0.708
+    }
+  ]
+}

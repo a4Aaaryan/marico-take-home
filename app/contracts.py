@@ -15,7 +15,7 @@ class State(StrEnum):
 
 class ActionProposal(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["identity_yes", "identity_no", "permission", "set_quantity", "add_quantity", "remove_item", "catalogue", "history", "recommend", "summary", "confirm", "decline", "callback", "complaint", "escalate", "do_not_call", "insight", "language", "preference", "confirm_preference", "reject_sku", "clarify"]
+    action: Literal["identity_yes", "identity_no", "permission", "set_quantity", "add_quantity", "remove_item", "catalogue", "history", "retailer_stock", "recommend", "summary", "confirm", "decline", "callback", "complaint", "escalate", "do_not_call", "insight", "language", "preference", "confirm_preference", "reject_sku", "clarify"]
     sku_hint: str | None = Field(default=None, max_length=120)
     quantity: int | None = Field(default=None, ge=1, le=100000, strict=True)
     unit: str | None = Field(default=None, max_length=40)
@@ -91,6 +91,7 @@ class ConfirmationEvidence(BaseModel):
     playback: SummaryPlayback
     transcript: str = Field(min_length=1, max_length=500)
     input_id: str = Field(min_length=1, max_length=100)
+    semantic_decision_id: str | None = Field(default=None, min_length=1, max_length=80)
 
 
 class RecommendationEvidence(BaseModel):

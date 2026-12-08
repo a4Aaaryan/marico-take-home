@@ -124,12 +124,17 @@ class RetailerMemory:
             s=self.engine._session(conn,token,private=False)
             self._cancel(conn,s)
 
-    def propose(self,token,text,input_id):
-        value=style_from_text(text)
+    def propose(self,token,text,input_id,*,semantic_decision_id=None,semantic_value=None):
+        value=semantic_value if semantic_decision_id else style_from_text(text)
+        if value not in {'short','normal'}: value=None
         if value is None: raise OrderError('UNSUPPORTED_PREFERENCE','Use brief or normal replies; no other memory type is enabled')
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token); self.engine._active(s)
             self.engine._outbound(s)
+            if semantic_decision_id:
+                from app.semantic import validated_decision
+                if not validated_decision(conn,s,semantic_decision_id,text,scope='preference_proposal',input_id=input_id,value=value):
+                    raise OrderError('INVALID_MEMORY_SOURCE','Preference meaning is not bound to this input')
             if s['state']!='DISCOVERY': raise OrderError('INVALID_STATE','Cancel the readback before proposing a preference')
             self._source(conn,s,input_id,text)
             self._cancel(conn,s)
@@ -140,11 +145,15 @@ class RetailerMemory:
             self.engine._audit(conn,s,'preference_proposed',{'proposal_id':pid,'key':'response_style','value':value,'source_input_id':input_id})
         return {'proposal_id':pid,'key':'response_style','value':value}
 
-    def confirm(self,token,proposal_id,text,input_id):
-        if not preference_assent(text): raise OrderError('EXPLICIT_PREFERENCE_CONFIRMATION_REQUIRED','Explicitly confirm this preference')
+    def confirm(self,token,proposal_id,text,input_id,*,semantic_decision_id=None):
+        if not semantic_decision_id and not preference_assent(text): raise OrderError('EXPLICIT_PREFERENCE_CONFIRMATION_REQUIRED','Explicitly confirm this preference')
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token); self.engine._active(s)
             self.engine._outbound(s)
+            if semantic_decision_id:
+                from app.semantic import validated_decision
+                if not validated_decision(conn,s,semantic_decision_id,text,scope='preference',input_id=input_id,proposal_id=proposal_id):
+                    raise OrderError('EXPLICIT_PREFERENCE_CONFIRMATION_REQUIRED','Confirm the current preference without conditions')
             if s['state']!='DISCOVERY': raise OrderError('INVALID_STATE','A preference cannot confirm an order')
             self._source(conn,s,input_id,text)
             row=conn.execute("SELECT * FROM memory_proposals WHERE proposal_id=? AND session_id=? AND status='pending'",(proposal_id,s['session_id'])).fetchone()

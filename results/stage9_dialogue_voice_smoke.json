@@ -1,0 +1,1282 @@
+{
+  "stage": 9,
+  "passed": true,
+  "input_source": "Kokoro-synthesized English, not a microphone",
+  "transport": "actual application WebSocket through ASGI test client; no browser",
+  "playback": "simulated client completion acknowledgements; no human listening",
+  "interpreter": "local_llm",
+  "live_models_tested": true,
+  "voice_validated": false,
+  "human_voice_review": "initial review begun; full microphone acceptance pending",
+  "paid_api_requests": 0,
+  "remote_inference_requests": 0,
+  "turns": [
+    {
+      "input": "Yes.",
+      "input_sha256": "96e7eb002e3cb9397e903092f64c2e8da5284f308b0b6653057948c02ee5cb6f",
+      "expected_code": "ASK_PERMISSION",
+      "response": {
+        "type": "turn",
+        "reply": "Yes, that's fine. Is now a convenient time for a quick conversation?",
+        "code": "ASK_PERMISSION",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "PERMISSION",
+        "verified": true,
+        "permission": false,
+        "mode": "outbound",
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "local_model",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "identity_yes"
+          ]
+        },
+        "spoken_reply": "Yes, that's fine. Is now a convenient time for a quick conversation?"
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.550022029876709,
+            "no_speech_prob": 0.006528343539685011
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 5.011055699986173,
+        "controller_seconds": 1.1842988000134937,
+        "tts_seconds": 2.9113360999908764,
+        "total_seconds": 9.10728620000009
+      }
+    },
+    {
+      "input": "Yes.",
+      "input_sha256": "c25e68819ad891d00470e05cf86640719bc6a9226c815834e34c32dbfc3c3ee2",
+      "expected_code": "DISCOVERY",
+      "response": {
+        "type": "turn",
+        "reply": "What products do you need today?",
+        "code": "DISCOVERY",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "outbound",
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [
+          {
+            "sku_id": "P006",
+            "brand": "Saffola",
+            "name": "Saffola Gold",
+            "pack_size": "1 litre",
+            "selling_unit": "1-litre pack",
+            "billing_price_paise": 16800,
+            "moq_units": 1,
+            "available_units": 19,
+            "proposed_units": 10,
+            "availability": 19,
+            "urgency": 2.158333333333333,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval",
+              "preferred_brand"
+            ],
+            "own_history": {
+              "sku_id": "P006",
+              "order_date": "2026-10-14",
+              "last_quantity": 8,
+              "previous_quantity": 11,
+              "average_monthly_quantity": 14,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 37
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 10,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 168000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 8,
+              "base": 10,
+              "high": 14
+            },
+            "basket_exceeds_typical_value": false
+          },
+          {
+            "sku_id": "P014",
+            "brand": "Set Wet",
+            "name": "Set Wet Hair Gel",
+            "pack_size": "250 g",
+            "selling_unit": "piece",
+            "billing_price_paise": 10000,
+            "moq_units": 1,
+            "available_units": 51,
+            "proposed_units": 7,
+            "availability": 51,
+            "urgency": 2.0476190476190474,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval"
+            ],
+            "own_history": {
+              "sku_id": "P014",
+              "order_date": "2026-10-08",
+              "last_quantity": 7,
+              "previous_quantity": 7,
+              "average_monthly_quantity": 10,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 43
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 7,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 70000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 7,
+              "base": 7,
+              "high": 10
+            },
+            "basket_exceeds_typical_value": false
+          }
+        ],
+        "dialogue": {
+          "wording": "local_model",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "permission"
+          ]
+        },
+        "spoken_reply": "What products do you need today?"
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.5368594169616699,
+            "no_speech_prob": 0.005474233999848366
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.9052092999918386,
+        "controller_seconds": 1.1781729000067571,
+        "tts_seconds": 1.212878999998793,
+        "total_seconds": 5.296810700005153
+      }
+    },
+    {
+      "input": "Keep replies short.",
+      "input_sha256": "2e69006970c6cbcceb37ce2c9511d9947bce9a65b2d7f164ce801c85538eebfd",
+      "expected_code": "PREFERENCE_PROPOSED",
+      "response": {
+        "type": "turn",
+        "reply": "May I remember that you prefer brief replies for future calls for 90 days? Order readbacks will still be complete.",
+        "code": "PREFERENCE_PROPOSED",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "outbound",
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": {
+          "proposal_id": "PREF-52307dac0fc344c59b127b9d194d8a5b",
+          "key": "response_style",
+          "value": "short",
+          "created_at": "2026-11-20T17:00:00+05:30",
+          "expires_at": "2026-11-20T17:10:00+05:30"
+        },
+        "inquiry": null,
+        "replenishment": [
+          {
+            "sku_id": "P006",
+            "brand": "Saffola",
+            "name": "Saffola Gold",
+            "pack_size": "1 litre",
+            "selling_unit": "1-litre pack",
+            "billing_price_paise": 16800,
+            "moq_units": 1,
+            "available_units": 19,
+            "proposed_units": 10,
+            "availability": 19,
+            "urgency": 2.158333333333333,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval",
+              "preferred_brand"
+            ],
+            "own_history": {
+              "sku_id": "P006",
+              "order_date": "2026-10-14",
+              "last_quantity": 8,
+              "previous_quantity": 11,
+              "average_monthly_quantity": 14,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 37
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 10,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 168000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 8,
+              "base": 10,
+              "high": 14
+            },
+            "basket_exceeds_typical_value": false
+          },
+          {
+            "sku_id": "P014",
+            "brand": "Set Wet",
+            "name": "Set Wet Hair Gel",
+            "pack_size": "250 g",
+            "selling_unit": "piece",
+            "billing_price_paise": 10000,
+            "moq_units": 1,
+            "available_units": 51,
+            "proposed_units": 7,
+            "availability": 51,
+            "urgency": 2.0476190476190474,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval"
+            ],
+            "own_history": {
+              "sku_id": "P014",
+              "order_date": "2026-10-08",
+              "last_quantity": 7,
+              "previous_quantity": 7,
+              "average_monthly_quantity": 10,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 43
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 7,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 70000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 7,
+              "base": 7,
+              "high": 10
+            },
+            "basket_exceeds_typical_value": false
+          }
+        ],
+        "dialogue": {
+          "wording": "backend",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "preference"
+          ]
+        },
+        "spoken_reply": "May I remember that you prefer brief replies for future calls for 90 days? Order readbacks will still be complete."
+      },
+      "transcript": {
+        "text": "Keep replies short.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Keep replies short.",
+            "avg_logprob": -0.3323968393462045,
+            "no_speech_prob": 0.003960262052714825
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.5117058000032557,
+        "controller_seconds": 0.8461143999884371,
+        "tts_seconds": 4.656040599991684,
+        "total_seconds": 8.014526700004353
+      }
+    },
+    {
+      "input": "Yes.",
+      "input_sha256": "eb0f5ea3815093945841629c76b6f009d6f8768ac566e24f8265bcf3e145f90d",
+      "expected_code": "PREFERENCE_CONFIRMED",
+      "response": {
+        "type": "turn",
+        "reply": "I will remember your preference for brief replies for future calls. Full order readbacks remain complete.",
+        "code": "PREFERENCE_CONFIRMED",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "outbound",
+        "cart": {
+          "version": 0,
+          "lines": [],
+          "total_paise": 0
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [
+          {
+            "memory_id": "MEM-e52438b45c924753965ab5053563242b",
+            "retailer_id": "R063",
+            "key": "response_style",
+            "value": "short",
+            "version": 1,
+            "status": "active",
+            "source_session_id": "e097f62d1a1140598916e6315c916ed2",
+            "source_input_id": "test-3",
+            "confirmation_input_id": "test-4",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "expires_at": "2027-02-18T17:00:00+05:30"
+          }
+        ],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [
+          {
+            "sku_id": "P006",
+            "brand": "Saffola",
+            "name": "Saffola Gold",
+            "pack_size": "1 litre",
+            "selling_unit": "1-litre pack",
+            "billing_price_paise": 16800,
+            "moq_units": 1,
+            "available_units": 19,
+            "proposed_units": 10,
+            "availability": 19,
+            "urgency": 2.158333333333333,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval",
+              "preferred_brand"
+            ],
+            "own_history": {
+              "sku_id": "P006",
+              "order_date": "2026-10-14",
+              "last_quantity": 8,
+              "previous_quantity": 11,
+              "average_monthly_quantity": 14,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 37
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 10,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 168000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 8,
+              "base": 10,
+              "high": 14
+            },
+            "basket_exceeds_typical_value": false
+          },
+          {
+            "sku_id": "P014",
+            "brand": "Set Wet",
+            "name": "Set Wet Hair Gel",
+            "pack_size": "250 g",
+            "selling_unit": "piece",
+            "billing_price_paise": 10000,
+            "moq_units": 1,
+            "available_units": 51,
+            "proposed_units": 7,
+            "availability": 51,
+            "urgency": 2.0476190476190474,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval"
+            ],
+            "own_history": {
+              "sku_id": "P014",
+              "order_date": "2026-10-08",
+              "last_quantity": 7,
+              "previous_quantity": 7,
+              "average_monthly_quantity": 10,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 43
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 7,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 70000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 7,
+              "base": 7,
+              "high": 10
+            },
+            "basket_exceeds_typical_value": false
+          }
+        ],
+        "dialogue": {
+          "wording": "backend",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "confirm_preference"
+          ]
+        },
+        "spoken_reply": "I will remember your preference for brief replies for future calls. Full order readbacks remain complete."
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.5810146331787109,
+            "no_speech_prob": 0.005946146324276924
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 3.313480900003924,
+        "controller_seconds": 0.9930514999869047,
+        "tts_seconds": 4.025339500003611,
+        "total_seconds": 8.332490599990706
+      }
+    },
+    {
+      "input": "Send ten bottles of Parachute 500 ml.",
+      "input_sha256": "6db55d6afa3b84d845ad8b9e4fcf73a9d5713875ca90b832bf1c9f4c67234c7a",
+      "expected_code": "CART_UPDATED",
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 1760.00. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "outbound",
+        "cart": {
+          "version": 1,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 10,
+              "unit_price_paise": 17600,
+              "line_total_paise": 176000
+            }
+          ],
+          "total_paise": 176000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": {
+          "sku_id": "P011",
+          "brand": "Saffola",
+          "name": "Saffola Masala Oats",
+          "pack_size": "40 g",
+          "selling_unit": "sachet",
+          "billing_price_paise": 1600,
+          "moq_units": 1,
+          "available_units": 69,
+          "proposed_units": 8,
+          "availability": 69,
+          "urgency": 1.0666666666666667,
+          "policy_name": "historical_mean",
+          "reason_codes": [
+            "in_stock",
+            "own_purchase_history",
+            "historical_mean",
+            "implied_interval",
+            "preferred_brand",
+            "own_cross_sell_hint"
+          ],
+          "own_history": {
+            "sku_id": "P011",
+            "order_date": "2026-10-27",
+            "last_quantity": 6,
+            "previous_quantity": 9,
+            "average_monthly_quantity": 8,
+            "provenance": "source_purchase_summary",
+            "elapsed_days": 24
+          },
+          "clarification_required": true,
+          "assumptions": [
+            "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+            "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+            "Current stated need overrides this suggestion."
+          ],
+          "base_units": 8,
+          "preferred_brands": [
+            "Saffola",
+            "Livon",
+            "Parachute"
+          ],
+          "suggested_total_paise": 12800,
+          "typical_order_value_paise": 570700,
+          "scenarios": {
+            "low": 6,
+            "base": 8,
+            "high": 9
+          },
+          "hint_evidence": "Saffola Oats cross-sell",
+          "kind": "cross_sell"
+        },
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [
+          {
+            "memory_id": "MEM-e52438b45c924753965ab5053563242b",
+            "retailer_id": "R063",
+            "key": "response_style",
+            "value": "short",
+            "version": 1,
+            "status": "active",
+            "source_session_id": "e097f62d1a1140598916e6315c916ed2",
+            "source_input_id": "test-3",
+            "confirmation_input_id": "test-4",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "expires_at": "2027-02-18T17:00:00+05:30"
+          }
+        ],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "local_model",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "set_quantity"
+          ]
+        },
+        "spoken_reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 1760.00. You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline."
+      },
+      "transcript": {
+        "text": "Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.2732365608215332,
+            "no_speech_prob": 0.00406494177877903
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.763239899999462,
+        "controller_seconds": 2.5504307999945013,
+        "tts_seconds": 9.624238100004732,
+        "total_seconds": 14.93866889999481
+      }
+    },
+    {
+      "input": "Change it to fifteen pieces.",
+      "input_sha256": "736f7e4afe0e704d0d973099f46ca056af8b76365c2ccfddb3174c6d578fca8b",
+      "expected_code": "CART_UPDATED",
+      "response": {
+        "type": "turn",
+        "reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 2640.00. Ask for a summary when ready.",
+        "code": "CART_UPDATED",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "outbound",
+        "cart": {
+          "version": 2,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 15,
+              "unit_price_paise": 17600,
+              "line_total_paise": 264000
+            }
+          ],
+          "total_paise": 264000
+        },
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [
+          {
+            "memory_id": "MEM-e52438b45c924753965ab5053563242b",
+            "retailer_id": "R063",
+            "key": "response_style",
+            "value": "short",
+            "version": 1,
+            "status": "active",
+            "source_session_id": "e097f62d1a1140598916e6315c916ed2",
+            "source_input_id": "test-3",
+            "confirmation_input_id": "test-4",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "expires_at": "2027-02-18T17:00:00+05:30"
+          }
+        ],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "local_model",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "set_quantity"
+          ]
+        },
+        "spoken_reply": "Draft updated. Parachute Coconut Oil 500 ml. Draft total INR 2640.00. Ask for a summary when ready."
+      },
+      "transcript": {
+        "text": "Change it to 15 pieces.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Change it to 15 pieces.",
+            "avg_logprob": -0.24270232518513998,
+            "no_speech_prob": 0.004283316433429718
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.826080600003479,
+        "controller_seconds": 2.225722899995162,
+        "tts_seconds": 6.229775500003598,
+        "total_seconds": 11.282171900005778
+      }
+    },
+    {
+      "input": "Read the order back.",
+      "input_sha256": "de81e4ade40f5c22ba437307c2ab0a9977e037bb37a22fd85095f4ac0449bade",
+      "expected_code": "SUMMARY_PLAYING",
+      "response": {
+        "type": "turn",
+        "reply": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00. Total INR 2640.00. Shall I capture this order?",
+        "code": "SUMMARY_PLAYING",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "SUMMARY_PLAYING",
+        "verified": true,
+        "permission": true,
+        "mode": "outbound",
+        "cart": {
+          "version": 2,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 15,
+              "unit_price_paise": 17600,
+              "line_total_paise": 264000
+            }
+          ],
+          "total_paise": 264000
+        },
+        "summary": {
+          "version": 2,
+          "utterance_id": "9d81226413884c08825ca45f4e3ab026",
+          "generation": 3
+        },
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [
+          {
+            "memory_id": "MEM-e52438b45c924753965ab5053563242b",
+            "retailer_id": "R063",
+            "key": "response_style",
+            "value": "short",
+            "version": 1,
+            "status": "active",
+            "source_session_id": "e097f62d1a1140598916e6315c916ed2",
+            "source_input_id": "test-3",
+            "confirmation_input_id": "test-4",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "expires_at": "2027-02-18T17:00:00+05:30"
+          }
+        ],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "backend",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "summary"
+          ]
+        },
+        "spoken_reply": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00. Total INR 2640.00. Shall I capture this order?"
+      },
+      "transcript": {
+        "text": "Read the order back.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Read the order back.",
+            "avg_logprob": -0.32165536656975746,
+            "no_speech_prob": 0.004789893981069326
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.9687807000009343,
+        "controller_seconds": 1.0209469999972498,
+        "tts_seconds": 8.868111599993426,
+        "total_seconds": 12.858398900003522
+      }
+    },
+    {
+      "input": "Yes.",
+      "input_sha256": "b82b718af40e0de6d30e1a8cc7616a5386f612d8f6192cdd4c7f02e0a7484db3",
+      "expected_code": "ORDER_CAPTURED",
+      "response": {
+        "type": "turn",
+        "reply": "Your synthetic order is captured and stock reserved. This is not a delivery confirmation.",
+        "code": "ORDER_CAPTURED",
+        "language": "English",
+        "session_id": "e097f62d1a1140598916e6315c916ed2",
+        "state": "CLOSED",
+        "verified": true,
+        "permission": true,
+        "mode": "outbound",
+        "cart": {
+          "version": 2,
+          "lines": [
+            {
+              "sku_id": "P001",
+              "product_name": "Parachute Coconut Oil",
+              "pack_size": "500 ml",
+              "selling_unit": "piece",
+              "quantity": 15,
+              "unit_price_paise": 17600,
+              "line_total_paise": 264000
+            }
+          ],
+          "total_paise": 264000
+        },
+        "summary": {
+          "version": 2,
+          "utterance_id": "9d81226413884c08825ca45f4e3ab026",
+          "generation": 3
+        },
+        "outcome": {
+          "kind": "order",
+          "receipt": {
+            "order_id": "ORD-b1f8e225e4eb4df1996d478c77c9662e",
+            "retailer_id": "R063",
+            "distributor_id": "D007",
+            "status": "reserved",
+            "confirmation_status": "confirmed",
+            "total_paise": 264000,
+            "currency": "INR",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "draft_version": 2,
+            "lines": [
+              {
+                "sku_id": "P001",
+                "product_name": "Parachute Coconut Oil",
+                "pack_size": "500 ml",
+                "selling_unit": "piece",
+                "quantity": 15,
+                "unit_price_paise": 17600,
+                "line_total_paise": 264000
+              }
+            ],
+            "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
+          }
+        },
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "backend",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "confirm"
+          ]
+        },
+        "spoken_reply": "Your synthetic order is captured and stock reserved. This is not a delivery confirmation."
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.581950044631958,
+            "no_speech_prob": 0.00517059164121747
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.661894899996696,
+        "controller_seconds": 0.9190384000103222,
+        "tts_seconds": 3.9032253999903332,
+        "total_seconds": 7.4846757000050275
+      }
+    },
+    {
+      "input": "Yes.",
+      "input_sha256": "48bafe8ec0087a6d48674faf91fff01dea8e6c483bf38963babaa0aa22aa3804",
+      "expected_code": "ASK_PERMISSION",
+      "response": {
+        "type": "turn",
+        "reply": "Yes, that's fine. Is now a convenient time for a quick conversation?",
+        "code": "ASK_PERMISSION",
+        "language": "English",
+        "session_id": "3ae27aa0d6244264a77cd71bce9cfc3b",
+        "state": "PERMISSION",
+        "verified": true,
+        "permission": false,
+        "mode": "inbound_assistance",
+        "cart": null,
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "local_model",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "identity_yes"
+          ]
+        },
+        "spoken_reply": "Yes, that's fine. Is now a convenient time for a quick conversation?"
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.6024585247039795,
+            "no_speech_prob": 0.0045203836634755135
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.975278400001116,
+        "controller_seconds": 1.0723999999900116,
+        "tts_seconds": 2.949747600010596,
+        "total_seconds": 6.997953600002802
+      }
+    },
+    {
+      "input": "Yes.",
+      "input_sha256": "4711d983add4703d3e7c10466044ea2d25f6da6880d6bc615ff723f45c67f5b2",
+      "expected_code": "DISCOVERY",
+      "response": {
+        "type": "turn",
+        "reply": "What would you like to check?",
+        "code": "DISCOVERY",
+        "language": "English",
+        "session_id": "3ae27aa0d6244264a77cd71bce9cfc3b",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "inbound_assistance",
+        "cart": null,
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [
+          {
+            "memory_id": "MEM-e52438b45c924753965ab5053563242b",
+            "retailer_id": "R063",
+            "key": "response_style",
+            "value": "short",
+            "version": 1,
+            "status": "active",
+            "source_session_id": "e097f62d1a1140598916e6315c916ed2",
+            "source_input_id": "test-3",
+            "confirmation_input_id": "test-4",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "expires_at": "2027-02-18T17:00:00+05:30"
+          }
+        ],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "local_model",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "permission"
+          ]
+        },
+        "spoken_reply": "What would you like to check?"
+      },
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.6047165393829346,
+            "no_speech_prob": 0.004996704403311014
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.6693672999972478,
+        "controller_seconds": 0.9958957000053488,
+        "tts_seconds": 1.1636668999999529,
+        "total_seconds": 4.829475399994408
+      }
+    },
+    {
+      "input": "What is the price of Parachute 500 ml?",
+      "input_sha256": "a9b0b2944ac3cc2e7bc3d491cf0807a6dc4f92b081c757e173499f5a30927f91",
+      "expected_code": "INBOUND_CATALOGUE",
+      "response": {
+        "type": "turn",
+        "reply": "Parachute Coconut Oil 500 ml: billing price INR 176.00 per piece. Mapped distributor availability: 11 sellable units. Source snapshot 2026-11-20. This is not your shop stock or a delivery promise.",
+        "code": "INBOUND_CATALOGUE",
+        "language": "English",
+        "session_id": "3ae27aa0d6244264a77cd71bce9cfc3b",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "inbound_assistance",
+        "cart": null,
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [
+          {
+            "memory_id": "MEM-e52438b45c924753965ab5053563242b",
+            "retailer_id": "R063",
+            "key": "response_style",
+            "value": "short",
+            "version": 1,
+            "status": "active",
+            "source_session_id": "e097f62d1a1140598916e6315c916ed2",
+            "source_input_id": "test-3",
+            "confirmation_input_id": "test-4",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "expires_at": "2027-02-18T17:00:00+05:30"
+          }
+        ],
+        "preference_proposal": null,
+        "inquiry": {
+          "kind": "catalogue",
+          "product": {
+            "sku_id": "P001",
+            "brand": "Parachute",
+            "name": "Parachute Coconut Oil",
+            "pack_size": "500 ml",
+            "selling_unit": "piece",
+            "billing_price_paise": 17600,
+            "moq_units": 1,
+            "available_units": 11
+          },
+          "source_snapshot_date": "2026-11-20",
+          "as_of": "2026-11-20T17:00:00+05:30",
+          "stock_scope": "mapped_distributor"
+        },
+        "replenishment": [],
+        "dialogue": {
+          "wording": "backend",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "catalogue"
+          ]
+        },
+        "spoken_reply": "Parachute Coconut Oil 500 ml: billing price INR 176.00 per piece. Mapped distributor availability: 11 sellable units. Source snapshot 2026-11-20. This is not your shop stock or a delivery promise."
+      },
+      "transcript": {
+        "text": "What is the price of Parachute 500 millilitres?",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " What is the price of Parachute 500 millilitres?",
+            "avg_logprob": -0.1907405722886324,
+            "no_speech_prob": 0.003119990462437272
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.9741489000007277,
+        "controller_seconds": 1.0398734999907902,
+        "tts_seconds": 9.807623899992905,
+        "total_seconds": 13.822181800002
+      }
+    },
+    {
+      "input": "Send ten bottles of Parachute 500 ml.",
+      "input_sha256": "742ed93322d6879a4d816c3d57ff482de253d789cffca0b65f6b39f8dd8f938c",
+      "expected_code": "INBOUND_READ_ONLY",
+      "response": {
+        "type": "turn",
+        "reply": "This inbound call is read-only. I can check prices, distributor availability and your own purchase records. Orders, stock updates, callbacks and preference changes are not enabled here.",
+        "code": "INBOUND_READ_ONLY",
+        "language": "English",
+        "session_id": "3ae27aa0d6244264a77cd71bce9cfc3b",
+        "state": "DISCOVERY",
+        "verified": true,
+        "permission": true,
+        "mode": "inbound_assistance",
+        "cart": null,
+        "summary": null,
+        "outcome": null,
+        "recommendation": null,
+        "interpreter": "local_llm",
+        "modality": "voice",
+        "voice_validated": false,
+        "memory_enabled": true,
+        "memories": [
+          {
+            "memory_id": "MEM-e52438b45c924753965ab5053563242b",
+            "retailer_id": "R063",
+            "key": "response_style",
+            "value": "short",
+            "version": 1,
+            "status": "active",
+            "source_session_id": "e097f62d1a1140598916e6315c916ed2",
+            "source_input_id": "test-3",
+            "confirmation_input_id": "test-4",
+            "created_at": "2026-11-20T17:00:00+05:30",
+            "expires_at": "2027-02-18T17:00:00+05:30"
+          }
+        ],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [],
+        "dialogue": {
+          "wording": "backend_fallback",
+          "model_called": true,
+          "decision_valid": true,
+          "actions": [
+            "set_quantity"
+          ]
+        },
+        "spoken_reply": "This inbound call is read-only. I can check prices, distributor availability and your own purchase records. Orders, stock updates, callbacks and preference changes are not enabled here."
+      },
+      "transcript": {
+        "text": "Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.2650075674057007,
+            "no_speech_prob": 0.0038147929590195417
+          }
+        ],
+        "language": "en"
+      },
+      "timings": {
+        "stt_seconds": 2.806849599990528,
+        "controller_seconds": 2.5605180999991717,
+        "tts_seconds": 7.0039620000025025,
+        "total_seconds": 12.371917600001325
+      }
+    }
+  ],
+  "captured_orders": 1,
+  "corrected_quantity": 15,
+  "total_paise": 264000,
+  "outbound_attempts": 1,
+  "configured_runtime_database_used": false,
+  "memory": {
+    "samples": 145,
+    "interval_seconds": 1,
+    "process_scope": "benchmark Python plus server PID from runtime/llama.pid; excludes other apps",
+    "peak_process_rss_gib": 7.784717559814453,
+    "minimum_system_available_ram_gib": 0.4807586669921875,
+    "peak_system_vram_used_mib": 3997.0,
+    "system_vram_total_mib": 6144.0,
+    "sampling_limitation": "1 second polling can miss shorter peaks; RSS is not allocation/commit size"
+  },
+  "latency": {
+    "samples": 12,
+    "median_seconds": 8.719888399995398,
+    "scope": "cold/warm mixed, complete input PCM to complete response WAV; excludes fixture synthesis and playback; not first streaming audio"
+  }
+}

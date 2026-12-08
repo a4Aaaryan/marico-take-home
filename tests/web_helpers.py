@@ -64,7 +64,7 @@ def reply(ws):
 def played(ws,event,**changes):
     message = {'type':'playback_finished','audio_id':event['audio_id'],
                'session_id':event['response']['session_id'],
-               'summary':event['response']['summary'] if event['response']['code']=='SUMMARY_PLAYING' else None}
+               'summary':event['response']['summary'] if event['response']['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} else None}
     ws.send_json({**message,**changes})
     return ws.receive_json()
 

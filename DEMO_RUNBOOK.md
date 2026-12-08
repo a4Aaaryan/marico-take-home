@@ -28,7 +28,11 @@ The web `/health` endpoint confirms the application process is responsive; it de
 
 Replies play automatically when the browser allows it. The **Assistant voice** player shows the actual reply and exposes volume/mute controls. Use **Play reply** if autoplay is blocked, or **Replay reply** after it finishes. If it is silent, check the player, browser-tab mute state, Windows volume mixer and selected output device. The server has been checked for non-silent speech, which does not establish audibility through a particular device. Refresh with **Ctrl+Shift+R** after an app update. You can confirm identity naturally, for example “Yes, I am speaking from Mahalaxmi Mart”; permission to continue is a separate decision.
 
-Identity also accepts “Hello, yes, I am from Balaji Provision”, owner/manager formulations and unambiguous phonetic variants. A weaker name match prompts “Did you mean Balaji Provisions?”; a fresh yes confirms the already-bound shop without needing to pronounce its name again. A different known shop remains a conflict. Three unresolved identity replies end the call without an order; for another independent fixture use a fresh disposable server as described above. This name-only leeway never applies to SKU, quantity, price or order consent.
+The live conversation uses the local model for every open turn, with the last question and recent dialogue. Identity and permission are separate decisions, but natural wording such as "this is the owner" and "you can continue in this call only" is understood in context. A weak shop-name match asks for clarification; a different spoken account never changes the server-bound account. The older three-attempt phrase gate belongs only to diagnostic rules.
+
+After a complete order readback, a natural explicit approval can place that exact order; conditions, corrections and pending callback/preference approval cannot. Both initial and corrected readbacks must finish naturally. The on-screen timing says **local AI conversation** when the model was called for that turn. Ordinary model-generated wording is also the text sent to speech synthesis, rather than being replaced by an older routine voice template.
+
+For a separate local-model text regression, leave llama.cpp running and execute `.venv/Scripts/python.exe -m scripts.probe_dialogue`. Its [report](results/stage9_dialogue_model_probe.json) is distinct from human microphone acceptance and from model-free CI.
 
 ## Fresh-machine setup
 

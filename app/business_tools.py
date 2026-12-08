@@ -53,11 +53,11 @@ class BusinessTools:
             conn.execute('INSERT INTO call_outcomes VALUES (?,?,?,?) ON CONFLICT(session_id) DO NOTHING',(s['session_id'],'do_not_call',json_text({}),self.engine.clock.now().isoformat()))
         return {'kind':'do_not_call'}
 
-    def escalate(self,token: str,kind: str,detail: str) -> dict:
+    def escalate(self,token: str,kind: str,detail: str,*,allow_unverified: bool=False) -> dict:
         if kind not in {'complaint','human_request','commercial_request','unclear_speech','unsupported_language'}:
             raise ValueError('Unknown escalation type')
         with self.engine._transaction() as conn:
-            s=self.engine._session(conn,token)
+            s=self.engine._session(conn,token,private=not allow_unverified)
             if s['state']=='CLOSED':
                 raise OrderError('SESSION_CLOSED','Session is closed')
             ticket='TKT-'+uuid4().hex

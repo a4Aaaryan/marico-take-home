@@ -172,15 +172,17 @@ function receiveAudio(meta, bytes) {
   if (bytes.byteLength !== meta.nbytes) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
   silence(); showResponse(meta.response);
   if (meta.transcript) bubble('Retailer',meta.transcript.text,meta.transcript.critical_uncertain ? 'Uncertain transcription · clarification required' : null);
-  const timing = meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · local inference` : 'Local voice assistant';
+  const processing = meta.response.dialogue?.model_called ? 'local AI conversation' : 'local voice assistant';
+  const timing = meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Local voice assistant';
   bubble('Marico assistant',meta.response.reply,timing);
   const url = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
   element.src = url; element.muted = false; element.volume = 1; element.playbackRate = 1;
   const current = {element,url,meta,blocked:false,acknowledged:false}; state.audio = state.lastAudio = current;
+  const readback = ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code);
   $('voice-output').hidden = false;
   element.onplay = () => { if (state.lastAudio === current) { state.audio = current; activity('Assistant speaking',true); controls(); } };
   const invalidateSkippedSummary = () => {
-    if (state.lastAudio !== current || current.acknowledged || meta.response.code !== 'SUMMARY_PLAYING') return;
+    if (state.lastAudio !== current || current.acknowledged || !readback) return;
     requestStop().then(() => notice('The order readback was skipped, sped up or muted. Request a fresh complete readback before confirming.','pending')).catch(error => notice(error.message,'error'));
   };
   element.onseeking = invalidateSkippedSummary;
@@ -188,20 +190,20 @@ function receiveAudio(meta, bytes) {
   element.onvolumechange = () => { if (element.muted || element.volume === 0) invalidateSkippedSummary(); };
   element.onended = () => {
     if (state.audio !== current || !element.ended || !Number.isFinite(element.duration) || element.currentTime < element.duration - .05) return;
-    if (meta.response.code === 'SUMMARY_PLAYING' && !current.acknowledged && (element.muted || element.volume === 0 || element.playbackRate !== 1)) { invalidateSkippedSummary(); return; }
+    if (readback && !current.acknowledged && (element.muted || element.volume === 0 || element.playbackRate !== 1)) { invalidateSkippedSummary(); return; }
     state.audio = null;
     try {
       if (!current.acknowledged) {
         current.acknowledged = true;
         send({type:'playback_finished',audio_id:meta.audio_id,session_id:meta.response.session_id,
-          summary:meta.response.code === 'SUMMARY_PLAYING' ? meta.response.summary : null});
+          summary:readback ? meta.response.summary : null});
       }
       activity(meta.response.state === 'CLOSED' ? 'Call complete' : 'Your turn',true);
       controls();
     } catch (error) { notice(error.message,'error'); }
   };
   element.onerror = () => { notice('Playback failed. Please request a fresh readback.','error'); requestStop().catch(() => {}); };
-  notice(meta.response.code === 'SUMMARY_PLAYING' ? 'Listen to the full order. To change it, stop playback and speak your correction.' : 'Hold the microphone button to respond. Release when you have finished.');
+  notice(readback ? 'Listen to the full order. To change it, stop playback and speak your correction.' : 'Hold the microphone button to respond. Release when you have finished.');
   playCurrent(); controls();
 }
 function resolveStops(error) { for (const item of stopWaiters.splice(0)) { clearTimeout(item.timer); error ? item.reject(error) : item.resolve(); } }
