@@ -1,0 +1,91 @@
+{
+  "stage": 9,
+  "passed": true,
+  "modality": "typed rules; simulated playback acknowledgements",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "configured_runtime_database_used": false,
+  "controller_recreated_without_database_reset": true,
+  "counts": {
+    "orders": 1,
+    "outbound_attempts": 2,
+    "memories": 1,
+    "tickets": 1
+  },
+  "sessions_by_mode": {
+    "inbound_assistance": 2,
+    "outbound": 2
+  },
+  "stock_balance_errors": 0,
+  "inbound_orders": 0,
+  "negative_stock_rows": 0,
+  "checks": {
+    "early_assent_rejected": true,
+    "stale_playback_rejected": true,
+    "corrected_order_captured_once": true,
+    "confirmed_memory_recalled_in_separate_inbound_call": true,
+    "reservation_visible_in_own_history": true,
+    "shop_stock_remains_unknown": true,
+    "foreign_history_denied": true,
+    "inbound_writes_denied": true,
+    "out_of_stock_requires_alternative_consent": true,
+    "human_request_creates_simulated_ticket": true,
+    "voluntary_dnc_inbound_outside_window_preserves_outbound_opt_out": true
+  },
+  "receipt": {
+    "order_id": "ORD-b8e45ccb262c4192b0735befaf49740b",
+    "retailer_id": "R063",
+    "distributor_id": "D007",
+    "status": "reserved",
+    "confirmation_status": "confirmed",
+    "total_paise": 264000,
+    "currency": "INR",
+    "created_at": "2026-11-20T17:00:00+05:30",
+    "draft_version": 2,
+    "lines": [
+      {
+        "sku_id": "P001",
+        "product_name": "Parachute Coconut Oil",
+        "pack_size": "500 ml",
+        "selling_unit": "piece",
+        "quantity": 15,
+        "unit_price_paise": 17600,
+        "line_total_paise": 264000
+      }
+    ],
+    "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
+  },
+  "catalogue_after_reservation": {
+    "kind": "catalogue",
+    "product": {
+      "sku_id": "P001",
+      "brand": "Parachute",
+      "name": "Parachute Coconut Oil",
+      "pack_size": "500 ml",
+      "selling_unit": "piece",
+      "billing_price_paise": 17600,
+      "moq_units": 1,
+      "available_units": 11
+    },
+    "source_snapshot_date": "2026-11-20",
+    "as_of": "2026-11-20T17:00:00+05:30",
+    "stock_scope": "mapped_distributor"
+  },
+  "own_history": {
+    "kind": "history",
+    "records": [
+      {
+        "sku_id": "P001",
+        "name": "Parachute Coconut Oil",
+        "pack_size": "500 ml",
+        "order_date": "2026-11-20T17:00:00+05:30",
+        "quantity": 15,
+        "record_type": "captured_reservation"
+      }
+    ],
+    "has_more": false,
+    "as_of": "2026-11-20T17:00:00+05:30",
+    "status": "recorded"
+  },
+  "metrics_note": "Fixed integration fixtures; counts are not sales conversion, uplift or live voice accuracy."
+}

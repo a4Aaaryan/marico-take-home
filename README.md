@@ -2,7 +2,39 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 8 — retailer-initiated read-only assistance
+## Current checkpoint: Stage 9 — integration evidence and submission preparation
+
+Stage 9 adds a shared-database integration demonstration, a read-only laptop preflight, reproducible commercial/capacity arithmetic, an implemented evaluator brief, a demo/recovery runbook and a verified source bundle. **Human microphone/pronunciation acceptance remains deferred. Hindi quality and latency remain open; this is not a production release.** Stages 1–8 keep their behavior, feature flags and earlier evidence.
+
+Start with [EVALUATOR_BRIEF.md](EVALUATOR_BRIEF.md) for the implemented architecture, business decisions, measured evidence, limitations and production roadmap. [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) covers startup, independent fixture resets, the deferred human review and recovery. The original V5 plan and V2 planning brief remain unchanged.
+
+```powershell
+.venv/Scripts/python.exe -m scripts.verify_stage9
+.venv/Scripts/python.exe -m scripts.integration_demo
+.venv/Scripts/python.exe -m scripts.commercial_model
+.venv/Scripts/python.exe -m scripts.preflight
+.venv/Scripts/python.exe -m scripts.package_submission
+```
+
+The [cumulative gate](results/stage9_verification.json) passes **368 tests**, with zero failures or skips, including every earlier test and all **19/19 supplied text scenarios**. The [integration evidence](results/stage9_integration.json) uses one disposable SQLite database across four calls and recreated controllers: one corrected 15-unit P001 order for **₹2,640**, exact stock reconciliation, confirmed preference recall, own reserved-order history, blocked foreign/inbound writes, safe out-of-stock escalation and preserved DNC. The configured runtime database is never opened by this demo. Counts describe fixed fixtures, not measured sales conversion.
+
+The [new real-model probe](results/stage9_local_model_smoke.json) passes 12 synthesized-English turns through local STT/LLM/TTS and the actual application WebSocket handler, including the corrected order and separate inbound recall/price/write-denial flow. It uses an ASGI client, simulated playback acknowledgements and no microphone. Mixed cold/warm median processing time is **7.19 s**; peak combined Python/server RSS **5.05 GiB**, minimum available system RAM **1.79 GiB**, whole-system VRAM **3,636/6,144 MiB**, sampled once per second. Different fixtures prevent a controlled latency comparison with Stage 4. This evidence does not validate human pronunciation, Hindi or live browser speech quality. Earlier 21 synthetic-audio browser checks are retained; there is no browser/runtime UI change in Stage 9.
+
+The [commercial model](results/stage9_commercial_model.json) reproduces the plan's hypothetical **₹13 AI / ₹46.61 human cost per order** and **5,000 peak concurrent sessions** example. These are assumptions and formula outputs, not provider quotes, demonstrated savings or laptop capacity. All inference remains local; paid API requests remain **zero**. No model download, Kaggle compute or new dependency is added by this stage.
+
+### Stage 9 decisions and artifact boundaries
+
+| Decision | Benefit | Trade-off |
+|---|---|---|
+| Integration check uses the scheduled production controller over one disposable database | Confirms memory, orders, inbound reads and contact rules coexist without resetting state | Typed rule interpretation and simulated playback are not human voice acceptance |
+| Preflight checks dependencies, weight presence/size and optionally loopback health without inference | Diagnoses setup without opening a microphone, downloading or warming models | Presence/size is not model integrity or GPU/voice quality validation |
+| Packaging requires a passing gate matching the current implementation fingerprint | Changed code cannot reuse stale passing evidence; every bundled file has a checksum | Code, config or dependency changes require another cumulative verification |
+| Allowlisted source/evidence ZIP, deterministic for identical input bytes | Small inspectable handoff, excluding runtime state, weights and secrets | Fresh machines must install pinned packages and explicitly download models |
+| Preserve the planning brief and write a separate implemented brief | Planned and measured claims stay distinct | Evaluators should read the implemented brief first |
+
+The ZIP is generated at **runtime/submission/marico_source.zip**; [package evidence](results/stage9_package.json) records its SHA256 and size, and its `MANIFEST.json` records file hashes. It is ignored by Git because it is reproducible. [Preflight evidence](results/stage9_preflight.json) is machine-specific; an operational pass does not remove the human acceptance hold. CI performs the cumulative tests, shared-database integration, commercial arithmetic, retained demos and source-bundle integrity check; it does not run local speech models. Optional local real-model probe: start the existing LLM server, then run `scripts.smoke_release_models`.
+
+## Stage 8 — retailer-initiated read-only assistance retained
 
 Stage 8 adds an inbound call mode using the existing local voice pipeline and session controller. A retailer can check product billing prices, mapped distributor availability and their own recorded purchases. **Orders, retailer-stock updates, callbacks and preference changes are disabled in this mode.** Outbound selling and Stage 7 confirmed preference memory remain available in the outbound mode. **Your microphone/pronunciation review remains deferred**, and the Stage 4 Hindi/latency gaps remain open.
 
@@ -342,7 +374,7 @@ Implemented:
 - Non-destructive re-import: identical input is a no-op; a different source or schema requires an explicit migration/new database.
 - Repeatable regression gate and machine-readable verification artifacts.
 
-The original foundation remains covered by regression tests. Extension feature flags remain off.
+The original foundation remains covered by regression tests. Stage 1 originally left extension flags off; the current configuration enables the tested memory and read-only inbound extensions, with stock updates off.
 
 ## Setup on Windows PowerShell
 
@@ -408,4 +440,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Final integration review, user-led voice acceptance and submission packaging remain. Human microphone, pronunciation, language expansion and remaining voice acceptance checks are pending; the user will perform hands-on testing later. Retailer-stock writes and inbound ordering remain deferred. Retain all prior tests and distinguish automated integration evidence from human voice validation.
+Stage 9 supplies automated integration evidence, the implemented evaluator brief, a runbook and reproducible source packaging. User-led microphone/pronunciation acceptance, remaining Hindi/latency work and final submission review remain pending; the user will perform hands-on testing later. Retailer-stock writes and inbound ordering remain deferred. Do not claim final voice acceptance or start another feature stage without the user's direction.

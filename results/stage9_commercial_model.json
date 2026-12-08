@@ -1,0 +1,197 @@
+{
+  "stage": 9,
+  "evidence_type": "hypothetical formula, not provider quotes or actual Marico outcomes",
+  "base_case": {
+    "assumptions": {
+      "attempts": 100,
+      "answer_rate": 0.6,
+      "conversion_among_answered": 0.3,
+      "connected_minutes": 3,
+      "unanswered_minutes": 0.25,
+      "carrier_per_minute": 0.6,
+      "stt_per_connected_minute": 0.08,
+      "llm_per_connected_minute": 0.12,
+      "tts_per_connected_minute": 0.2,
+      "infra_per_connected_minute": 0.1,
+      "escalation_rate": 0.05,
+      "escalation_cost": 10,
+      "human_admin_minutes_per_attempt": 1,
+      "human_cost_per_minute": 2.5
+    },
+    "answered": 60.0,
+    "confirmed_orders": 18.0,
+    "connected_minutes": 180.0,
+    "carrier_minutes": 190.0,
+    "ai": {
+      "costs_inr": {
+        "carrier": 114.0,
+        "stt": 14.4,
+        "llm": 21.6,
+        "tts": 36.0,
+        "infrastructure": 18.0,
+        "human_escalation": 30.0
+      },
+      "total_inr": 234.0,
+      "cost_per_confirmed_order_inr": 13.0
+    },
+    "human": {
+      "costs_inr": {
+        "carrier": 114.0,
+        "labour": 725.0
+      },
+      "total_inr": 839.0,
+      "cost_per_confirmed_order_inr": 46.61
+    },
+    "measured_business_result": false
+  },
+  "sensitivity": [
+    {
+      "assumptions": {
+        "attempts": 100,
+        "answer_rate": 0.6,
+        "conversion_among_answered": 0.15,
+        "connected_minutes": 3,
+        "unanswered_minutes": 0.25,
+        "carrier_per_minute": 0.6,
+        "stt_per_connected_minute": 0.08,
+        "llm_per_connected_minute": 0.12,
+        "tts_per_connected_minute": 0.2,
+        "infra_per_connected_minute": 0.1,
+        "escalation_rate": 0.05,
+        "escalation_cost": 10,
+        "human_admin_minutes_per_attempt": 1,
+        "human_cost_per_minute": 2.5
+      },
+      "answered": 60.0,
+      "confirmed_orders": 9.0,
+      "connected_minutes": 180.0,
+      "carrier_minutes": 190.0,
+      "ai": {
+        "costs_inr": {
+          "carrier": 114.0,
+          "stt": 14.4,
+          "llm": 21.6,
+          "tts": 36.0,
+          "infrastructure": 18.0,
+          "human_escalation": 30.0
+        },
+        "total_inr": 234.0,
+        "cost_per_confirmed_order_inr": 26.0
+      },
+      "human": {
+        "costs_inr": {
+          "carrier": 114.0,
+          "labour": 725.0
+        },
+        "total_inr": 839.0,
+        "cost_per_confirmed_order_inr": 93.22
+      },
+      "measured_business_result": false
+    },
+    {
+      "assumptions": {
+        "attempts": 100,
+        "answer_rate": 0.6,
+        "conversion_among_answered": 0.3,
+        "connected_minutes": 3,
+        "unanswered_minutes": 0.25,
+        "carrier_per_minute": 0.6,
+        "stt_per_connected_minute": 0.08,
+        "llm_per_connected_minute": 0.12,
+        "tts_per_connected_minute": 0.2,
+        "infra_per_connected_minute": 0.1,
+        "escalation_rate": 0.05,
+        "escalation_cost": 10,
+        "human_admin_minutes_per_attempt": 1,
+        "human_cost_per_minute": 2.5
+      },
+      "answered": 60.0,
+      "confirmed_orders": 18.0,
+      "connected_minutes": 180.0,
+      "carrier_minutes": 190.0,
+      "ai": {
+        "costs_inr": {
+          "carrier": 114.0,
+          "stt": 14.4,
+          "llm": 21.6,
+          "tts": 36.0,
+          "infrastructure": 18.0,
+          "human_escalation": 30.0
+        },
+        "total_inr": 234.0,
+        "cost_per_confirmed_order_inr": 13.0
+      },
+      "human": {
+        "costs_inr": {
+          "carrier": 114.0,
+          "labour": 725.0
+        },
+        "total_inr": 839.0,
+        "cost_per_confirmed_order_inr": 46.61
+      },
+      "measured_business_result": false
+    },
+    {
+      "assumptions": {
+        "attempts": 100,
+        "answer_rate": 0.6,
+        "conversion_among_answered": 0.45,
+        "connected_minutes": 3,
+        "unanswered_minutes": 0.25,
+        "carrier_per_minute": 0.6,
+        "stt_per_connected_minute": 0.08,
+        "llm_per_connected_minute": 0.12,
+        "tts_per_connected_minute": 0.2,
+        "infra_per_connected_minute": 0.1,
+        "escalation_rate": 0.05,
+        "escalation_cost": 10,
+        "human_admin_minutes_per_attempt": 1,
+        "human_cost_per_minute": 2.5
+      },
+      "answered": 60.0,
+      "confirmed_orders": 27.0,
+      "connected_minutes": 180.0,
+      "carrier_minutes": 190.0,
+      "ai": {
+        "costs_inr": {
+          "carrier": 114.0,
+          "stt": 14.4,
+          "llm": 21.6,
+          "tts": 36.0,
+          "infrastructure": 18.0,
+          "human_escalation": 30.0
+        },
+        "total_inr": 234.0,
+        "cost_per_confirmed_order_inr": 8.67
+      },
+      "human": {
+        "costs_inr": {
+          "carrier": 114.0,
+          "labour": 725.0
+        },
+        "total_inr": 839.0,
+        "cost_per_confirmed_order_inr": 31.07
+      },
+      "measured_business_result": false
+    }
+  ],
+  "capacity": {
+    "attempts": 500000,
+    "hours": 8,
+    "occupancy_seconds_per_attempt": 180,
+    "peak_share": 0.4,
+    "peak_hours": 2,
+    "average_starts_per_second": 17.36111111111111,
+    "average_concurrency": 3125.0,
+    "peak_starts_per_second": 27.77777777777778,
+    "peak_concurrency": 5000.0,
+    "prototype_capacity_claim": false
+  },
+  "exclusions": [
+    "electricity/hardware/development cost",
+    "shared fixed overhead",
+    "retry/inbound load and headroom in capacity example",
+    "measured sell-through, uptake or real conversion"
+  ],
+  "actual_prototype_paid_api_requests": 0
+}

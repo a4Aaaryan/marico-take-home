@@ -1,0 +1,220 @@
+{
+  "stage": 9,
+  "operational_preflight_passed": true,
+  "regression": {
+    "passed": true,
+    "tests": 368
+  },
+  "base_dependencies": [
+    {
+      "package": "annotated-types",
+      "expected": "0.8.0",
+      "installed": "0.8.0",
+      "matches": true
+    },
+    {
+      "package": "anyio",
+      "expected": "4.16.0",
+      "installed": "4.16.0",
+      "matches": true
+    },
+    {
+      "package": "certifi",
+      "expected": "2026.11.20",
+      "installed": "2026.11.20",
+      "matches": true
+    },
+    {
+      "package": "click",
+      "expected": "8.5.1",
+      "installed": "8.5.1",
+      "matches": true
+    },
+    {
+      "package": "colorama",
+      "expected": "0.4.6",
+      "installed": "0.4.6",
+      "matches": true
+    },
+    {
+      "package": "fastapi",
+      "expected": "0.115.12",
+      "installed": "0.115.12",
+      "matches": true
+    },
+    {
+      "package": "h11",
+      "expected": "0.16.0",
+      "installed": "0.16.0",
+      "matches": true
+    },
+    {
+      "package": "httpcore",
+      "expected": "1.0.9",
+      "installed": "1.0.9",
+      "matches": true
+    },
+    {
+      "package": "httpx",
+      "expected": "0.28.1",
+      "installed": "0.28.1",
+      "matches": true
+    },
+    {
+      "package": "idna",
+      "expected": "3.21",
+      "installed": "3.21",
+      "matches": true
+    },
+    {
+      "package": "indic-numtowords",
+      "expected": "1.1.0",
+      "installed": "1.1.0",
+      "matches": true
+    },
+    {
+      "package": "iniconfig",
+      "expected": "2.3.1",
+      "installed": "2.3.1",
+      "matches": true
+    },
+    {
+      "package": "packaging",
+      "expected": "26.4",
+      "installed": "26.4",
+      "matches": true
+    },
+    {
+      "package": "pluggy",
+      "expected": "1.7.0",
+      "installed": "1.7.0",
+      "matches": true
+    },
+    {
+      "package": "pydantic",
+      "expected": "2.11.4",
+      "installed": "2.11.4",
+      "matches": true
+    },
+    {
+      "package": "pydantic-core",
+      "expected": "2.33.2",
+      "installed": "2.33.2",
+      "matches": true
+    },
+    {
+      "package": "pytest",
+      "expected": "8.3.5",
+      "installed": "8.3.5",
+      "matches": true
+    },
+    {
+      "package": "starlette",
+      "expected": "0.46.2",
+      "installed": "0.46.2",
+      "matches": true
+    },
+    {
+      "package": "typing-extensions",
+      "expected": "4.16.0",
+      "installed": "4.16.0",
+      "matches": true
+    },
+    {
+      "package": "typing-inspection",
+      "expected": "0.4.5",
+      "installed": "0.4.5",
+      "matches": true
+    },
+    {
+      "package": "uvicorn",
+      "expected": "0.34.2",
+      "installed": "0.34.2",
+      "matches": true
+    },
+    {
+      "package": "websockets",
+      "expected": "15.0.1",
+      "installed": "15.0.1",
+      "matches": true
+    }
+  ],
+  "optional_voice_packages": {
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.6.0",
+    "kokoro": "0.9.4",
+    "torch": "2.14.0+cpu",
+    "transformers": "4.51.3",
+    "av": "15.1.0",
+    "soundfile": "0.13.1",
+    "espeakng-loader": "0.2.4",
+    "psutil": "7.2.2"
+  },
+  "model_files": [
+    {
+      "path": "models/llm/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/stt/config.json",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/stt/model.bin",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/stt/tokenizer.json",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/stt/vocabulary.txt",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/tts/config.json",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/tts/kokoro-v1_0.pth",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/tts/voices/af_heart.pt",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/tts/voices/hf_alpha.pt",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/downloads/llama-b13045-bin-win-cuda-12.4-x64.zip",
+      "present_with_expected_size": true
+    },
+    {
+      "path": "models/downloads/cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "present_with_expected_size": true
+    }
+  ],
+  "model_check": "presence/size only; model download SHA256 provenance is recorded separately",
+  "llama_executable_found": true,
+  "llm_endpoint_is_loopback": true,
+  "server_health": {
+    "checked": true,
+    "ready": true
+  },
+  "source_sha256": {
+    "Marico_Synthetic_Data.xlsx": "ae0c07a92988e2ae51c3e1792f7b5ed82dc6b5b965ec9ff8fab3a63274e167b7",
+    "Marico_Candidate_Challenge (002).docx": "63c0453a048d21ec696a30487b7714f9d8a3776954b81dcfa4b1020aa6503285",
+    "IMPLEMENTATION_PLAN_V5.md": "a829e9215ed80a62a641beb33c79d93914ec3a6691a40bce0e490e3c16f71acd",
+    "MARICO_EVALUATOR_BRIEF_V2.md": "a5af332b7a73029add2a887b6361c7e33035c0bcce2708cf2765d91d0f739eef"
+  },
+  "voice_validated": false,
+  "verified_languages": [],
+  "release_status": "awaiting user microphone/pronunciation acceptance; Hindi and latency gaps remain",
+  "checks_do_not_prove": "GPU inference, pronunciation, model quality or production readiness",
+  "microphone_opened": false,
+  "model_inference_run": false,
+  "paid_api_requests": 0,
+  "downloads": 0
+}

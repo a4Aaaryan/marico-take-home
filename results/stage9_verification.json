@@ -1,0 +1,63 @@
+{
+  "stage": 9,
+  "passed": true,
+  "test_counts": {
+    "tests": 368,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "source_files_unchanged": true,
+  "source_sha256": {
+    "Marico_Synthetic_Data.xlsx": "ae0c07a92988e2ae51c3e1792f7b5ed82dc6b5b965ec9ff8fab3a63274e167b7",
+    "Marico_Candidate_Challenge (002).docx": "63c0453a048d21ec696a30487b7714f9d8a3776954b81dcfa4b1020aa6503285",
+    "IMPLEMENTATION_PLAN_V5.md": "a829e9215ed80a62a641beb33c79d93914ec3a6691a40bce0e490e3c16f71acd",
+    "MARICO_EVALUATOR_BRIEF_V2.md": "a5af332b7a73029add2a887b6361c7e33035c0bcce2708cf2765d91d0f739eef"
+  },
+  "scope": "cumulative Stage 1\u20133 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices; browser WebSocket boundaries, cancellation, single-call isolation and durable outcomes; scoped replenishment evidence, contact limits, transactional callback admission and source-policy audit; source-linked confirmed enum memory, identity/permission isolation, expiry, version conflicts, rollback and preference/order separation; account-bound inbound reads, one-use account sessions, immutable mode and order/tool write denial, DNC/attempt isolation; cross-stage persistent integration, commercial arithmetic, allowlisted reproducible packaging and stale-evidence rejection",
+  "scenario_suite": {
+    "modality": "text",
+    "interpreter": "diagnostic_rules",
+    "results": {
+      "CS01": "passed",
+      "CS02": "passed",
+      "CS03": "passed",
+      "CS04": "passed",
+      "CS05": "passed",
+      "CS06": "passed",
+      "CS07": "passed",
+      "CS08": "passed",
+      "CS09": "passed",
+      "CS10": "passed",
+      "CS11": "passed",
+      "CS12": "passed",
+      "CS13": "passed",
+      "CS14": "passed",
+      "CS15": "passed",
+      "CS16": "passed",
+      "CS17": "passed",
+      "CS18": "passed",
+      "CS19": "passed"
+    },
+    "passed": 19,
+    "total": 19
+  },
+  "live_models_run_by_this_command": false,
+  "live_model_evidence": [
+    "results/stage4_voice_smoke.json",
+    "results/stage4_voice_smoke_improved.json",
+    "results/stage5_local_model_smoke.json; separate local-model transport probe"
+  ],
+  "voice_validated": false,
+  "verified_voice_languages": [],
+  "paid_api_requests": 0,
+  "browser_evidence": "results/stage8_browser_verification.json and results/stage8_transport_browser_verification.json; Edge with synthetic microphone and fake speech",
+  "human_voice_review": "deferred at user request; Stage 4 acceptance gaps remain open",
+  "policy_evidence": "results/stage6_policy_report.json; separate reproducible CPU source audit",
+  "memory_evidence": "results/stage7_memory_demo.json; separate typed three-call persistence/changed-preference demonstration",
+  "inbound_evidence": "results/stage8_inbound_demo.json; typed diagnostic, no live speech/model accuracy claim",
+  "implementation_sha256": "00749cb08cec1a7b89b8560801d80ad5e55c46e7af1d014b3b6e15e8fc8fbfe4",
+  "implementation_unchanged_during_verification": true,
+  "integration_evidence": "results/stage9_integration.json; separately generated typed shared-database flow",
+  "acceptance_status": "automated gate only; human microphone/pronunciation review deferred, Hindi/latency gaps open"
+}

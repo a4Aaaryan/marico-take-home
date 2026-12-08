@@ -22,7 +22,11 @@ jobs:
       - name: Install pinned application dependencies
         run: python -m pip install -r requirements.lock.txt
       - name: Verify all implemented stages
-        run: python -m scripts.verify_stage8
+        run: python -m scripts.verify_stage9
+      - name: Exercise shared-database integration and illustrative economics
+        run: |
+          python -m scripts.integration_demo
+          python -m scripts.commercial_model
       - name: Exercise scoped read-only inbound assistance
         run: python -m scripts.inbound_demo
       - name: Exercise confirmed preference recall across independent calls
@@ -33,14 +37,20 @@ jobs:
         run: python -m scripts.demo_orders --output results/stage2_demo.json
       - name: Exercise isolated text conversation
         run: python -m scripts.chat --demo --output results/stage3_demo.json
+      - name: Build verified source and evidence bundle
+        run: python -m scripts.package_submission
       - name: Save test evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: regression-evidence
           path: |
-            results/stage8_tests.xml
-            results/stage8_verification.json
+            results/stage9_tests.xml
+            results/stage9_verification.json
+            results/stage9_integration.json
+            results/stage9_commercial_model.json
+            results/stage9_package.json
+            runtime/submission/marico_source.zip
             results/stage8_inbound_demo.json
             results/stage7_memory_demo.json
             results/stage6_policy_report.json
