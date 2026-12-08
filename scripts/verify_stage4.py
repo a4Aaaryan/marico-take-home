@@ -31,10 +31,10 @@ def main():
     report = {'stage': 4, 'passed': run.returncode==0 and before==after and all(v=='passed' for v in scenarios.values()),
               'test_counts': {key:sum(int(s.get(key,0)) for s in suites) for key in ['tests','failures','errors','skipped']},
               'source_files_unchanged': before==after, 'source_sha256': after,
-              'scope': 'cumulative Stage 1–3 plus speech boundary, confidence and playback safety contracts; fake speech providers',
+              'scope': 'cumulative Stage 1–3 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices',
               'scenario_suite': {'modality':'text', 'interpreter':'diagnostic_rules', 'results':scenarios, 'passed':sum(v=='passed' for v in scenarios.values()), 'total':len(scenarios)},
               'live_models_run_by_this_command': False,
-              'live_model_evidence': 'results/stage4_voice_smoke.json; generate separately on target laptop',
+              'live_model_evidence': ['results/stage4_voice_smoke.json', 'results/stage4_voice_smoke_improved.json'],
               'voice_validated': False, 'verified_voice_languages': [], 'paid_api_requests': 0}
     (results/'stage4_verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(report, indent=2))

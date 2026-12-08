@@ -11,5 +11,6 @@
   "verified_languages": [],
   "language_coverage_status": "candidates_pending_microphone_review",
   "features": {"memory": false, "inbound": false, "stock_updates": false},
+  "speech": {"cpu_threads": 8, "beam_size": 3, "hindi_voice": "hf_alpha"},
   "soft_deadline_ist": "2026-12-10T15:30:00+05:30"
 }

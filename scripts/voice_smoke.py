@@ -4,6 +4,7 @@ This is not microphone accuracy or a human pronunciation review. Natural browser
 playback remains a separate stage; any completion event here is simulated.
 """
 import argparse
+import hashlib
 import io
 import json
 import math
@@ -20,7 +21,7 @@ import httpx
 
 from app.contracts import SummaryPlayback
 from app.settings import load_settings
-from app.voice import LocalVoice, VoiceConversation
+from app.voice import configured_voice, VoiceConversation
 from scripts.chat import make_controller
 
 
@@ -84,12 +85,12 @@ def main():
     httpx.get('http://127.0.0.1:8081/health', timeout=5, trust_env=False).raise_for_status()
     monitor = Monitor(root)
     monitor.thread.start()
-    voice = LocalVoice(root)
+    voice = configured_voice(settings, root)
     report = {'stage': 4, 'input_source': 'Kokoro synthesized fixtures, not microphone or human recordings',
               'paid_api_requests': 0, 'remote_inference_requests': 0, 'live_llm_tested': True,
               'voice_validated': False, 'verified_voice_languages': [], 'turns': [],
               'cold_scope': 'new speech process; LLM server already loaded; operating-system file cache not flushed',
-              'configuration': {'llm': 'Qwen3-4B-Instruct-2507 Q4_K_M; llama.cpp b13045 CUDA; context 4096', 'stt': 'faster-whisper small CPU INT8; beam 3; four threads', 'tts': 'Kokoro CPU; four threads', 'confidence_thresholds': {'avg_logprob_min': -.7, 'no_speech_prob_max': .6}},
+              'configuration': {'llm': 'Qwen3-4B-Instruct-2507 Q4_K_M; llama.cpp b13045 CUDA; context 4096', 'stt': 'faster-whisper small CPU INT8', 'tts': 'Kokoro CPU; native Hindi number rendering', 'speech':settings.speech.model_dump(), 'confidence_thresholds': {'avg_logprob_min': -.7, 'no_speech_prob_max': .6}},
               'benchmark_calls': 'ten independent calls; identity/permission setup by text; order demos separately use speech'}
     scratch = root / 'runtime'
     scratch.mkdir(exist_ok=True)
@@ -121,20 +122,20 @@ def main():
                     result = service.turn(token, pcm, input_id=f'smoke-{language}-{i}')
                     lines = result.response['cart']['lines'] if result.response['cart'] else []
                     correct = any(line['sku_id']=='P001' and line['quantity']==expected for line in lines) and result.response['code']=='CART_UPDATED'
-                    record = {'language': language, 'input_text': utterance, 'transcript': result.transcript, 'response': result.response, 'timings': result.timings, 'expected_sku': 'P001', 'expected_quantity': expected, 'matched': correct}
+                    record = {'language': language, 'input_text': utterance, 'input_wav_sha256':hashlib.sha256(source_audio).hexdigest(), 'transcript': result.transcript, 'response': result.response, 'timings': result.timings, 'expected_sku': 'P001', 'expected_quantity': expected, 'matched': correct}
                     report['turns'].append(record)
                     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
                     (root / 'results' / f'stage4_{language.lower()}_reply.wav').write_bytes(result.audio)
                     print(f'{language} {i+1}: {result.response["code"]}, correct={correct}, {result.timings["total_seconds"]:.2f}s', flush=True)
             # Separate end-to-end fixtures include spoken identity/permission.
             report['order_demos'] = []
-            for language, assent, request, summary in [
-                ('English', 'Yes.', fixtures['English'][0], 'Read the order back.'),
-                ('Hindi', 'जी हाँ।', fixtures['Hindi'][0], 'ऑर्डर का सारांश पढ़ दो।'),
+            for language, identity, permission, assent, request, summary in [
+                ('English', 'Yes.', 'Yes.', 'Yes.', fixtures['English'][0], 'Read the order back.'),
+                ('Hindi', 'हाँ, यह मेरी दुकान है।', 'हाँ, आप बात कर सकते हैं।', 'हाँ, ऑर्डर पक्का कर दीजिए।', fixtures['Hindi'][0], 'ऑर्डर का सारांश पढ़ दो।'),
             ]:
                 token = controller.start_call('TEST-0063', language=language)['token']
                 demo = []
-                for i, utterance in enumerate([assent, assent, request, summary]):
+                for i, utterance in enumerate([identity, permission, request, summary]):
                     result = service.turn(token, input_pcm(voice.synthesize(utterance, language)), input_id=f'demo-{language}-{i}')
                     demo.append({'input': utterance, 'transcript': result.transcript, 'response': result.response, 'timings': result.timings})
                     print(f'Demo {language} {i+1}: {result.response["code"]}', flush=True)

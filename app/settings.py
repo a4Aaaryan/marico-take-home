@@ -14,6 +14,13 @@ class Features(BaseModel):
     stock_updates: bool = False
 
 
+class Speech(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    cpu_threads: int = Field(default=4, strict=True, ge=1, le=16)
+    beam_size: int = Field(default=3, strict=True, ge=1, le=5)
+    hindi_voice: Literal['hf_alpha','hf_beta','hm_omega','hm_psi'] = 'hf_alpha'
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     database: str
@@ -28,6 +35,7 @@ class Settings(BaseModel):
     verified_languages: list[str] = Field(default_factory=list)
     language_coverage_status: str = "pending"
     features: Features = Field(default_factory=Features)
+    speech: Speech = Field(default_factory=Speech)
     soft_deadline_ist: datetime
 
     @field_validator("simulation_time", "soft_deadline_ist")

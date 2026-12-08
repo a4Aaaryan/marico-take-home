@@ -9,6 +9,8 @@ huggingface-hub==0.30.2
 numpy==2.2.6
 ctranslate2==4.6.0
 av==15.1.0
+indic-numtowords==1.1.0
+sounddevice==0.5.6
 # Reuse the CPU-only torch already installed on this laptop.
 torch==2.14.0+cpu
 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

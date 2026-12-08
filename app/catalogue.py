@@ -28,6 +28,10 @@ def normalise(text: str) -> str:
     text=re.sub(r'\b(?:liters?|litres?)\b','litre',text)
     text=re.sub(r'\b(?:grams?)\b','g',text)
     text=re.sub(r'\b(?:kilograms?)\b','kg',text)
+    text=re.sub(r'(\d)\s*l\b',r'\1 litre',text)
+    # ASR may punctuate a pack as "500, मिलीलीटर". Do not erase
+    # numeric grouping commas ("1,000") or reinterpret decimal quantities.
+    text=re.sub(r'(\d)\s*,\s*(ml|kg|litre|g)\b',r'\1 \2',text)
     text=re.sub(r'(\d)\s*[-]?\s*(ml|kg|litre|g)\b',r'\1 \2',text)
     return ' '.join(text.split())
 
@@ -78,13 +82,16 @@ def quantity_and_unit(text: str) -> tuple[int | None,str,str]:
     if re.search(r'(?<!\w)-\s*\d|\d+\s*[./]\s*\d+',text):
         return None,'sellable_unit',text
     for word,n in NUMBER_WORDS.items():
-        text=re.sub(r'(?<!\w)'+re.escape(word)+r'(?!\w)',str(n),text)
+        # Include Devanagari combining marks, but allow sentence punctuation.
+        # The end of "भेज़्दो" cannot become quantity 2; "दस।" still means 10.
+        word_char = r'[\w\u0900-\u0903\u093a-\u094f\u0951-\u0957\u0962-\u0963]'
+        text=re.sub(r'(?<!'+word_char+r')'+re.escape(word)+r'(?!'+word_char+r')',str(n),text)
     text=re.sub(r'\b(\d+)\s+(?:hundred|सौ)(?!\w)',lambda m:str(int(m[1])*100),text)
     text=re.sub(r'\bhalf a dozen\b','6',text)
     text=re.sub(r'\b(\d+)\s+dozen\b',lambda m:str(int(m[1])*12),text)
     text=re.sub(r'\ba dozen\b|\bdozen\b','12',text)
     unit='boxes' if re.search(r'\b(box(?:es)?|cartons?|cases?|crates?|peti)\b|कार्टन|डिब्बे|बॉक्स|पेटी',text) else 'sellable_unit'
-    count_unit=bool(re.search(r'\b(pieces?|units?|packs?|bottles?|sachets?|boxes|cartons?|cases?|crates?)\b|पीस|पैक',text))
+    count_unit=bool(re.search(r'\b(pieces?|units?|packs?|bottles?|sachets?|boxes|cartons?|cases?|crates?)\b|पीस|पैक|बोतल|इकाई|इकाइ|सैशे',text))
     volumes=list(re.finditer(r'\b(\d+)\s*litre\b',text))
     if len(volumes)==1 and not count_unit:
         m=volumes[0]

@@ -2,7 +2,7 @@
   "stage": 4,
   "passed": true,
   "test_counts": {
-    "tests": 209,
+    "tests": 249,
     "failures": 0,
     "errors": 0,
     "skipped": 0
@@ -14,7 +14,7 @@
     "IMPLEMENTATION_PLAN_V5.md": "a829e9215ed80a62a641beb33c79d93914ec3a6691a40bce0e490e3c16f71acd",
     "MARICO_EVALUATOR_BRIEF_V2.md": "a5af332b7a73029add2a887b6361c7e33035c0bcce2708cf2765d91d0f739eef"
   },
-  "scope": "cumulative Stage 1\u20133 plus speech boundary, confidence and playback safety contracts; fake speech providers",
+  "scope": "cumulative Stage 1\u20133 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices",
   "scenario_suite": {
     "modality": "text",
     "interpreter": "diagnostic_rules",
@@ -43,7 +43,10 @@
     "total": 19
   },
   "live_models_run_by_this_command": false,
-  "live_model_evidence": "results/stage4_voice_smoke.json; generate separately on target laptop",
+  "live_model_evidence": [
+    "results/stage4_voice_smoke.json",
+    "results/stage4_voice_smoke_improved.json"
+  ],
   "voice_validated": false,
   "verified_voice_languages": [],
   "paid_api_requests": 0

@@ -9,10 +9,7 @@ import httpx
 
 from app.catalogue import normalise,quantity_and_unit
 from app.contracts import ActionProposal
-
-
-def is_assent(text: str) -> bool:
-    return ' '.join(text.lower().strip().rstrip('.!।').split()) in {'yes','yes please','yes confirm','confirm','confirm order','haan','haan confirm','हाँ','हां','जी हाँ','जी हां','confirm kar dijiye'}
+from app.assent import confirmation_assent as is_assent
 
 
 class Interpreter(Protocol):

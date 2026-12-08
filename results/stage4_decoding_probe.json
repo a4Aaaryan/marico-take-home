@@ -1,0 +1,764 @@
+{
+  "scope": "speech decoding and deterministic field/assent agreement only; no LLM, microphone or human pronunciation review",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "speech": {
+    "cpu_threads": 8,
+    "beam_size": 3,
+    "hindi_voice": "hf_alpha"
+  },
+  "fixtures": [
+    {
+      "language": "English",
+      "kind": "confirmation",
+      "text": "Yes.",
+      "sku": null,
+      "quantity": null,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\00.wav",
+      "sha256": "9c8932f64a45a90a7b0a2770f308a8af3493232e5553259adc5811d2474fc815"
+    },
+    {
+      "language": "English",
+      "kind": "order",
+      "text": "Send ten bottles of Parachute 500 ml.",
+      "sku": "P001",
+      "quantity": 10,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\01.wav",
+      "sha256": "05d567dbf09ff3fa4a4e4497297ce3a81d0a8e3025eb767e3fbb17dad24813f7"
+    },
+    {
+      "language": "English",
+      "kind": "order",
+      "text": "Change Parachute 500 ml to fifteen bottles.",
+      "sku": "P001",
+      "quantity": 15,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\02.wav",
+      "sha256": "52e42ffb96a05de20b9a92e73a0c839f6f85d15cc937278dd7a8c182690631b4"
+    },
+    {
+      "language": "English",
+      "kind": "order",
+      "text": "Send twelve bottles of Saffola Gold one litre.",
+      "sku": "P006",
+      "quantity": 12,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\03.wav",
+      "sha256": "921320ed39c6e6402d9cb34f3aef8ee5ab36a5ccffc80f7ca7c433939310162b"
+    },
+    {
+      "language": "English",
+      "kind": "order",
+      "text": "Send two boxes of Parachute 500 ml.",
+      "sku": "P001",
+      "quantity": 2,
+      "unit": "boxes",
+      "wav": "runtime\\stage4_decoding_fixtures\\04.wav",
+      "sha256": "096aeb997d8f0d8ede12a95d3d53f688a2940a3660059f451f64508aa5990e70"
+    },
+    {
+      "language": "Hindi",
+      "kind": "identity",
+      "text": "हाँ, यह मेरी दुकान है।",
+      "sku": null,
+      "quantity": null,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\05.wav",
+      "sha256": "54e5c50c678f8ed895aea54319021fcfb011b8f1f295962ed19655801e1ff8b5"
+    },
+    {
+      "language": "Hindi",
+      "kind": "permission",
+      "text": "हाँ, आप बात कर सकते हैं।",
+      "sku": null,
+      "quantity": null,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\06.wav",
+      "sha256": "b54908047c1ee8764805936550558b07ffa1d18bbb08d596b380106e9cc72728"
+    },
+    {
+      "language": "Hindi",
+      "kind": "confirmation",
+      "text": "हाँ, ऑर्डर पक्का कर दीजिए।",
+      "sku": null,
+      "quantity": null,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\07.wav",
+      "sha256": "abad7aac0deef83bbec802c75fd60427c2668ea412c5caee1aa58297750666c1"
+    },
+    {
+      "language": "Hindi",
+      "kind": "order",
+      "text": "पैराशूट 500 मिलीलीटर की दस बोतलें भेज दो।",
+      "sku": "P001",
+      "quantity": 10,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\08.wav",
+      "sha256": "37753e2cfed23fe1f5bb5ca0f00bfc90a53b8e32e2e2320ebac13b393f20ca81"
+    },
+    {
+      "language": "Hindi",
+      "kind": "order",
+      "text": "पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज दो।",
+      "sku": "P001",
+      "quantity": 15,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\09.wav",
+      "sha256": "51a094e2dc655f6b626e10931be7894a9ea83f73a41104ea7ed3c2418dd9f1af"
+    },
+    {
+      "language": "Hindi",
+      "kind": "order",
+      "text": "पैराशूट 500 मिलीलीटर की बारह बोतलें चाहिए।",
+      "sku": "P001",
+      "quantity": 12,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\10.wav",
+      "sha256": "cc2a47743fceefbebf2b834536f7b3b46c6b7758fec08037603e7b9b352e4df1"
+    },
+    {
+      "language": "Hindi",
+      "kind": "order",
+      "text": "सफोला गोल्ड एक लीटर की बारह बोतलें चाहिए।",
+      "sku": "P006",
+      "quantity": 12,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\11.wav",
+      "sha256": "72ed226eeeb162a8e6b75eb9e905c22c3d2a64fd97a07aa2276fac5e1315ec9d"
+    },
+    {
+      "language": "Hindi",
+      "kind": "do_not_call",
+      "text": "दोबारा फोन मत करना।",
+      "sku": null,
+      "quantity": null,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\12.wav",
+      "sha256": "e1d3793380bb49973bc76583a5a6ba159ed28f76eb4aad0dd4a4e8a6c739d659"
+    },
+    {
+      "language": "English",
+      "kind": "do_not_call",
+      "text": "No, do not call me again.",
+      "sku": null,
+      "quantity": null,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\13.wav",
+      "sha256": "4cb9f2a1ba0975a40879f1b0629c5f0f441b967705edcb2cfd864228f0e1e482"
+    },
+    {
+      "language": "English",
+      "kind": "unclear_quantity",
+      "text": "Send a few bottles of Parachute 500 ml.",
+      "sku": "P001",
+      "quantity": null,
+      "unit": "sellable_unit",
+      "wav": "runtime\\stage4_decoding_fixtures\\14.wav",
+      "sha256": "7fadebe4785fa4dbb36fc9e5c143b1c5717e256b00eb396350ecbe51a8659423"
+    }
+  ],
+  "trials": [
+    {
+      "beam_size": 3,
+      "fixture": 0,
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.6126583099365235,
+            "no_speech_prob": 0.004527590237557888
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 12.618783199999598
+    },
+    {
+      "beam_size": 3,
+      "fixture": 1,
+      "transcript": {
+        "text": "Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.264748744169871,
+            "no_speech_prob": 0.003476049518212676
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.289712599995255
+    },
+    {
+      "beam_size": 3,
+      "fixture": 2,
+      "transcript": {
+        "text": "Change Parachute 500 millilitres to 15 bottles.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Change Parachute 500 millilitres to 15 bottles.",
+            "avg_logprob": -0.22592506408691407,
+            "no_speech_prob": 0.0029524248093366623
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.2920417999994243
+    },
+    {
+      "beam_size": 3,
+      "fixture": 3,
+      "transcript": {
+        "text": "Send 12 bottles of Saffola Gold 1L.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 12 bottles of Saffola Gold 1L.",
+            "avg_logprob": -0.3302987664937973,
+            "no_speech_prob": 0.0033319047652184963
+          }
+        ],
+        "language": "en"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.2359374000006937
+    },
+    {
+      "beam_size": 3,
+      "fixture": 4,
+      "transcript": {
+        "text": "Send two boxes of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send two boxes of Parachute 500 millilitres.",
+            "avg_logprob": -0.27806127071380615,
+            "no_speech_prob": 0.005645334254950285
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.309685200001695
+    },
+    {
+      "beam_size": 3,
+      "fixture": 5,
+      "transcript": {
+        "text": "हा, यह है मिरी दुकान है.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " हा, यह है मिरी दुकान है.",
+            "avg_logprob": -0.48280431747436525,
+            "no_speech_prob": 0.10960869491100311
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.7120271000021603
+    },
+    {
+      "beam_size": 3,
+      "fixture": 6,
+      "transcript": {
+        "text": "हां आप बात कर सकती है",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " हां आप बात कर सकती है",
+            "avg_logprob": -0.38719232244925067,
+            "no_speech_prob": 0.09677212685346603
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.611358999994991
+    },
+    {
+      "beam_size": 3,
+      "fixture": 7,
+      "transcript": {
+        "text": "हां, अर्टर पक्का कर दीजिए",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " हां, अर्टर पक्का कर दीजिए",
+            "avg_logprob": -0.5438666760921478,
+            "no_speech_prob": 0.13039229810237885
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.910525699997379
+    },
+    {
+      "beam_size": 3,
+      "fixture": 8,
+      "transcript": {
+        "text": "पैराशूट 500 मिलीलीटर की दस बोतलें बेज्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट 500 मिलीलीटर की दस बोतलें बेज्दो",
+            "avg_logprob": -0.33307329018910725,
+            "no_speech_prob": 0.025001198053359985
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 4.369511400000192
+    },
+    {
+      "beam_size": 3,
+      "fixture": 9,
+      "transcript": {
+        "text": "पैराशूट, सफोला, मिलीलीटर, सफोला, बोतलें।",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, सफोला, मिलीलीटर, सफोला, बोतलें।",
+            "avg_logprob": -0.2534725032746792,
+            "no_speech_prob": 0.051221780478954315
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 5.072573999997985
+    },
+    {
+      "beam_size": 3,
+      "fixture": 10,
+      "transcript": {
+        "text": "पैराशूट 500 मिलीलीटर की 12 बोतलें चाहीे",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट 500 मिलीलीटर की 12 बोतलें चाहीे",
+            "avg_logprob": -0.3094234272837639,
+            "no_speech_prob": 0.0670207217335701
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 4.133350600000995
+    },
+    {
+      "beam_size": 3,
+      "fixture": 11,
+      "transcript": {
+        "text": "सफोला, गोल्ड, एक लिटर की बारहा, बोतलें चाहिए",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " सफोला, गोल्ड, एक लिटर की बारहा, बोतलें चाहिए",
+            "avg_logprob": -0.29561967492103575,
+            "no_speech_prob": 0.03249749913811684
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 4.566813600002206
+    },
+    {
+      "beam_size": 3,
+      "fixture": 12,
+      "transcript": {
+        "text": "तुबारा पून मत करना",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " तुबारा पून मत करना",
+            "avg_logprob": -0.3052907897078473,
+            "no_speech_prob": 0.10697728395462036
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.5727814999991097
+    },
+    {
+      "beam_size": 3,
+      "fixture": 13,
+      "transcript": {
+        "text": "No, do not call me again.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " No, do not call me again.",
+            "avg_logprob": -0.2212675457650965,
+            "no_speech_prob": 0.006781855132430792
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.175066499999957
+    },
+    {
+      "beam_size": 3,
+      "fixture": 14,
+      "transcript": {
+        "text": "Send a few bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send a few bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.24358478374779224,
+            "no_speech_prob": 0.0033170790411531925
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.2287801999991643
+    },
+    {
+      "beam_size": 1,
+      "fixture": 0,
+      "transcript": {
+        "text": "Yes.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Yes.",
+            "avg_logprob": -0.6126584053039551,
+            "no_speech_prob": 0.004527590237557888
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 2.995509399996081
+    },
+    {
+      "beam_size": 1,
+      "fixture": 1,
+      "transcript": {
+        "text": "Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.26632922093073524,
+            "no_speech_prob": 0.003476049518212676
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.1421972999960417
+    },
+    {
+      "beam_size": 1,
+      "fixture": 2,
+      "transcript": {
+        "text": "Change Parachute 500 millilitres to 15 bottles.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Change Parachute 500 millilitres to 15 bottles.",
+            "avg_logprob": -0.23216307957967122,
+            "no_speech_prob": 0.0029524248093366623
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.2197581000000355
+    },
+    {
+      "beam_size": 1,
+      "fixture": 3,
+      "transcript": {
+        "text": "Send 12 bottles of Saffola Gold 1L.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send 12 bottles of Saffola Gold 1L.",
+            "avg_logprob": -0.33087008765765596,
+            "no_speech_prob": 0.0033319047652184963
+          }
+        ],
+        "language": "en"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.1457703999985824
+    },
+    {
+      "beam_size": 1,
+      "fixture": 4,
+      "transcript": {
+        "text": "Send two boxes of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send two boxes of Parachute 500 millilitres.",
+            "avg_logprob": -0.2789093653361003,
+            "no_speech_prob": 0.005645334254950285
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.2188794999965467
+    },
+    {
+      "beam_size": 1,
+      "fixture": 5,
+      "transcript": {
+        "text": "रहा, यह मेरी दुकान है.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " रहा, यह मेरी दुकान है.",
+            "avg_logprob": -0.5341787338256836,
+            "no_speech_prob": 0.10960869491100311
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.3786607999936678
+    },
+    {
+      "beam_size": 1,
+      "fixture": 6,
+      "transcript": {
+        "text": "हाँ, आप बात कर सकती है",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " हाँ, आप बात कर सकती है",
+            "avg_logprob": -0.3686346188187599,
+            "no_speech_prob": 0.09677212685346603
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.3905134000015096
+    },
+    {
+      "beam_size": 1,
+      "fixture": 7,
+      "transcript": {
+        "text": "अर्डर पक्का कर दीजे",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " अर्डर पक्का कर दीजे",
+            "avg_logprob": -0.510534442961216,
+            "no_speech_prob": 0.13039229810237885
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.3667631999996956
+    },
+    {
+      "beam_size": 1,
+      "fixture": 8,
+      "transcript": {
+        "text": "पैराशूट, पांज सो, मिलीलीटर की दस बोतलें बेज़ो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पांज सो, मिलीलीटर की दस बोतलें बेज़ो",
+            "avg_logprob": -0.35382057810729406,
+            "no_speech_prob": 0.025001198053359985
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.9598385999997845
+    },
+    {
+      "beam_size": 1,
+      "fixture": 9,
+      "transcript": {
+        "text": "पैराशूट, पाज्सो, मिलीलीटर की पन्द्रह, बोतलें भेज्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पाज्सो, मिलीलीटर की पन्द्रह, बोतलें भेज्दो",
+            "avg_logprob": -0.330806100954775,
+            "no_speech_prob": 0.051221780478954315
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 4.174714900000254
+    },
+    {
+      "beam_size": 1,
+      "fixture": 10,
+      "transcript": {
+        "text": "पैराशूट, पांज सो, मिलीलीटर की बारहबोतलें चाहीे",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पांज सो, मिलीलीटर की बारहबोतलें चाहीे",
+            "avg_logprob": -0.3659539560102067,
+            "no_speech_prob": 0.0670207217335701
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 4.047017599994433
+    },
+    {
+      "beam_size": 1,
+      "fixture": 11,
+      "transcript": {
+        "text": "सप्होला, गोल्ड, एक लिटर की बारहा बोतलें चाहीे",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " सप्होला, गोल्ड, एक लिटर की बारहा बोतलें चाहीे",
+            "avg_logprob": -0.30114231884479525,
+            "no_speech_prob": 0.03249749913811684
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.915747300001385
+    },
+    {
+      "beam_size": 1,
+      "fixture": 12,
+      "transcript": {
+        "text": "तुबारा पून मत करना",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " तुबारा पून मत करना",
+            "avg_logprob": -0.30252015072366467,
+            "no_speech_prob": 0.10697728395462036
+          }
+        ],
+        "language": "hi"
+      },
+      "matched": false,
+      "usable": false,
+      "seconds": 3.4272142999980133
+    },
+    {
+      "beam_size": 1,
+      "fixture": 13,
+      "transcript": {
+        "text": "No, do not call me again.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " No, do not call me again.",
+            "avg_logprob": -0.2260773019357161,
+            "no_speech_prob": 0.006781855132430792
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.197861799999373
+    },
+    {
+      "beam_size": 1,
+      "fixture": 14,
+      "transcript": {
+        "text": "Send a few bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Send a few bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.23528563790023327,
+            "no_speech_prob": 0.0033170790411531925
+          }
+        ],
+        "language": "en"
+      },
+      "matched": true,
+      "usable": true,
+      "seconds": 3.216801899994607
+    }
+  ]
+}

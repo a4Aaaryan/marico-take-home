@@ -2,7 +2,7 @@
 
 Implementation follows [IMPLEMENTATION_PLAN_V5.md](IMPLEMENTATION_PLAN_V5.md) and the supplied challenge. The evaluator brief remains a pre-implementation proposal until evidence is available.
 
-## Current checkpoint: Stage 4 — local model and file-based speech
+## Current checkpoint: Stage 4 — local speech, acceptance still in progress
 
 The optional runtime uses Qwen3-4B-Instruct-2507 Q4_K_M through a loopback-only llama.cpp server on the RTX 3060, faster-whisper small CPU INT8, and Kokoro-82M CPU with English/Hindi voice candidates. The business controller continues to own catalogue facts, quantities, permissions and order commitment. No paid API, remote inference, training or Kaggle runtime is required.
 
@@ -10,7 +10,7 @@ Model downloads are explicit, resumable and checked against pinned source hashes
 
 ### Set up and run on the Windows laptop
 
-Use the Stage 1 environment instructions below first. Allow several GB of disk space for the models, extracted CUDA runtime, CPU packages and setup cache. The runtime preset uses four CPU threads, one LLM session, 4,096 context tokens and GPU offload; it does not install a CUDA PyTorch build.
+Use the Stage 1 environment instructions below first. Allow several GB of disk space for the models, extracted CUDA runtime, CPU packages and setup cache. The preset uses eight CPU speech threads, four LLM CPU threads, one LLM session, 4,096 context tokens and GPU offload; it does not install a CUDA PyTorch build.
 
 ```powershell
 uv --cache-dir .cache/uv pip install --python .venv/Scripts/python.exe --index-strategy unsafe-best-match -r requirements-voice.lock.txt
@@ -28,12 +28,28 @@ Keep that terminal running. In another terminal:
 
 For a hidden background server, use `scripts.start_llm --background`; `scripts.start_llm --stop` checks the recorded process belongs to this workspace before stopping it. Logs and the PID stay under `runtime/`.
 
-The voice console accepts **mono PCM16 WAV at 16 kHz, at most 30 seconds**, and writes the assistant reply to `runtime/voice_reply.wav` at 24 kHz. It starts a simulated call for TEST-0063 and persists orders in the configured database. `/stop` invalidates the current summary; `/played` explicitly **simulates** playback completion. Generating an audio file never unlocks confirmation. This checkpoint has no browser microphone or natural-playback integration; those come next.
+The file voice console accepts **mono PCM16 WAV at 16 kHz, at most 30 seconds**, and writes the assistant reply to `runtime/voice_reply.wav` at 24 kHz. It starts a simulated call for TEST-0063 and persists orders in the configured database. `/stop` invalidates the current summary; `/played` explicitly **simulates** playback completion. Generating an audio file never unlocks confirmation. The separate microphone check below uses real audio-device completion; browser integration remains Stage 5.
+
+### Manual Stage 4 microphone and pronunciation check
+
+With the local LLM server running, use headphones and run:
+
+```powershell
+.venv/Scripts/python.exe -m scripts.microphone_check --devices
+.venv/Scripts/python.exe -m scripts.microphone_check --language English
+.venv/Scripts/python.exe -m scripts.microphone_check --language Hindi
+```
+
+Device listing does not open the microphone. During a call, Enter explicitly starts an eight-second recording; speak after the recording message. `--seconds 5` changes the recording window. Escape discards a recording or interrupts playback; Ctrl+C or `/quit` exits. This is push-to-talk testing, without automatic barge-in. Audio is resampled from the default input device's native rate; no raw audio is stored or uploaded. Transcripts, responses and timings are saved to `runtime/microphone_check_<language>.json`. Each run uses a disposable database and cannot change configured runtime stock or orders.
+
+Test identity and permission, request ten Parachute Coconut Oil 500 ml packs, request a readback, interrupt it with Escape, and attempt an early confirmation. No order should be captured. Change to fifteen packs, request a fresh full readback, wait for natural playback completion, then explicitly confirm. The corrected order should total **INR 2,640.00**. Check the spoken product, pack, quantity, unit price and total against the displayed summary. Also try a missing quantity, a box-unit request and an opt-out. Review Hindi pronunciation with a competent speaker; synthetic self-transcription is insufficient evidence.
+
+Only successful audio-device completion unlocks the versioned summary gate. An interruption, output failure or buffer underflow invalidates that summary. The runner and device detection have been checked without recording ambient audio; real microphone accuracy and intelligibility remain pending. Running this command does not automatically mark any language verified.
 
 To run the separate laptop benchmark and lightweight regression gate:
 
 ```powershell
-.venv/Scripts/python.exe -m scripts.voice_smoke
+.venv/Scripts/python.exe -m scripts.voice_smoke --output results/stage4_voice_smoke_improved.json
 .venv/Scripts/python.exe -m scripts.verify_stage4
 ```
 
@@ -41,7 +57,7 @@ The live smoke test uses synthesized input fixtures and a disposable database. I
 
 ### Measured local baseline
 
-The final run uses ten independent calls: five English and five Hindi requests for P001 with varied quantities. Identity/permission setup is typed for those timed cases; separate order demonstrations use synthesized speech throughout.
+The original checkpoint uses ten independent calls: five English and five Hindi requests for P001 with varied quantities. Identity/permission setup is typed for those timed cases; separate order demonstrations use synthesized speech throughout. Its evidence is retained unchanged in `results/stage4_voice_smoke.json`.
 
 | Candidate | SKU + quantity matches | Median response | p95 response | Separate spoken order demo |
 |---|---:|---:|---:|---|
@@ -53,6 +69,27 @@ Across ten turns, median was **8.77 s**, p95 **20.59 s**. New-process speech loa
 An initial intent prompt yielded only 1/10 field matches. Explicit action definitions/examples fixed the tested English requests; those failed runs are retained separately as diagnostic history. Long clarification audio contributes to Hindi latency. [CPU TTS tuning](results/stage4_tts_tuning.json) found four threads faster than one or two for the tested phrase. Further work should prioritise speech quality, shorter clarification prompts, and time to first playable audio before adding extensions.
 
 Runtime sources: [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13045), [Qwen quantization](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), and [bundled Windows espeak loader](https://github.com/thewh1teagle/espeakng-loader). English phonemization uses the pinned small spaCy resource. PyAV is pinned to 15.1.0 because the newer decoder removed an API required by the selected Whisper implementation.
+
+### Stage 4 local fixes and follow-up measurement
+
+The local-only follow-up adds exact Hindi number/paise pronunciation using pinned [AI4Bharat indic-numtowords](https://github.com/AI4Bharat/indic-numtowords), full product/unit presentation aliases, shorter clarification speech, and separate identity, permission and order-assent phrases. Identity or permission phrases cannot authorize an order. No fuzzy quantity repair, confidence relaxation or inferred box conversion is used. Parser fixes preserve `500, मिलीलीटर`, `1L`, Hindi sentence punctuation and combining marks without turning the imperative ending of `भेज़्दो` into quantity two. Complete order readbacks retain all facts.
+
+The [follow-up evidence](results/stage4_voice_smoke_improved.json) uses the same ten request prompts and the same LLM/STT/TTS model weights as the original checkpoint. Synthetic input WAVs are regenerated and their hashes recorded; laptop load is not controlled. This is a small diagnostic comparison, not a microphone accuracy estimate or a controlled attribution of each change's effect.
+
+| Candidate | SKU + quantity matches | Median response | p95 response | Spoken order demo |
+|---|---:|---:|---:|---|
+| English | 5/5 | 9.22 s | 11.28 s | Captured after simulated completion |
+| Hindi | 3/5 | 11.92 s | 12.41 s | Identity transcription still failed; no order |
+
+The follow-up achieved **8/10** field matches, versus 5/10 originally. Across ten turns, median was **10.29 s**, p95 **12.41 s**; cold voice load plus first synthesis/transcription was **32.26 s**, with the LLM already loaded. Peak combined process RSS was **4.67 GiB**, minimum system available RAM **2.28 GiB**, and sampled whole-system VRAM **3,566 / 6,144 MiB**. Hindi median latency improved in this run; English and aggregate median latency increased. The mixed success/clarification samples have different reply lengths and cannot establish a general speedup. Latency targets and Hindi end-to-end acceptance remain unmet.
+
+Local decisions and tradeoffs:
+
+- **Eight speech CPU threads:** the paired [CPU probe](results/stage4_speech_probe.json) was faster than four on this 8-core/16-thread laptop. This uses more CPU; the complete follow-up did not improve English response latency.
+- **Keep Hindi `hf_alpha` and beam size three:** three additional small Kokoro voice packs performed worse in the probe. The [same-audio decode probe](results/stage4_decoding_probe.json) found beam one unreliable on additional Hindi pack fields. These remain diagnostic observations; the selected voice still needs human review. Optional voice packs can be reproduced with `scripts.download_models --extra-hindi-voices`.
+- **Exact written Hindi numbers and bounded assent:** these improve clarity and preserve monetary facts, at the cost of rejecting unsupported or misheard phrases. Rejection/clarification is retained where the recording does not establish the critical field. The [rendering probe](results/stage4_hindi_rendering_probe.json) is separate from the complete benchmark.
+
+The candidate [Piper Hindi voice's model card](https://huggingface.co/rhasspy/piper-voices/blob/main/hi/hi_IN/priyamvada/medium/MODEL_CARD) identifies a non-commercial dataset licence; it was not installed as a replacement. No Groq account/key is available, and API comparison is deferred per the user's local-only instruction. No paid or remote inference requests were made. Human microphone, pronunciation, code-switching and the required voice exception/correction scenarios remain open Stage 4 gates; Stage 5 has not begun.
 
 ## Stage 3 — text conversation controller retained
 
@@ -205,4 +242,4 @@ Keep this suite passing before and after each integration. Existing foundation t
 
 ## Next checkpoint
 
-Connect browser push-to-talk, playback-completion events and an immediate stop control. Test human microphone speech, review English/Hindi pronunciation and improve the measured speech bottlenecks before enabling additional features. Retain all prior tests. Rules, synthetic speech loops and simulated completion events cannot establish real microphone or natural-playback reliability.
+Finish Stage 4 with real microphone speech, English/Hindi pronunciation review, and an explicit decision on remaining quality/latency limitations. Then begin Stage 5 browser push-to-talk and playback controls. Retain all prior tests. Rules, synthetic speech loops and simulated completion events cannot establish real microphone or natural-playback reliability.

@@ -14,6 +14,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from app.clock import SimulationClock
+from app.assent import confirmation_assent
 from app.contracts import Cart, CartEdit, CartLine, ConfirmationEvidence, OrderSummary, State, SummaryPlayback
 from app.database import connection
 from app.order_schema import migrate_orders
@@ -232,8 +233,7 @@ class OrderEngine:
         if not isinstance(evidence,ConfirmationEvidence):
             raise TypeError("Use validated ConfirmationEvidence")
         # Exact whitelist intentionally fails closed for conditions/corrections.
-        assent = " ".join(evidence.transcript.strip().lower().rstrip(".!।").split())
-        explicit = assent in {"yes","yes please","yes confirm","confirm","confirm order","haan","haan confirm","हाँ","हां","जी हाँ","जी हां","confirm kar dijiye"}
+        explicit = confirmation_assent(evidence.transcript)
         error = None
         result = None
         with self._transaction() as conn:

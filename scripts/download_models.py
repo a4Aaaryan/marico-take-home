@@ -1,5 +1,6 @@
 """Explicit, resumable local-model setup. Never called by the application."""
 import concurrent.futures
+import argparse
 import hashlib
 import json
 import http.client
@@ -67,8 +68,15 @@ def download(url, path, expected=None, size=None):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--extra-hindi-voices', action='store_true', help='Only download the three small alternative Kokoro Hindi speaker packs')
+    args = parser.parse_args()
     jobs = []
-    for folder, (repo, revision, selected) in REPOS.items():
+    selected_repos = REPOS
+    if args.extra_hindi_voices:
+        repo, revision, _ = REPOS['tts']
+        selected_repos = {'tts': (repo, revision, ['voices/hf_beta.pt','voices/hm_omega.pt','voices/hm_psi.pt'])}
+    for folder, (repo, revision, selected) in selected_repos.items():
         with urllib.request.urlopen(f'https://huggingface.co/api/models/{repo}/revision/{revision}?blobs=true', timeout=30) as response:
             metadata = json.load(response)
         files = {entry['rfilename']: entry for entry in metadata['siblings']}
@@ -79,10 +87,15 @@ def main():
                 raise ValueError(f'Missing required model file: {repo}/{name}')
             entry = files[name]
             jobs.append((f'https://huggingface.co/{repo}/resolve/{revision}/{name}', MODELS / folder / name, entry.get('lfs', {}).get('sha256'), entry['size']))
-    for name, digest in BINARIES:
+    for name, digest in [] if args.extra_hindi_voices else BINARIES:
         jobs.append((f'https://github.com/ggml-org/llama.cpp/releases/download/b13045/{name}', MODELS / 'downloads' / name, digest, None))
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         records = list(pool.map(lambda args: download(*args), jobs))
+    if args.extra_hindi_voices:
+        report = {'repositories': selected_repos, 'files': records}
+        (ROOT / 'results' / 'stage4_hindi_voice_manifest.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+        print('Alternative Hindi voice packs ready.', flush=True)
+        return
     destination = MODELS / 'llama'
     destination.mkdir(exist_ok=True)
     for name, _ in BINARIES:

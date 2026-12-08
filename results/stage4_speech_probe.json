@@ -1,0 +1,436 @@
+{
+  "scope": "targeted CPU threading and four speaker packs of the same Kokoro model",
+  "input_source": "synthesized; no microphone or human review",
+  "paid_api_requests": 0,
+  "voice_validated": false,
+  "cpu_trials": [
+    {
+      "threads": 4,
+      "repeat": 1,
+      "stt_seconds": 3.659987099999853,
+      "tts_seconds": 3.828843900002539,
+      "transcript": {
+        "text": "Hello. Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Hello. Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.24340203229118795,
+            "no_speech_prob": 0.0022391127422451973
+          }
+        ],
+        "language": "en"
+      }
+    },
+    {
+      "threads": 4,
+      "repeat": 2,
+      "stt_seconds": 3.778401199997461,
+      "tts_seconds": 3.9346315000002505,
+      "transcript": {
+        "text": "Hello. Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Hello. Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.24340203229118795,
+            "no_speech_prob": 0.0022391127422451973
+          }
+        ],
+        "language": "en"
+      }
+    },
+    {
+      "threads": 8,
+      "repeat": 1,
+      "stt_seconds": 2.9920211999997264,
+      "tts_seconds": 2.9748271999997087,
+      "transcript": {
+        "text": "Hello. Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Hello. Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.24340203229118795,
+            "no_speech_prob": 0.0022391127422451973
+          }
+        ],
+        "language": "en"
+      }
+    },
+    {
+      "threads": 8,
+      "repeat": 2,
+      "stt_seconds": 2.9937506999995094,
+      "tts_seconds": 2.8744685999990907,
+      "transcript": {
+        "text": "Hello. Send 10 bottles of Parachute 500 millilitres.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " Hello. Send 10 bottles of Parachute 500 millilitres.",
+            "avg_logprob": -0.24340203229118795,
+            "no_speech_prob": 0.0022391127422451973
+          }
+        ],
+        "language": "en"
+      }
+    }
+  ],
+  "hindi_trials": [
+    {
+      "voice": "hf_alpha",
+      "case": "assent",
+      "input": "जी हाँ।",
+      "transcript": {
+        "text": "जी हाँट",
+        "critical_uncertain": true,
+        "reason": "low_confidence",
+        "segments": [
+          {
+            "text": " जी हाँट",
+            "avg_logprob": -0.7453208863735199,
+            "no_speech_prob": 0.03193133696913719
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": null,
+      "resolved_skus": [],
+      "matched": false,
+      "tts_seconds": 1.102220100001432,
+      "stt_seconds": 3.330713299998024,
+      "wav": "runtime\\stage4_speech_probe\\hf_alpha_assent.wav",
+      "sha256": "289adc1e06d8444c6d177217a71db9c85e1cc1352546c71eddc1e53a76ff281f",
+      "fields_matched": false
+    },
+    {
+      "voice": "hf_alpha",
+      "case": "order",
+      "input": "पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट पाथ सो मिलीलीटर की पंद्रह बोतली बेज्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट पाथ सो मिलीलीटर की पंद्रह बोतली बेज्दो",
+            "avg_logprob": -0.3268735658038746,
+            "no_speech_prob": 0.03501073271036148
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": 15,
+      "resolved_skus": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P016"
+      ],
+      "matched": false,
+      "tts_seconds": 2.889905000003637,
+      "stt_seconds": 4.806036000001768,
+      "wav": "runtime\\stage4_speech_probe\\hf_alpha_order.wav",
+      "sha256": "9b81cf8c86912bb28a289b38204d604cfa160ae2491af3a0fd25a059725ea783",
+      "fields_matched": false
+    },
+    {
+      "voice": "hf_alpha",
+      "case": "holdout_order",
+      "input": "पैराशूट 500 मिलीलीटर की बारह बोतलें चाहिए।",
+      "transcript": {
+        "text": "पैराशूट 500 मिलीलीटर की बारह बोतलें चाहिये",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट 500 मिलीलीटर की बारह बोतलें चाहिये",
+            "avg_logprob": -0.3098645528157552,
+            "no_speech_prob": 0.04354986175894737
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": 12,
+      "resolved_skus": [
+        "P001"
+      ],
+      "matched": true,
+      "tts_seconds": 2.737875399994664,
+      "stt_seconds": 4.185691300001054,
+      "wav": "runtime\\stage4_speech_probe\\hf_alpha_holdout_order.wav",
+      "sha256": "a7ae241d8570c8f5fe1581d707428dd73c8e219dacd446df80dfc12f382c1f17",
+      "fields_matched": true
+    },
+    {
+      "voice": "hf_beta",
+      "case": "assent",
+      "input": "जी हाँ।",
+      "transcript": {
+        "text": "जी हा.",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " जी हा.",
+            "avg_logprob": -0.5503639645046658,
+            "no_speech_prob": 0.08740614354610443
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": null,
+      "resolved_skus": [],
+      "matched": false,
+      "tts_seconds": 1.043241699997452,
+      "stt_seconds": 3.177280600000813,
+      "wav": "runtime\\stage4_speech_probe\\hf_beta_assent.wav",
+      "sha256": "afd8cb9c6c0d31fe3aac557b4e29a68694b374e4f301e0f7f44f72c64b1e1a80",
+      "fields_matched": false
+    },
+    {
+      "voice": "hf_beta",
+      "case": "order",
+      "input": "पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट, पैराशूट, मिलीलीटर की पंद्रह, बोतलें भेज्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पैराशूट, मिलीलीटर की पंद्रह, बोतलें भेज्दो",
+            "avg_logprob": -0.27215535583950223,
+            "no_speech_prob": 0.07197096943855286
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": 15,
+      "resolved_skus": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P016"
+      ],
+      "matched": false,
+      "tts_seconds": 2.5170089000021107,
+      "stt_seconds": 5.21270530000038,
+      "wav": "runtime\\stage4_speech_probe\\hf_beta_order.wav",
+      "sha256": "a1c70b4669af1b4689dacd9f93ebcc77fc7de4377140e145225b42a3957728d5",
+      "fields_matched": false
+    },
+    {
+      "voice": "hf_beta",
+      "case": "holdout_order",
+      "input": "पैराशूट 500 मिलीलीटर की बारह बोतलें चाहिए।",
+      "transcript": {
+        "text": "पैराशूट, पान्सो, मिलीलीटर की बार है, बोतलें चाहिए",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पान्सो, मिलीलीटर की बार है, बोतलें चाहिए",
+            "avg_logprob": -0.2677734895185991,
+            "no_speech_prob": 0.06221603602170944
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": null,
+      "resolved_skus": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P016"
+      ],
+      "matched": false,
+      "tts_seconds": 2.452249699999811,
+      "stt_seconds": 4.725813500001095,
+      "wav": "runtime\\stage4_speech_probe\\hf_beta_holdout_order.wav",
+      "sha256": "37ce80f2b4d60c923d2e1038d4e78a8328de961d05ec7c2f6aaf9b6bf0a6f331",
+      "fields_matched": false
+    },
+    {
+      "voice": "hm_omega",
+      "case": "assent",
+      "input": "जी हाँ।",
+      "transcript": {
+        "text": "दिहा",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " दिहा",
+            "avg_logprob": -0.6128659024834633,
+            "no_speech_prob": 0.08150754123926163
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": null,
+      "resolved_skus": [],
+      "matched": false,
+      "tts_seconds": 1.0393119000000297,
+      "stt_seconds": 3.3104499999972177,
+      "wav": "runtime\\stage4_speech_probe\\hm_omega_assent.wav",
+      "sha256": "cdefcf2e5f53d2d4500ee738e84fd4c1413585d58652f3802d2d579df7f4a037",
+      "fields_matched": false
+    },
+    {
+      "voice": "hm_omega",
+      "case": "order",
+      "input": "पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट, पाथ सो मिलीलीटर की पंद्रह, बोतलें भेज दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पाथ सो मिलीलीटर की पंद्रह, बोतलें भेज दो",
+            "avg_logprob": -0.2966472809774834,
+            "no_speech_prob": 0.021691717207431793
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": 15,
+      "resolved_skus": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P016"
+      ],
+      "matched": false,
+      "tts_seconds": 2.938008199998876,
+      "stt_seconds": 4.944102399997064,
+      "wav": "runtime\\stage4_speech_probe\\hm_omega_order.wav",
+      "sha256": "d88937f17cbd487cba87cfb0a45d3874d061143e5fe6412c910419715e752a5d",
+      "fields_matched": false
+    },
+    {
+      "voice": "hm_omega",
+      "case": "holdout_order",
+      "input": "पैराशूट 500 मिलीलीटर की बारह बोतलें चाहिए।",
+      "transcript": {
+        "text": "पैराशूट, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मि",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मिलीटर, सफोला, मिलीलीटर, सफोला, मिलीलीटर, सफोला, मि",
+            "avg_logprob": -0.15673643112182617,
+            "no_speech_prob": 0.04757390916347504
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": null,
+      "resolved_skus": [],
+      "matched": false,
+      "tts_seconds": 2.870922200003406,
+      "stt_seconds": 13.67124909999984,
+      "wav": "runtime\\stage4_speech_probe\\hm_omega_holdout_order.wav",
+      "sha256": "647b82035836ab84dabf884857b9e8a197d0e15656f81fcef87d33d42e292de6",
+      "fields_matched": false
+    },
+    {
+      "voice": "hm_psi",
+      "case": "assent",
+      "input": "जी हाँ।",
+      "transcript": {
+        "text": "जिहार",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " जिहार",
+            "avg_logprob": -0.37251594331529403,
+            "no_speech_prob": 0.045633554458618164
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": null,
+      "resolved_skus": [],
+      "matched": false,
+      "tts_seconds": 1.0006940000021132,
+      "stt_seconds": 3.1764736999975867,
+      "wav": "runtime\\stage4_speech_probe\\hm_psi_assent.wav",
+      "sha256": "a5e57e15091f54d8583977a884e27df9b7c48c36cecc8e784f2b306288bd187f",
+      "fields_matched": false
+    },
+    {
+      "voice": "hm_psi",
+      "case": "order",
+      "input": "पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज दो।",
+      "transcript": {
+        "text": "पैराशूट, सफोला, मिलीलीटर, सफोला, बोतलें।",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, सफोला, मिलीलीटर, सफोला, बोतलें।",
+            "avg_logprob": -0.24265335282931724,
+            "no_speech_prob": 0.024765847250819206
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": null,
+      "resolved_skus": [],
+      "matched": false,
+      "tts_seconds": 2.8728179999961867,
+      "stt_seconds": 4.598751500001526,
+      "wav": "runtime\\stage4_speech_probe\\hm_psi_order.wav",
+      "sha256": "ab82029ff22b399e25ee7657372d6c20e3a4ccad5d0c3fbf236c176b5a0d0630",
+      "fields_matched": false
+    },
+    {
+      "voice": "hm_psi",
+      "case": "holdout_order",
+      "input": "पैराशूट 500 मिलीलीटर की बारह बोतलें चाहिए।",
+      "transcript": {
+        "text": "पैराशूट, पान्सो, मिलीलीटर की बारह, बोतले चाहिये",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट, पान्सो, मिलीलीटर की बारह, बोतले चाहिये",
+            "avg_logprob": -0.31661514516146677,
+            "no_speech_prob": 0.04953296482563019
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity": 12,
+      "resolved_skus": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P016"
+      ],
+      "matched": false,
+      "tts_seconds": 2.8007747000010568,
+      "stt_seconds": 5.047332800000731,
+      "wav": "runtime\\stage4_speech_probe\\hm_psi_holdout_order.wav",
+      "sha256": "399e7174495d0ebc466f527f751e86c9736d80fd9384acde6602e2a1c9329b2f",
+      "fields_matched": false
+    }
+  ],
+  "cpu_stt_input_sha256": "c06b49f250c52285cc72220d9402f58e541461be0c126d2201054cbcddfed726"
+}

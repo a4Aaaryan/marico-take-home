@@ -18,6 +18,7 @@ class VoiceError(ValueError):
 
 
 LANGUAGES = {'English': ('en', 'a', 'af_heart'), 'Hindi': ('hi', 'h', 'hf_alpha')}
+HINDI_VOICES = {'hf_alpha', 'hf_beta', 'hm_omega', 'hm_psi'}
 MAX_SECONDS = 30
 
 
@@ -48,7 +49,7 @@ def speech_text(text: str, language: str) -> str:
     """Presentation aliases only; SKU identity and monetary facts never change."""
     text = re.sub(r'(?<=\d)(ml|kg|g|L)\b', r' \1', text)
     if language == 'Hindi':
-        aliases = {'Marico': 'मैरिको', 'Parachute': 'पैराशूट', 'Saffola': 'सफोला', 'Set Wet': 'सेट वेट', 'ml': 'मिलीलीटर', 'INR': 'रुपये'}
+        aliases = {'Marico': 'मैरिको', 'Parachute': 'पैराशूट', 'Saffola': 'सफोला', 'Set Wet': 'सेट वेट', 'Coconut Oil': 'नारियल तेल', 'Gold': 'गोल्ड', 'Masala Oats': 'मसाला ओट्स', 'ml': 'मिलीलीटर', 'kg': 'किलोग्राम', 'g': 'ग्राम', 'L': 'लीटर', 'INR': 'रुपये'}
     else:
         aliases = {'INR': 'rupees', 'ml': 'millilitres'}
     for before, after in aliases.items():
@@ -56,11 +57,27 @@ def speech_text(text: str, language: str) -> str:
     return text.replace('₹', 'रुपये ' if language == 'Hindi' else 'rupees ')
 
 
+def tts_text(text: str, language: str) -> str:
+    rendered = speech_text(text, language)
+    if language == 'Hindi':
+        from app.speech_numbers import hindi_numbers
+        rendered = hindi_numbers(rendered)
+    return rendered
+
+
 class LocalVoice:
     """One shared CPU STT model and one shared CPU Kokoro model per process."""
-    def __init__(self, root: Path, *, threads: int = 4):
+    def __init__(self, root: Path, *, threads: int = 4, hindi_voice: str = 'hf_alpha', beam_size: int = 3):
+        if type(threads) is not int or not 1 <= threads <= 16:
+            raise VoiceError('CPU thread count must be an integer from 1 to 16')
+        if hindi_voice not in HINDI_VOICES:
+            raise VoiceError('Choose an installed, pinned Hindi voice candidate')
+        if type(beam_size) is not int or not 1 <= beam_size <= 5:
+            raise VoiceError('STT beam size must be an integer from 1 to 5')
         self.root = Path(root).resolve()
         self.threads = threads
+        self.hindi_voice = hindi_voice
+        self.beam_size = beam_size
         self._stt = None
         self._model = None
         self._pipelines = {}
@@ -74,7 +91,8 @@ class LocalVoice:
     def _language(self, language):
         if language not in LANGUAGES:
             raise VoiceError('Only English/Hindi speech candidates are installed')
-        return LANGUAGES[language]
+        code, lang_code, voice = LANGUAGES[language]
+        return code, lang_code, self.hindi_voice if language == 'Hindi' else voice
 
     def _load_stt(self):
         if self._stt is None:
@@ -119,7 +137,7 @@ class LocalVoice:
             self._load_stt()
             # Vocabulary context supplies no SKU IDs, prices or quantities.
             prompt = 'मैरिको, पैराशूट, सफोला, लिवोन, निहार, सेट वेट, मिलीलीटर, बोतलें।' if language == 'Hindi' else 'Marico, Parachute, Saffola, Livon, Nihar, Set Wet, millilitres, bottles.'
-            segments, info = self._stt.transcribe(audio, language=code, beam_size=3, temperature=0, condition_on_previous_text=False, vad_filter=False, initial_prompt=prompt)
+            segments, info = self._stt.transcribe(audio, language=code, beam_size=self.beam_size, temperature=0, condition_on_previous_text=False, vad_filter=False, initial_prompt=prompt)
             segments = list(segments)  # Inference is lazy; include this in latency.
         details = [{'text': s.text, 'avg_logprob': s.avg_logprob, 'no_speech_prob': s.no_speech_prob} for s in segments]
         text = ' '.join(s.text.strip() for s in segments).strip()
@@ -135,7 +153,7 @@ class LocalVoice:
             pipeline, voice = self._load_tts(language)
             # Hindi's pipeline does not chunk long input. Explicit short chunks
             # prevent silent truncation of full order readbacks.
-            rendered = speech_text(text, language)
+            rendered = tts_text(text, language)
             chunks = []
             for sentence in re.split(r'(?<=[.!?।;])\s+|\n+', rendered):
                 current = ''
@@ -179,12 +197,18 @@ class VoiceReply:
 def spoken_reply(response: dict) -> str:
     """Short routine speech; authoritative full summaries always pass through."""
     hindi = response['language'] == 'Hindi'
+    if response['code'] == 'CLARIFY_PRODUCT':
+        return 'कृपया उत्पाद का पूरा नाम और पैक बताएं।' if hindi else 'Please give the full product name and pack size.'
+    if response['code'] == 'CLARIFY_QUANTITY':
+        return 'कितने अलग बिक्री पैक चाहिए?' if hindi else 'How many individual packs would you like?'
+    if response['code'] == 'CLARIFY_UNIT':
+        return 'कितने अलग पैक चाहिए? बॉक्स से पैक का हिसाब उपलब्ध नहीं है।' if hindi else 'How many individual packs? I do not have a box conversion.'
     if response['code'] == 'CART_UPDATED':
         recommendation = response.get('recommendation')
         if recommendation:
             product = f"{recommendation['name']} {recommendation['pack_size']}"
             return f'ड्राफ्ट बदल दिया। क्या {product} भी चाहिए? आप मना कर सकते हैं।' if hindi else f'Draft updated. Would {product} also be useful? You can decline.'
-        return 'ड्राफ्ट बदल दिया। और कुछ चाहिए, या पूरा सारांश पढ़ूँ?' if hindi else 'Draft updated. Anything else, or shall I read back the order?'
+        return 'ड्राफ्ट बदल दिया। और कुछ चाहिए?' if hindi else 'Draft updated. Anything else?'
     return response['reply']
 
 
@@ -219,3 +243,7 @@ class VoiceConversation:
             reply = self.render(token, response, transcript=transcript, timings={'stt_seconds': stt_end-started, 'controller_seconds': action_end-stt_end})
             reply.timings['total_seconds'] = perf_counter()-started
             return reply
+
+
+def configured_voice(settings, root: Path) -> LocalVoice:
+    return LocalVoice(root, threads=settings.speech.cpu_threads, hindi_voice=settings.speech.hindi_voice, beam_size=settings.speech.beam_size)

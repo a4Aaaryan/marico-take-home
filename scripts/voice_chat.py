@@ -1,10 +1,10 @@
-"""File-based voice console; browser microphone/playback arrives next stage."""
+"""File-based voice console; scripts.microphone_check tests actual local devices."""
 from pathlib import Path
 import sys
 
 from app.contracts import SummaryPlayback
 from app.settings import load_settings
-from app.voice import LocalVoice, VoiceConversation, read_wav
+from app.voice import configured_voice, VoiceConversation, read_wav
 from scripts.chat import make_controller
 
 
@@ -12,7 +12,7 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8')
     settings, root = load_settings()
     controller = make_controller(settings, root, root/settings.database, 'local')
-    service = VoiceConversation(controller, LocalVoice(root))
+    service = VoiceConversation(controller, configured_voice(settings, root))
     opened = controller.start_call('TEST-0063')
     token = opened.pop('token')
     output = root / 'runtime' / 'voice_reply.wav'

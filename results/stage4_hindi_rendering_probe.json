@@ -1,0 +1,132 @@
+{
+  "input_source": "synthetic diagnostic; not human language acceptance",
+  "voice": "hf_alpha",
+  "threads": 8,
+  "cases": [
+    {
+      "case": "pack15",
+      "input": "पैराशूट पाँच सौ मिलीलीटर की पंद्रह बोतलें भेज दो।",
+      "heard": {
+        "text": "पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज्दो",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट 500 मिलीलीटर की पंद्रह बोतलें भेज्दो",
+            "avg_logprob": -0.31176823377609253,
+            "no_speech_prob": 0.07767508924007416
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity_and_unit": [
+        15,
+        "sellable_unit"
+      ],
+      "tts_seconds": 17.683869100001175,
+      "stt_seconds": 7.251054200001818,
+      "wav": "runtime\\stage4_speech_probe\\hindi_pack15.wav",
+      "sha256": "64a3235ae132113b9ce7d8f42dc8399d26ff6ebc4f08054353e6c13819a46988"
+    },
+    {
+      "case": "identity",
+      "input": "जी हाँ, मैं ही बोल रहा हूँ।",
+      "heard": {
+        "text": "जी हा, मेही बोल रहा हूँ",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " जी हा, मेही बोल रहा हूँ",
+            "avg_logprob": -0.2780999128635113,
+            "no_speech_prob": 0.046609506011009216
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity_and_unit": [
+        null,
+        "sellable_unit"
+      ],
+      "tts_seconds": 1.6561626999973669,
+      "stt_seconds": 3.624178400001256,
+      "wav": "runtime\\stage4_speech_probe\\hindi_identity.wav",
+      "sha256": "ce46369eefa6a73808c8ee4d874e5b7c5a41b399b34aef4f1358d914625634ee"
+    },
+    {
+      "case": "permission",
+      "input": "हाँ, आप बात कर सकते हैं।",
+      "heard": {
+        "text": "हाँ, आप बात कर सकती है",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " हाँ, आप बात कर सकती है",
+            "avg_logprob": -0.37676095465819043,
+            "no_speech_prob": 0.07325592637062073
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity_and_unit": [
+        null,
+        "sellable_unit"
+      ],
+      "tts_seconds": 1.6701009000025806,
+      "stt_seconds": 3.529133699994418,
+      "wav": "runtime\\stage4_speech_probe\\hindi_permission.wav",
+      "sha256": "8fa03b161a49a64751218b9d768b852e5087a33598108fbebea5cea591e7341d"
+    },
+    {
+      "case": "confirm",
+      "input": "हाँ, ऑर्डर पक्का कर दीजिए।",
+      "heard": {
+        "text": "हां, अर्डर पक्का कर दीजिए",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " हां, अर्डर पक्का कर दीजिए",
+            "avg_logprob": -0.5388610700766245,
+            "no_speech_prob": 0.17652271687984467
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity_and_unit": [
+        null,
+        "sellable_unit"
+      ],
+      "tts_seconds": 1.7424669000029098,
+      "stt_seconds": 3.734332199994242,
+      "wav": "runtime\\stage4_speech_probe\\hindi_confirm.wav",
+      "sha256": "572769be56087251f987387268b02c14bb97076e4050bae2fffe91d36d7b8363"
+    },
+    {
+      "case": "pack12",
+      "input": "पैराशूट पाँच सौ मिलीलीटर की बारह बोतलें चाहिए।",
+      "heard": {
+        "text": "पैराशूट 500 मिलीलीटर की 12 बोतलें चाहीे",
+        "critical_uncertain": false,
+        "reason": null,
+        "segments": [
+          {
+            "text": " पैराशूट 500 मिलीलीटर की 12 बोतलें चाहीे",
+            "avg_logprob": -0.30028282552957536,
+            "no_speech_prob": 0.06252092123031616
+          }
+        ],
+        "language": "hi"
+      },
+      "quantity_and_unit": [
+        12,
+        "sellable_unit"
+      ],
+      "tts_seconds": 2.7447355999975116,
+      "stt_seconds": 4.068684900004882,
+      "wav": "runtime\\stage4_speech_probe\\hindi_pack12.wav",
+      "sha256": "ace97930a492c2f3a3dab95edee1e75788d7ec89821989944d1b410d808af802"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "repositories": {
+    "tts": [
+      "hexgrad/Kokoro-82M",
+      "f3ff3571791e39611d31c381e3a41a3af07b4987",
+      [
+        "voices/hf_beta.pt",
+        "voices/hm_omega.pt",
+        "voices/hm_psi.pt"
+      ]
+    ]
+  },
+  "files": [
+    {
+      "path": "models\\tts\\voices\\hf_beta.pt",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/hf_beta.pt",
+      "sha256": "63c0a1a6272e98d43f4511bba40e30dd9c8ceaf5f39af869509b9f51a71c503e",
+      "bytes": 523420
+    },
+    {
+      "path": "models\\tts\\voices\\hm_omega.pt",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/hm_omega.pt",
+      "sha256": "b55f02a8e8483fffe0afa566e7d22ed8013acf47ad4f6bbee2795a840155703e",
+      "bytes": 523425
+    },
+    {
+      "path": "models\\tts\\voices\\hm_psi.pt",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/hm_psi.pt",
+      "sha256": "2f0f055cea4f1083f4ef127ece48d71606347f6557dbb961c0ca5740a2da485b",
+      "bytes": 523351
+    }
+  ]
+}

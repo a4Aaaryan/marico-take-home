@@ -12,6 +12,7 @@ from threading import RLock
 from uuid import uuid4
 
 from app.business_tools import BusinessTools
+from app.assent import identity_assent,permission_assent
 from app.catalogue import normalise,quantity_and_unit,resolve_products
 from app.contracts import ActionProposal,CartEdit,ConfirmationEvidence,OrderSummary,State,SummaryPlayback
 from app.conversation_schema import migrate_conversations
@@ -176,7 +177,7 @@ class ConversationController:
                 self.engine.verify_identity(token,matches=False)
                 outcome=self.tools.close(token,'wrong_retailer',allow_unverified=True)
                 return self._response(token,self._say(token,'Sorry for the wrong contact. Goodbye.','गलत संपर्क के लिए क्षमा करें। नमस्ते।'),'WRONG_RETAILER',outcome=outcome)
-            if is_assent(text):
+            if identity_assent(text):
                 self.engine.verify_identity(token,matches=True)
                 return self._response(token,self._say(token,'Thank you. Is now a suitable time for a short order conversation?','धन्यवाद। क्या अभी ऑर्डर के बारे में थोड़ी बात कर सकते हैं?'),'ASK_PERMISSION')
             return self._response(token,self._say(token,'Please confirm whether I am speaking with the named retailer before we discuss account details.','खाते की जानकारी से पहले कृपया बताएं कि क्या आप वही रिटेलर हैं।'),'VERIFY_IDENTITY')
@@ -199,7 +200,7 @@ class ConversationController:
             self._update(token,pending=None)
             return self._response(token,self._say(token,'No callback has been booked. What time, if any, would suit you?','कॉलबैक दर्ज नहीं किया। अगर चाहें तो उपयुक्त समय बताएं।'),'CALLBACK_NOT_BOOKED')
         if state['state']==State.PERMISSION:
-            if is_assent(text):
+            if permission_assent(text):
                 self.engine.grant_permission(token,agrees=True)
                 return self._response(token,self._say(token,'What product, pack size and quantity would you like?','कौन सा उत्पाद, पैक और कितनी मात्रा चाहिए?'),'DISCOVERY')
             if safety.action=='decline':
