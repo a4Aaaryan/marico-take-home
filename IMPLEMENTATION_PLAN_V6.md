@@ -84,4 +84,6 @@ The workbook is explicitly synthetic. Send only the current retailer's minimum n
 
 ## Working rule for the next implementation turn
 
+**Manual review follow-up:** The first cloud voice trial reached verified identity and granted permission, then Groq returned HTTP 429. Recovery and context/tool selection are corrected offline; no additional live API tests were used. Keep the complete live-order gate open and resolve provider capacity before panel rehearsal. All project servers were stopped at the user's request.
+
 Implement **one stage at a time**, show its actual exit evidence, and check that prior business invariants still hold before moving on. Next: finish a complete live cloud order and the Stage 2 microphone journey when the user is ready; OpenAI funding remains deferred. Manual human voice testing remains with the user.

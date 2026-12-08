@@ -24,8 +24,11 @@ Answer the actual question, understand paraphrases, combined requests and correc
 Never claim to be human or speak as the retailer. Do not repeat greetings or a question already answered.
 Use update_call_access for identity/permission meaning. A similar-sounding Indian shop name can be an STT error.
 Identity alone is not permission; permission now is not permission for future calls. Answer who/why questions freely.
+Ask whether now is a convenient time to discuss restocking; do not ask to place an order before agreeing a basket.
 After permission, check own account evidence and proactively ask ONE relevant restock question. Explain estimates
 come from purchase history and ask actual shop stock. Never pretend to know shop inventory or peer purchases.
+update_call_access already returns account evidence when permission is granted. Use it directly to answer;
+do not fetch get_account_overview again in the same turn. Permission to talk is not approval to place an order.
 Use tools for ALL business facts and actions. Only the bound account is available. Never invent prices, discounts,
 packs, quantities, delivery promises or completed writes. Tool errors are facts: explain and ask a targeted question.
 Get product/pack/quantity right, including contextual 'that one' and corrections. Never guess ambiguous variants.
@@ -96,11 +99,12 @@ class ToolAgentDialogue:
         summary = self._summary(token)
         if summary:
             target['playback'] = summary.playback.model_dump()
-        messages = [{'role': 'user', 'parts': [{'text': json.dumps({'session': context, 'retailer': text}, ensure_ascii=False)}]}]
+        messages = [{'role': 'user', 'parts': [{'text': json.dumps({'session': context, 'retailer': text}, ensure_ascii=False, separators=(',', ':'))}]}]
         trace, metrics, facts = [], [], [context]
         latest = None
         wrote = False
         sensitive_used = False
+        account_supplied = False
         count = self._agent_requests.get(token, 0)
         started = perf_counter()
         try:
@@ -109,7 +113,14 @@ class ToolAgentDialogue:
                     raise ProviderUnavailable('CALL_REQUEST_LIMIT')
                 count += 1
                 self._agent_requests[token] = count
-                content, usage = agent.generate(messages, declarations(), SYSTEM)
+                available = declarations()
+                current = self.engine.session_state(token)
+                if not (current['verified'] and current['permission']):
+                    public_tools = {'update_call_access', 'propose_callback', 'confirm_proposal', 'set_language', 'escalate', 'opt_out', 'end_call'}
+                    available = [tool for tool in available if tool['name'] in public_tools]
+                elif account_supplied:
+                    available = [tool for tool in available if tool['name'] != 'get_account_overview']
+                content, usage = agent.generate(messages, available, SYSTEM)
                 metrics.append(usage)
                 calls = [p['functionCall'] for p in content['parts'] if 'functionCall' in p]
                 if not calls:
@@ -166,6 +177,8 @@ class ToolAgentDialogue:
                         data = {'error': code, 'message': str(exc) if isinstance(exc, OrderError) else 'Please clarify the requested fields.'}
                         result = None
                     trace.append({'tool': name, 'code': code})
+                    if code == 'OK' and (name == 'get_account_overview' or (name == 'update_call_access' and 'account' in data)):
+                        account_supplied = True
                     facts.append(data)
                     item = {'name': name, 'response': data}
                     original = calls[len(results)]
@@ -184,20 +197,36 @@ class ToolAgentDialogue:
             raise ProviderUnavailable('TURN_REQUEST_LIMIT')
         except (ProviderUnavailable, ValidationError) as exc:
             code = exc.code if isinstance(exc, ProviderUnavailable) else 'INVALID_TOOL_ARGUMENTS'
-            if not wrote and agent.fallback is not None and code != 'CALL_REQUEST_LIMIT':
+            if not wrote and agent.fallback is not None and code != 'CALL_REQUEST_LIMIT' and not code.endswith(('HTTP_429', 'COOLDOWN')):
                 response = self._model_dispatch(token, text, input_id, uncertain)
                 response['interpreter'] = agent.fallback.name
                 response['dialogue'] = {**response.get('dialogue', {}), 'provider': 'local',
                                         'fallback_reason': code, 'provider_details': getattr(exc, 'details', {}),
                                         'cloud_requests': metrics, 'tools': trace}
                 return response
-            response = latest or self._response(token, self._say(token,
-                'I could not complete that reply. Your current draft is safe; shall we check it?',
-                'जवाब पूरा नहीं हो पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; क्या इसे जाँचें?'), 'AGENT_UNAVAILABLE')
+            response = latest or self._agent_unavailable(token, code, getattr(exc, 'details', {}))
             response = self._agent_finish(token, text, response, trace, metrics, started,
                                            wording='backend_fallback', error=code)
             response['dialogue']['provider_details'] = getattr(exc, 'details', {})
             return response
+
+    def _agent_unavailable(self, token, code, details):
+        state = self.engine.session_state(token)
+        if code.endswith(('HTTP_429', 'COOLDOWN')):
+            seconds = max(1, min(600, int(details.get('retry_after_seconds', 60)) + 1))
+            status = ('We can continue discussing your shop.' if state['permission'] else
+                      'Your identity is confirmed.' if state['verified'] else 'We still need to confirm your shop.')
+            hindi_status = ('आपकी बात करने की सहमति मिल गई है।' if state['permission'] else
+                            'आपकी पहचान की पुष्टि हो गई है।' if state['verified'] else 'अभी दुकान की पुष्टि करनी है।')
+            return self._response(token, self._say(token,
+                f'{status} The AI service has temporarily reached its usage limit. Please wait about {seconds} seconds, then repeat your question.',
+                f'{hindi_status} AI सेवा की उपयोग सीमा आ गई है। लगभग {seconds} सेकंड रुककर अपना सवाल दोहराएँ।'), 'AGENT_RATE_LIMITED')
+        has_cart = bool(self.engine.cart(token).lines) if state['verified'] and state['permission'] else False
+        return self._response(token, self._say(token,
+            'I could not finish that reply. Please review your current draft before requesting further changes.' if has_cart else
+            'I could not finish that reply. Please repeat your question.',
+            'जवाब पूरा नहीं हो पाया। और बदलाव माँगने से पहले मौजूदा ड्राफ्ट देख लें।' if has_cart else
+            'जवाब पूरा नहीं हो पाया। कृपया सवाल दोहराएँ।'), 'AGENT_UNAVAILABLE')
 
     def _agent_finish(self, token, text, response, trace, metrics, started, *, wording=None, error=None):
         provider = self.interpreter.provider

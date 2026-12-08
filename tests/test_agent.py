@@ -18,10 +18,11 @@ def call(name, **args):
 class ScriptAgent(GeminiAgent):
     def __init__(self):
         super().__init__(GeminiSettings(local_fallback=False))
-        self.queue, self.seen = [], []
+        self.queue, self.seen, self.seen_tools = [], [], []
 
     def generate(self, messages, tools, system):
         self.seen.append(json.loads(json.dumps(messages)))
+        self.seen_tools.append({tool['name'] for tool in tools})
         value = self.queue.pop(0)
         if isinstance(value, Exception):
             raise value
@@ -201,3 +202,32 @@ def test_local_fallback_preserves_completed_readback_and_is_labelled(agent_call)
     assert result['state'] == 'AWAITING_CONFIRMATION'
     assert result['dialogue']['provider'] == 'local'
     assert result['dialogue']['fallback_reason'] == 'GEMINI_HTTP_503'
+
+
+@pytest.mark.parametrize('error', ['GROQ_HTTP_429', 'GROQ_HTTP_503'])
+def test_permission_survives_provider_failure_without_inventing_a_draft(agent_call, error):
+    c, m, token = agent_call
+    say(c, m, token, 'Hello yes, this is Mahalakshmi Mart.',
+        [call('update_call_access', identity='confirmed', evidence='Hello yes, this is Mahalakshmi Mart.')],
+        'Is now a convenient time to discuss your product needs?')
+    result = say(c, m, token, 'Yeah, sure. What do you want to do?',
+        [call('update_call_access', permission='granted', evidence='Yeah, sure.')],
+        ProviderUnavailable(error, {'retry_after_seconds': 60}))
+    assert result['permission'] and result['state'] == 'DISCOVERY'
+    assert result['dialogue']['error'] == error
+    assert 'draft' not in result['reply'].lower()
+    if error.endswith('429'):
+        assert result['code'] == 'AGENT_RATE_LIMITED' and 'usage limit' in result['reply']
+    assert not c.engine.cart(token).lines
+    assert scalar(c, 'SELECT COUNT(*) FROM orders') == 0
+    assert 'get_account_overview' not in m.seen_tools[0]
+    assert 'get_account_overview' not in m.seen_tools[-1]
+    assert 'edit_cart' in m.seen_tools[-1]
+    assert 'account' in m.seen[-1][-1]['parts'][0]['functionResponse']['response']
+    if error.endswith('429'):
+        class UnexpectedFallback:
+            def decide(self, *args):
+                raise AssertionError('A quota pause must not reinterpret this turn locally')
+        m.fallback = UnexpectedFallback()
+        paused = say(c, m, token, 'What should I restock?', ProviderUnavailable('GROQ_COOLDOWN', {'retry_after_seconds': 40}))
+        assert paused['code'] == 'AGENT_RATE_LIMITED' and paused['permission']

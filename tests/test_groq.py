@@ -77,8 +77,11 @@ def test_failed_response_is_not_retried_or_executed(monkeypatch, kind):
             body['choices'][0]['message']['tool_calls'][0]['function']['arguments'] = 'invalid json'
         return httpx.Response(200, json=body)
     model = GroqAgent(GroqSettings(), client=httpx.Client(transport=httpx.MockTransport(handler)))
-    with pytest.raises(ProviderUnavailable):
+    with pytest.raises(ProviderUnavailable) as failed:
         model.generate([], declarations(), 'test')
-    with pytest.raises(ProviderUnavailable, match='COOLDOWN'):
+    with pytest.raises(ProviderUnavailable, match='COOLDOWN') as cooldown:
         model.generate([], declarations(), 'test')
+    if kind == 'rate_limit':
+        assert failed.value.details['retry_after_seconds'] >= 45
+        assert 1 <= cooldown.value.details['retry_after_seconds'] <= 60
     assert len(seen) == 1

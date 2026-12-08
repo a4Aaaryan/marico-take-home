@@ -1,5 +1,6 @@
 """Groq local-tool transport; one request per generate, no built-in remote tools."""
 import json
+import math
 import os
 import re
 from time import monotonic, perf_counter
@@ -32,7 +33,7 @@ def chat_messages(contents, system):
             if calls:
                 message['tool_calls'] = [
                     {'id': call['id'], 'type': 'function',
-                     'function': {'name': call['name'], 'arguments': json.dumps(call['args'], ensure_ascii=False)}}
+                        'function': {'name': call['name'], 'arguments': json.dumps(call['args'], ensure_ascii=False, separators=(',', ':'))}}
                     for call in calls]
             messages.append(message)
         else:
@@ -42,7 +43,7 @@ def chat_messages(contents, system):
                 if 'functionResponse' in part:
                     result = part['functionResponse']
                     messages.append({'role': 'tool', 'tool_call_id': result['id'],
-                                     'content': json.dumps(result['response'], ensure_ascii=False)})
+                                     'content': json.dumps(result['response'], ensure_ascii=False, separators=(',', ':'))})
     return messages
 
 
@@ -52,7 +53,7 @@ class GroqAgent(CloudAgent):
 
     def generate(self, contents, tools, system):
         if monotonic() < self.unavailable_until:
-            raise ProviderUnavailable('GROQ_COOLDOWN')
+            raise ProviderUnavailable('GROQ_COOLDOWN', {'retry_after_seconds': math.ceil(self.unavailable_until - monotonic())})
         key = os.environ.get('GROQ_API_KEY')
         if not key:
             raise ProviderUnavailable('GROQ_KEY_MISSING')
@@ -107,4 +108,6 @@ class GroqAgent(CloudAgent):
             self.unavailable_until = monotonic() + max(self.settings.cooldown_seconds,
                                                        min(details.get('retry_after_seconds', 0), 600))
             code = exc.code if isinstance(exc, ProviderUnavailable) else type(exc).__name__
+            if code == 'GROQ_HTTP_429':
+                details['retry_after_seconds'] = math.ceil(self.unavailable_until - monotonic())
             raise ProviderUnavailable(code, details) from None

@@ -177,7 +177,7 @@ function receiveAudio(meta, bytes = null) {
   silence(); showResponse(meta.response);
   if (meta.transcript) bubble('Retailer',meta.transcript.text,meta.transcript.critical_uncertain ? 'Uncertain transcription · clarification required' : null);
   const cloudNames = {gemini:'Gemini',groq:'Groq'};
-  const processing = cloudNames[meta.response.dialogue?.provider] ? `${cloudNames[meta.response.dialogue.provider]} conversation` : meta.response.dialogue?.model_called ? 'local AI conversation' : 'local voice assistant';
+  const processing = meta.response.dialogue?.wording === 'backend_fallback' ? 'Conversation paused' : cloudNames[meta.response.dialogue?.provider] ? `${cloudNames[meta.response.dialogue.provider]} conversation` : meta.response.dialogue?.model_called ? 'local AI conversation' : 'Assistant voice';
   const timing = streamed ? `Preparing streamed voice · ${processing}` : meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
   const url = streamed ? meta.url : URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
@@ -191,6 +191,7 @@ function receiveAudio(meta, bytes = null) {
   };
   element.onplaying = () => {
     if (state.lastAudio !== current || element.muted || element.volume === 0) return;
+    if (streamed && timingNode && state.speechEndedAt === null) timingNode.textContent = `Streamed voice · ${processing}`;
     if (!current.firstPlayed && state.speechEndedAt !== null) {
       const elapsed = (performance.now() - state.speechEndedAt) / 1000;
       if (timingNode) timingNode.textContent = `${elapsed.toFixed(1)} s to first audio · ${processing}`;
