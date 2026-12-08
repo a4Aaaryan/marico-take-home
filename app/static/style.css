@@ -9,6 +9,10 @@
   --canvas:#f4f6f3;
   --amber:#8b641d
 }
+.voice-output { margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:12px; }
+.voice-output label { display:block; margin-bottom:6px; font-weight:600; }
+.voice-output audio { display:block; width:100%; max-width:100%; }
+.voice-output p { margin:6px 0 0; }
 * {
   box-sizing:border-box
 }

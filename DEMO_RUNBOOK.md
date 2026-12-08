@@ -1,6 +1,6 @@
 # Demo, recovery and acceptance runbook
 
-Stage 9 prepares the implemented prototype for review. Human microphone/pronunciation tests are **deferred**, not passed. This document is a sequence to use when that review starts; it does not request testing now. Soft submission deadline: **10 December 2026, 15:30 IST**, with an intended **12:00 IST feature freeze**. The actual submission time is unconfirmed.
+Stage 9 prepares the implemented prototype for review. Initial user microphone review has begun; complete speech/pronunciation acceptance is **pending**, not passed. This document provides a sequence for continuing that review; it does not request additional testing now. Soft submission deadline: **10 December 2026, 15:30 IST**, with an intended **12:00 IST feature freeze**. The actual submission time is unconfirmed.
 
 ## Start the existing Windows laptop
 
@@ -25,6 +25,8 @@ The [read-only preflight](results/stage9_preflight.json) reports installed depen
 ```
 
 The web `/health` endpoint confirms the application process is responsive; it deliberately does not certify model readiness. First speech loading is slower than warm turns. Voice generation can exceed the planning latency target; wait for the busy indicator rather than repeating a request.
+
+Replies play automatically when the browser allows it. The **Assistant voice** player shows the actual reply and exposes volume/mute controls. Use **Play reply** if autoplay is blocked, or **Replay reply** after it finishes. If it is silent, check the player, browser-tab mute state, Windows volume mixer and selected output device. The server has been checked for non-silent speech, which does not establish audibility through a particular device. Refresh with **Ctrl+Shift+R** after an app update. You can confirm identity naturally, for example “Yes, I am speaking from Mahalaxmi Mart”; permission to continue is a separate decision.
 
 ## Fresh-machine setup
 
@@ -106,7 +108,7 @@ The verified ZIP is **runtime/submission/marico_source.zip**, with file hashes i
 Optional installed-Edge regression probes use synthetic devices and muted output:
 
 ```powershell
-.venv/Scripts/python.exe -m scripts.verify_browser --stage 8
+.venv/Scripts/python.exe -m scripts.verify_browser --stage 9
 .venv/Scripts/python.exe -m scripts.verify_policy_browser
 .venv/Scripts/python.exe -m scripts.verify_memory_browser
 .venv/Scripts/python.exe -m scripts.verify_inbound_browser

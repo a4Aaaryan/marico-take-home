@@ -245,7 +245,10 @@ class ConversationController:
                 self.engine.verify_identity(token,matches=False)
                 outcome=self.tools.close(token,'wrong_retailer',allow_unverified=True)
                 return self._response(token,self._say(token,'Sorry for the wrong contact. Goodbye.','गलत संपर्क के लिए क्षमा करें। नमस्ते।'),'WRONG_RETAILER',outcome=outcome)
-            if identity_assent(text):
+            with connection(self.engine.database) as conn:
+                session=self.engine._session(conn,token,private=False)
+                name=conn.execute('SELECT name FROM retailers WHERE retailer_id=?',(session['retailer_id'],)).fetchone()[0]
+            if identity_assent(text,retailer_name=name):
                 self.engine.verify_identity(token,matches=True)
                 if state['mode']=='inbound_assistance':
                     return self._response(token,self._say(token,'Thank you. May I continue with your assistance query?','धन्यवाद। क्या मैं आपके सवाल में मदद करूँ?'),'ASK_PERMISSION')

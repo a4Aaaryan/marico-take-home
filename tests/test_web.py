@@ -109,6 +109,42 @@ def test_single_call_lease_and_disconnect_close_without_order(controller):
     assert scalar(controller,'SELECT COUNT(*) FROM orders')==0
 
 
+def test_scope_cancellation_waits_for_durable_disconnect_close(controller,monkeypatch):
+    import anyio
+    from threading import Event,Timer
+    from app.web import BrowserCall,Runtime
+
+    entered,release,completed=Event(),Event(),Event()
+    original=controller.end_call
+    def slow_close(*args,**kwargs):
+        entered.set()
+        assert release.wait(3)
+        result=original(*args,**kwargs); completed.set()
+        return result
+    monkeypatch.setattr(controller,'end_call',slow_close)
+    class Disconnected:
+        async def receive(self): return {'type':'websocket.disconnect'}
+
+    async def scenario():
+        runtime=Runtime(controller,ScriptVoice())
+        call=BrowserCall(Disconnected(),runtime)
+        call.token=controller.start_call('TEST-0063')['token']; runtime.owner=call
+        timer=None
+        try:
+            async with anyio.create_task_group() as group:
+                group.start_soon(call.run)
+                assert await anyio.to_thread.run_sync(entered.wait,3)
+                timer=Timer(.1,release.set); timer.start()
+                group.cancel_scope.cancel()
+            assert completed.is_set() and runtime.owner is None
+            assert scalar(controller,"SELECT COUNT(*) FROM sessions WHERE state!='CLOSED'")==0
+            assert scalar(controller,'SELECT COUNT(*) FROM orders')==0
+        finally:
+            release.set()
+            if timer: timer.join()
+    anyio.run(scenario)
+
+
 @pytest.mark.parametrize('message',[
     {'type':'start','contact_id':'TEST-0063','language':'Tamil'},
     {'type':'start','contact_id':'TEST-0063','language':'English','retailer_id':'R001'},

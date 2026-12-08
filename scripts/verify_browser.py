@@ -69,7 +69,7 @@ def scalar(controller,sql):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel',choices=['msedge','chrome','chromium'],default='msedge')
-    parser.add_argument('--stage',type=int,choices=[5,6,7,8],default=5)
+    parser.add_argument('--stage',type=int,choices=[5,6,7,8,9],default=5)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     from playwright.sync_api import sync_playwright
@@ -117,14 +117,51 @@ def main():
                     return true;
                 }""")
                 report['checks']['resampling_16_44_and_48khz_and_invalid_samples']=True
+                if args.stage>=9:
+                    page.add_init_script("""(() => {
+                        window.playbackAcknowledgements = 0;
+                        const original = WebSocket.prototype.send;
+                        WebSocket.prototype.send = function(data) {
+                            if (typeof data === 'string' && JSON.parse(data).type === 'playback_finished') window.playbackAcknowledgements++;
+                            return original.call(this,data);
+                        };
+                    })();""")
+                    page.reload()
+                    page.wait_for_function("() => !document.querySelector('#start').disabled")
                 page.locator('#start').click(); ready(page)
                 assert page.locator('#draft-lines').inner_text()==''
-                record(page,voice,'yes'); ready(page)
+                if args.stage>=9:
+                    assert page.locator('#voice-output').is_visible()
+                    assert page.evaluate("() => document.querySelector('#reply-audio').volume === 1 && !document.querySelector('#reply-audio').muted")
+                    acknowledgements=page.evaluate('() => window.playbackAcknowledgements')
+                    bubbles=page.locator('.bubble').count()
+                    page.locator('#play').click(); ready(page)
+                    assert page.evaluate('() => window.playbackAcknowledgements')==acknowledgements
+                    assert page.locator('.bubble').count()==bubbles
+                    report['checks']['visible_unmuted_voice_player_replay_without_duplicate_ack']=True
+                record(page,voice,'Yes, I am speaking from Malikshmi Market.' if args.stage>=9 else 'yes')
+                if args.stage>=9:
+                    page.evaluate("() => { document.querySelector('#reply-audio').muted = true; }")
+                ready(page)
+                if args.stage>=9:
+                    assert page.locator('#call-badge').inner_text()=='Ask permission'
+                    page.locator('#play').click(); ready(page)
+                    assert page.evaluate("() => !document.querySelector('#reply-audio').muted")
+                    report['checks']['muted_non_order_reply_can_be_replayed_unmuted']=True
+                    report['checks']['natural_named_identity_confirmation']=True
                 record(page,voice,'yes',keyboard=True); ready(page)
                 record(page,voice,'Send 10 pieces P001'); ready(page)
                 assert '₹1,760.00' in page.locator('#total').inner_text()
                 report['checks']['real_worklet_pcm_upload_and_grounded_draft']=True
                 page.locator('#stop').click(); ready(page)
+                if args.stage>=9:
+                    for alteration in ['currentTime = 1','muted = true']:
+                        record(page,voice,'summary')
+                        page.evaluate('alteration => { const el = document.querySelector("#reply-audio"); if (alteration.startsWith("currentTime")) el.currentTime = 1; else el.muted = true; }',alteration)
+                        ready(page)
+                        assert scalar(controller,'SELECT COUNT(*) FROM orders')==0
+                        assert page.locator('#call-badge').inner_text()=='Conversation in progress'
+                    report['checks']['skipped_or_muted_readback_does_not_unlock_confirmation']=True
                 record(page,voice,'summary')
                 assert page.locator('#call-badge').inner_text()=='Readback in progress'
                 assert scalar(controller,'SELECT COUNT(*) FROM orders')==0

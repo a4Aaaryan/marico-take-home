@@ -1,5 +1,6 @@
 """Single-call localhost transport. Model work never blocks the control reader."""
 import asyncio
+from anyio import CancelScope
 from contextlib import suppress
 from pathlib import Path
 from time import perf_counter
@@ -198,20 +199,21 @@ class BrowserCall:
             self.ending = True
             self.epoch += 1
             self.expected = self.outstanding = None
-            # Thread inference cannot be force-cancelled safely. Drain it before
-            # releasing the single-call lease or closing its durable session.
-            if self.job:
-                with suppress(Exception):
-                    await asyncio.shield(self.job)
-            if self.token:
-                response = await asyncio.to_thread(self.controller.end_call,self.token,reason=reason)
-                with suppress(WebSocketDisconnect,RuntimeError):
-                    await self.send({'type':'ended','response':response})
-            if self.runtime.owner is self:
-                self.runtime.owner = None
-            if self.connected:
-                with suppress(RuntimeError):
-                    await self.ws.close()
+            # Scope cancellation must not abandon a durable close in a worker
+            # thread. Drain inference and close before releasing the call lease.
+            with CancelScope(shield=True):
+                if self.job:
+                    with suppress(Exception):
+                        await asyncio.shield(self.job)
+                if self.token:
+                    response = await asyncio.to_thread(self.controller.end_call,self.token,reason=reason)
+                    with suppress(WebSocketDisconnect,RuntimeError):
+                        await self.send({'type':'ended','response':response})
+                if self.runtime.owner is self:
+                    self.runtime.owner = None
+                if self.connected:
+                    with suppress(RuntimeError):
+                        await self.ws.close()
 
 
 class Runtime:

@@ -1,0 +1,17 @@
+{
+  "stage": 9,
+  "scope": "real running application WebSocket, one inbound English greeting, no microphone input",
+  "tts": "real local Kokoro",
+  "duration_seconds": 7.9,
+  "sample_rate": 24000,
+  "rms_normalized": 0.0446592523062255,
+  "peak_pcm16": 16392,
+  "wav_sha256": "790ccea1d07abf45325870670005c0e831e7946b4d1738e33b9e98b6782e6f3e",
+  "non_silent": true,
+  "output_device_audibility": "User confirmed audible assistant speech after hard refresh using the updated player/replay; not a full pronunciation or language acceptance review",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "probe_session_closed": true,
+  "outbound_attempt_consumed": false,
+  "user_confirmed_audible": true
+}
