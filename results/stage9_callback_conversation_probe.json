@@ -1,0 +1,86 @@
+{
+  "passed": true,
+  "checks": 5,
+  "runtime": "real local Qwen, text only, simulated contact; no microphone",
+  "paid_api_requests": 0,
+  "results": [
+    {
+      "text": "Yes, this is the owner speaking.",
+      "expected": "ASK_PERMISSION",
+      "code": "ASK_PERMISSION",
+      "reply": "Yes, I'm Marico's order assistant. Is now a convenient time for a quick conversation?",
+      "passed": true,
+      "permission": false,
+      "dialogue": {
+        "wording": "local_model",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "identity_yes"
+        ]
+      }
+    },
+    {
+      "text": "I cannot speak now, call me tomorrow at 11 AM.",
+      "expected": "CALLBACK_PROPOSED",
+      "code": "CALLBACK_PROPOSED",
+      "reply": "May I call you on 21 Nov 2026 at 11:00 IST? Please explicitly confirm this appointment, including if outside your usual window.",
+      "passed": true,
+      "permission": false,
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "callback"
+        ]
+      }
+    },
+    {
+      "text": "That time will not work for me.",
+      "expected": "CALLBACK_NOT_BOOKED",
+      "code": "CALLBACK_NOT_BOOKED",
+      "reply": "I don't have a callback scheduled for that time. What day and time would work better for you?",
+      "passed": true,
+      "permission": false,
+      "dialogue": {
+        "wording": "local_model",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": []
+      }
+    },
+    {
+      "text": "Tomorrow afternoon at 3 PM would be better.",
+      "expected": "CALLBACK_PROPOSED",
+      "code": "CALLBACK_PROPOSED",
+      "reply": "May I call you on 21 Nov 2026 at 15:00 IST? Please explicitly confirm this appointment, including if outside your usual window.",
+      "passed": true,
+      "permission": false,
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "callback"
+        ]
+      }
+    },
+    {
+      "text": "That new appointment suits me.",
+      "expected": "CALLBACK_CONFIRMED",
+      "code": "CALLBACK_CONFIRMED",
+      "reply": "Callback confirmed for 2026-11-21T15:00:00+05:30. No order was placed.",
+      "passed": true,
+      "permission": false,
+      "dialogue": {
+        "wording": "backend",
+        "model_called": true,
+        "decision_valid": true,
+        "actions": [
+          "confirm"
+        ]
+      }
+    }
+  ]
+}

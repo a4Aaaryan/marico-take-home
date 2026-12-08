@@ -165,6 +165,16 @@ def test_callback_approval_before_permission_still_confirms_only_appointment(mod
     assert scalar(c,'SELECT COUNT(*) FROM callbacks')==1 and scalar(c,'SELECT COUNT(*) FROM orders')==0
 
 
+@pytest.mark.parametrize('assent,code',[('negative','CALLBACK_NOT_BOOKED'),('conditional','CALLBACK_NEEDS_CLARIFICATION')])
+def test_callback_refusal_or_condition_before_permission_stays_on_appointment(model_call,assent,code):
+    c,m=model_call; token=c.start_call('TEST-0063')['token']
+    say(c,m,token,'Speaking.',[{'action':'identity_yes'}],assent='affirmative')
+    say(c,m,token,'Call tomorrow at 11 AM.',[{'action':'callback','callback_at':'2026-11-21T11:00:00+05:30'}])
+    response=say(c,m,token,'That time does not work for me.' if assent=='negative' else 'Only if I am not busy.',assent=assent)
+    assert response['code']==code and not response['permission']
+    assert scalar(c,'SELECT COUNT(*) FROM callbacks')==scalar(c,'SELECT COUNT(*) FROM orders')==0
+
+
 def test_model_cannot_write_inbound_orders_or_preferences(model_call):
     c,m=model_call; token=open_call(c,m,inbound=True)
     response=say(c,m,token,'Send fifteen P001.',[{'action':'set_quantity','quantity':15,'sku_hint':'P001'}])

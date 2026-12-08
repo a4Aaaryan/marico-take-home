@@ -111,6 +111,11 @@ class ModelDialogue:
             outcome=self.tools.callback(token,datetime.fromisoformat(pending['at']),input_id)
             self._update(token,pending=None,failures=0)
             return self._response(token,self._say(token,f"Callback confirmed for {pending['at']}. No order was placed.",f"{pending['at']} के लिए कॉलबैक तय है। ऑर्डर नहीं बनाया।"),'CALLBACK_CONFIRMED',outcome=outcome)
+        if pending.get('kind')=='callback' and decision.assent=='negative':
+            self._update(token,pending={'kind':'callback_time'})
+            return self._response(token,self._say(token,'I have not booked that callback. What day and time would suit you instead?','कॉलबैक दर्ज नहीं किया। कौन सा दिन और समय ठीक रहेगा?'),'CALLBACK_NOT_BOOKED')
+        if pending.get('kind')=='callback' and decision.assent=='conditional':
+            return self._response(token,self._say(token,'I have not booked that callback. Could you clarify the condition or suggest another time?','कॉलबैक दर्ज नहीं किया। शर्त स्पष्ट करेंगे या कोई दूसरा समय बताएँगे?'),'CALLBACK_NEEDS_CLARIFICATION')
         if state['state']==State.IDENTITY:
             if 'identity_yes' not in kinds or decision.assent!='affirmative':
                 return self._response(token,self._say(token,f"Are you speaking on behalf of {context['retailer_name']}?",f"क्या आप {context['retailer_name']} की ओर से बात कर रहे हैं?"),'VERIFY_IDENTITY')
@@ -146,9 +151,6 @@ class ModelDialogue:
         if state['mode']=='inbound_assistance':
             return self._model_inbound(token,text,input_id,actions,context)
         pending=context['pending'] or {}
-        if pending.get('kind')=='callback' and decision.assent=='negative':
-            self._update(token,pending=None)
-            return self._response(token,self._say(token,'I have not booked that callback. What would suit you instead?','कॉलबैक दर्ज नहीं किया। आपको कौन सा समय ठीक रहेगा?'),'CALLBACK_NOT_BOOKED')
         if pending.get('kind')=='preference':
             if self.memory and decision.assent=='affirmative' and kinds in ({'confirm'},{'confirm_preference'}):
                 saved=self.memory.confirm(token,pending['proposal_id'],text,input_id,semantic_decision_id=decision_id)
