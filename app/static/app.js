@@ -146,7 +146,7 @@ function silence() {
     current.element.onended = current.element.onerror = null;
     current.element.onplay = current.element.onplaying = current.element.onseeking = current.element.onratechange = current.element.onvolumechange = null;
     current.element.pause(); current.element.removeAttribute('src'); current.element.load();
-    URL.revokeObjectURL(current.url);
+    if (current.blobUrl) URL.revokeObjectURL(current.url);
   }
   $('play').hidden = true;
   $('voice-output').hidden = true;
@@ -170,18 +170,19 @@ async function playCurrent() {
     }
   }
 }
-function receiveAudio(meta, bytes) {
+function receiveAudio(meta, bytes = null) {
   if (state.awaitingStop || state.ending || meta.epoch < state.minEpoch) return;
-  if (bytes.byteLength !== meta.nbytes) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
+  const streamed = meta.type === 'audio_stream';
+  if ((!streamed && bytes.byteLength !== meta.nbytes) || (streamed && meta.url !== `/api/audio/${meta.audio_id}`)) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
   silence(); showResponse(meta.response);
   if (meta.transcript) bubble('Retailer',meta.transcript.text,meta.transcript.critical_uncertain ? 'Uncertain transcription · clarification required' : null);
   const cloudNames = {gemini:'Gemini',groq:'Groq'};
   const processing = cloudNames[meta.response.dialogue?.provider] ? `${cloudNames[meta.response.dialogue.provider]} conversation` : meta.response.dialogue?.model_called ? 'local AI conversation' : 'local voice assistant';
-  const timing = meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Local voice assistant';
+  const timing = streamed ? `Preparing streamed voice · ${processing}` : meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
-  const url = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
+  const url = streamed ? meta.url : URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
   element.src = url; element.muted = false; element.volume = 1; element.playbackRate = 1;
-  const current = {element,url,meta,blocked:false,acknowledged:false}; state.audio = state.lastAudio = current;
+  const current = {element,url,meta,blobUrl:!streamed,streamComplete:!streamed,blocked:false,acknowledged:false}; state.audio = state.lastAudio = current;
   const readback = ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code);
   $('voice-output').hidden = false;
   element.onplay = () => {
@@ -201,12 +202,14 @@ function receiveAudio(meta, bytes) {
     if (state.lastAudio !== current || current.acknowledged || !readback) return;
     requestStop().then(() => notice('The order readback was skipped, sped up or muted. Request a fresh complete readback before confirming.','pending')).catch(error => notice(error.message,'error'));
   };
-  element.onseeking = invalidateSkippedSummary;
+  element.onseeking = () => { if (current.firstPlayed || element.currentTime > .05) invalidateSkippedSummary(); };
   element.onratechange = () => { if (element.playbackRate !== 1) invalidateSkippedSummary(); };
   element.onvolumechange = () => { if (element.muted || element.volume === 0) invalidateSkippedSummary(); };
   element.onended = () => {
-    if (state.audio !== current || !element.ended || !Number.isFinite(element.duration) || element.currentTime < element.duration - .05) return;
+    if (state.audio !== current || !element.ended || !current.streamComplete) return;
+    if (Number.isFinite(element.duration) ? element.currentTime < element.duration - .05 : !streamed) return;
     if (readback && !current.acknowledged && (element.muted || element.volume === 0 || element.playbackRate !== 1)) { invalidateSkippedSummary(); return; }
+    if (readback && !current.acknowledged && !current.firstPlayed) return;
     state.audio = null;
     try {
       if (!current.acknowledged) {
@@ -320,7 +323,18 @@ async function startCall() {
       state.pending = event;
       if (event.response.code === 'VERIFY_IDENTITY') loadSchedule().catch(() => {});
     }
-    if (event.type === 'processing') { state.busy = true; activity(event.phase === 'starting' ? 'Preparing local voice' : 'Understanding your request',true); }
+    if (event.type === 'audio_stream') {
+      receiveAudio(event);
+      if (event.response.code === 'VERIFY_IDENTITY') loadSchedule().catch(() => {});
+    }
+    if (event.type === 'audio_stream_complete') {
+      const current = state.lastAudio;
+      if (current && current.meta.audio_id === event.audio_id && current.meta.epoch === event.epoch) {
+        current.streamComplete = true;
+        if (current.element.ended) current.element.onended?.();
+      }
+    }
+    if (event.type === 'processing') { state.busy = true; activity(event.phase === 'starting' ? 'Preparing assistant voice' : 'Understanding your request',true); }
     if (event.type === 'ready' && !state.awaitingStop && !state.ending) state.busy = false;
     if (event.type === 'stopping') { state.awaitingStop = true; state.minEpoch = event.epoch; }
     if (event.type === 'stopped') {
@@ -354,7 +368,7 @@ async function startCall() {
     controls();
   };
   socket.onerror = () => notice('Could not connect to the local call server. Check that it is running.','error');
-  notice('Preparing the local voice assistant. First model loading may take longer.'); activity('Starting call',true); controls();
+  notice('Preparing the voice assistant.'); activity('Starting call',true); controls();
 }
 function retailerChanged() {
   const retailer = contacts().find(item => contactKey(item) === $('contact').value);
@@ -388,8 +402,9 @@ async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
   const provider = {gemini_agent:'Gemini',groq_agent:'Groq'}[state.bootstrap.interpreter];
-  const cloud = Boolean(provider);
-  $('inference-provider').textContent = cloud ? `${provider} + local speech` : 'On this laptop';
+  const cloudSpeech = state.bootstrap.speech?.stt === 'sarvam' || state.bootstrap.speech?.tts === 'sarvam';
+  const cloud = Boolean(provider) || cloudSpeech;
+  $('inference-provider').textContent = cloud ? `${provider || 'Local AI'} + ${cloudSpeech ? 'Sarvam speech' : 'local speech'}` : 'On this laptop';
   $('api-meter').textContent = cloud ? 'API usage metered' : '₹0 APIs';
   const selected = $('contact').value;
   document.querySelector('#call-mode option[value="inbound_assistance"]').disabled = !state.bootstrap.inbound?.enabled;

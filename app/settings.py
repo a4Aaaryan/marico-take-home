@@ -21,6 +21,19 @@ class Speech(BaseModel):
     hindi_voice: Literal['hf_alpha','hf_beta','hm_omega','hm_psi'] = 'hf_alpha'
 
 
+class SarvamSpeech(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    stt_model: Literal['saaras:v4'] = 'saaras:v4'
+    tts_model: Literal['bulbul:v4-flash'] = 'bulbul:v4-flash'
+    mode: Literal['transcribe','codemix'] = 'codemix'
+    auto_detect: bool = True
+    english_speaker: str = Field(default='simran_en_customer', pattern=r'^[a-z_]+$')
+    hindi_speaker: str = Field(default='simran_enhi_customer', pattern=r'^[a-z_]+$')
+    timeout_seconds: int = Field(default=15, ge=3, le=60)
+    streaming: bool = True
+    max_tts_characters: int = Field(default=12000, ge=3500, le=12000)
+
+
 class ContactPolicy(BaseModel):
     model_config = ConfigDict(extra='forbid')
     unsolicited_interval_hours: int = Field(default=24,strict=True,ge=1,le=168)
@@ -67,9 +80,9 @@ class Settings(BaseModel):
     database: str
     workbook: str
     simulation_time: datetime
-    stt_provider: Literal["local"] = "local"
+    stt_provider: Literal["local", "sarvam"] = "local"
     llm_provider: Literal["local", "gemini", "groq"] = "local"
-    tts_provider: Literal["local"] = "local"
+    tts_provider: Literal["local", "sarvam"] = "local"
     llm_url: str = "http://127.0.0.1:8081/v1/chat/completions"
     llm_model: str = "qwen3-4b"
     gemini: GeminiSettings = Field(default_factory=GeminiSettings)
@@ -79,6 +92,7 @@ class Settings(BaseModel):
     language_coverage_status: str = "pending"
     features: Features = Field(default_factory=Features)
     speech: Speech = Field(default_factory=Speech)
+    sarvam: SarvamSpeech = Field(default_factory=SarvamSpeech)
     contact_policy: ContactPolicy = Field(default_factory=ContactPolicy)
     memory_policy: MemoryPolicy = Field(default_factory=MemoryPolicy)
     inbound_policy: InboundPolicy = Field(default_factory=InboundPolicy)

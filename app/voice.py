@@ -1,4 +1,4 @@
-"""Local, utterance-based speech. Model setup is explicit and inference is offline.
+"""Utterance-based speech, local model setup and playback-safe conversation service.
 
 Producing a WAV never acknowledges that a summary was played. The consumer must
 report natural playback completion using the existing versioned playback gate.
@@ -222,17 +222,33 @@ class VoiceConversation:
         self.voice = voice
         self._lock = RLock()
 
+    def transcribe(self, token, pcm, sample_rate, language):
+        scoped = getattr(self.voice, 'transcribe_scoped', None)
+        if not callable(scoped):
+            return self.voice.transcribe(pcm, sample_rate, language)
+        from app.database import connection
+        with connection(self.controller.engine.database) as conn:
+            session = self.controller.engine._session(conn, token, private=False)
+            name = conn.execute('SELECT name FROM retailers WHERE retailer_id=?', (session['retailer_id'],)).fetchone()[0]
+            products = conn.execute('SELECT name,pack_size,brand FROM products ORDER BY sku_id').fetchall()
+        terms = ['Marico', name]
+        terms.extend(product['brand'] for product in products)
+        terms.extend(f"{product['name']} {product['pack_size']}" for product in products)
+        return scoped(pcm, sample_rate, language, keyterms=list(dict.fromkeys(terms))[:50])
+
+    def failed(self, token, response):
+        if response['code'] == 'PREFERENCE_PROPOSED':
+            self.controller.cancel_preference(token)
+        if response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'}:
+            self.controller.stop_playback(token)
+
     def render(self, token: str, response: dict, *, transcript=None, timings=None) -> VoiceReply:
         started = perf_counter()
         text = spoken_reply(response)
         try:
             audio = self.voice.synthesize(text, response['language'])
         except Exception:
-            if response['code']=='PREFERENCE_PROPOSED':
-                self.controller.cancel_preference(token)
-            # A generated summary whose audio failed cannot be acknowledged.
-            if response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'}:
-                self.controller.stop_playback(token)
+            self.failed(token, response)
             raise
         times = {**(timings or {}), 'tts_seconds': perf_counter() - started}
         return VoiceReply({**response, 'spoken_reply': text, 'modality': 'voice', 'voice_validated': False}, audio, transcript, times)
@@ -242,7 +258,7 @@ class VoiceConversation:
         with self._lock:
             language = self.controller._settings(token)['language']
             started = perf_counter()
-            transcript = self.voice.transcribe(pcm, 16000, language)
+            transcript = self.transcribe(token, pcm, 16000, language)
             stt_end = perf_counter()
             response = self.controller.turn(token, transcript['text'], input_id=input_id, critical_uncertain=transcript['critical_uncertain'])
             action_end = perf_counter()
@@ -251,5 +267,9 @@ class VoiceConversation:
             return reply
 
 
-def configured_voice(settings, root: Path) -> LocalVoice:
-    return LocalVoice(root, threads=settings.speech.cpu_threads, hindi_voice=settings.speech.hindi_voice, beam_size=settings.speech.beam_size)
+def configured_voice(settings, root: Path):
+    local = LocalVoice(root, threads=settings.speech.cpu_threads, hindi_voice=settings.speech.hindi_voice, beam_size=settings.speech.beam_size)
+    if settings.stt_provider == 'local' and settings.tts_provider == 'local':
+        return local
+    from app.sarvam import SpeechRouter
+    return SpeechRouter(settings, local)

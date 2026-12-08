@@ -7,7 +7,7 @@ from time import perf_counter
 from uuid import uuid4
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -15,7 +15,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.database import connection
 from app.orders import OrderError
 from app.settings import load_settings
-from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm
+from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm, spoken_reply
+from app.speech_stream import SpeechStream
 from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, Stop, End
 from app.scheduling import DEMO_CONTACTS
 
@@ -77,6 +78,20 @@ class BrowserCall:
                          'nbytes':len(reply.audio),'response':reply.response,
                          'transcript':reply.transcript,'timings':reply.timings},reply.audio)
 
+    async def publish_stream(self, response, transcript, timings, epoch):
+        if epoch != self.epoch or self.ending:
+            return
+        self.runtime.clear_streams()
+        audio_id = uuid4().hex
+        response = {**response, 'spoken_reply': spoken_reply(response), 'modality': 'voice', 'voice_validated': False}
+        stream = SpeechStream(self, audio_id, response, epoch)
+        self.runtime.streams[audio_id] = stream
+        summary = response.get('summary') if response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} else None
+        self.outstanding = {'audio_id': audio_id, 'summary': summary, 'session_id': response['session_id']}
+        await self.send({'type': 'audio_stream', 'epoch': epoch, 'audio_id': audio_id,
+                         'url': '/api/audio/' + audio_id, 'response': response,
+                         'transcript': transcript, 'timings': timings})
+
     async def work(self, epoch, *, start=None, pcm=None, input_id=None):
         try:
             if start:
@@ -91,7 +106,7 @@ class BrowserCall:
             else:
                 began = perf_counter()
                 language = self.controller._settings(self.token)['language']
-                transcript = await asyncio.to_thread(self.voice.transcribe,pcm,16000,language)
+                transcript = await asyncio.to_thread(self.service.transcribe,self.token,pcm,16000,language)
                 transcribed = perf_counter()
                 if epoch != self.epoch or self.ending:
                     return
@@ -99,6 +114,9 @@ class BrowserCall:
                                                    input_id=input_id,critical_uncertain=transcript['critical_uncertain'])
                 timings = {'stt_seconds':transcribed-began,'controller_seconds':perf_counter()-transcribed}
             if epoch != self.epoch or self.ending:
+                return
+            if getattr(self.voice, 'streaming', False):
+                await self.publish_stream(response, transcript, timings, epoch)
                 return
             reply = await asyncio.to_thread(self.service.render,self.token,response,transcript=transcript,timings=timings)
             if not start:
@@ -110,7 +128,7 @@ class BrowserCall:
         except Exception:
             # Do not return model traces, local paths, tokens or arbitrary text.
             if epoch == self.epoch and not self.ending:
-                await self.error('VOICE_UNAVAILABLE','Local speech could not complete. Check model setup and retry, or end this call.')
+                await self.error('VOICE_UNAVAILABLE','Speech could not complete. Check provider availability or local model setup, then retry.')
                 if self.token:
                     await self.send({'type':'snapshot','response':await asyncio.to_thread(self.controller.snapshot,self.token)})
         finally:
@@ -134,10 +152,12 @@ class BrowserCall:
             self.ending = True
             self.epoch += 1
             self.expected = self.outstanding = None
+            self.runtime.clear_streams()
             await self.send({'type':'ending'})
         elif isinstance(message,Stop):
             self.epoch += 1
             self.expected = self.outstanding = None
+            self.runtime.clear_streams()
             if self.busy:
                 await self.send({'type':'stopping','epoch':self.epoch,'ready':False})
             else:
@@ -149,11 +169,15 @@ class BrowserCall:
                 return await self.error('TURN_BUSY','Wait for the current turn before recording again.')
             if self.outstanding:
                 self.outstanding = None
+                self.runtime.clear_streams()
                 await asyncio.to_thread(self.cancel_summary)
             self.expected = message
         elif isinstance(message,Played):
             if self.busy or self.outstanding != message.model_dump(exclude={'type'}):
                 return await self.error('STALE_PLAYBACK','That playback event is no longer current.')
+            stream = self.runtime.streams.get(message.audio_id)
+            if stream and not stream.complete:
+                return await self.error('INCOMPLETE_PLAYBACK','The full audio stream has not completed.')
             self.outstanding = None
             accepted = True
             if message.summary:
@@ -201,6 +225,7 @@ class BrowserCall:
             self.ending = True
             self.epoch += 1
             self.expected = self.outstanding = None
+            self.runtime.clear_streams()
             # Scope cancellation must not abandon a durable close in a worker
             # thread. Drain inference and close before releasing the call lease.
             with CancelScope(shield=True):
@@ -221,6 +246,12 @@ class BrowserCall:
 class Runtime:
     def __init__(self,controller,voice):
         self.controller, self.voice, self.owner = controller, voice, None
+        self.streams = {}
+
+    def clear_streams(self):
+        for stream in self.streams.values():
+            stream.cancel()
+        self.streams.clear()
 
 
 def create_app(*, settings=None, root=None, controller=None, voice=None, database=None, disposable=False):
@@ -249,6 +280,23 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
     def index():
         return FileResponse(STATIC/'index.html')
 
+    @app.get('/api/audio/{audio_id}')
+    async def audio_stream(audio_id: str, request: Request):
+        if request.headers.get('sec-fetch-site') in {'cross-site', 'same-site'}:
+            raise HTTPException(status_code=403, detail='Use the current call desk')
+        stream = runtime.streams.get(audio_id)
+        if stream is None or not stream.valid():
+            raise HTTPException(status_code=404, detail='Reply audio is no longer available')
+        if request.headers.get('range') not in {None, 'bytes=0-'}:
+            raise HTTPException(status_code=416, detail='Play the complete reply')
+        if stream.complete:
+            return Response(bytes(stream.data), media_type='audio/mpeg')
+        if stream.started:
+            raise HTTPException(status_code=409, detail='This audio stream is already playing')
+        # Claim before returning headers so concurrent GETs cannot generate twice.
+        stream.started = True
+        return StreamingResponse(stream.iterate(), media_type='audio/mpeg')
+
     @app.get('/api/bootstrap')
     def bootstrap():
         with connection(controller.engine.database) as conn:
@@ -272,7 +320,9 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                 'languages':[{'language':'English','retailers':0,'status':'candidate'},
                              *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
                 'verified_languages':settings.verified_languages,'voice_validated':False,
-                'interpreter':controller.interpreter.name,'api_cost_inr':None if settings.llm_provider!='local' else 0,'single_call':True,
+                'interpreter':controller.interpreter.name,'api_cost_inr':None if (settings.llm_provider!='local' or settings.stt_provider!='local' or settings.tts_provider!='local') else 0,'single_call':True,
+                'speech':{'stt':settings.stt_provider,'tts':settings.tts_provider,
+                          'streaming':bool(getattr(runtime.voice,'streaming',False))},
                 'database_mode':'disposable' if disposable else 'persistent',
                 'inbound':{'enabled':controller.inbound is not None,'accounts':controller.inbound.accounts() if controller.inbound else [],
                            'authentication':'server-issued simulated account session; not production authentication'}}

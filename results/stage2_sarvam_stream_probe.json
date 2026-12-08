@@ -1,0 +1,18 @@
+{
+  "scope": "two synthetic speech requests; no LLM",
+  "human_voice_validated": false,
+  "automatic_retries": 0,
+  "first_audio_metric": "provider first bytes, not browser audibility",
+  "tts_first_bytes_seconds": 0.521,
+  "tts_complete_seconds": 0.88,
+  "stt_seconds": 0.874,
+  "audio_seconds": 3.168,
+  "transcript": "Please add 2 packs of Saffola Gold.",
+  "passed": true,
+  "submitted_usage": {
+    "submitted_stt_seconds": 3.168,
+    "submitted_tts_characters": 37,
+    "stt_requests": 1,
+    "tts_requests": 1
+  }
+}

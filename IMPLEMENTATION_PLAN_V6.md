@@ -59,6 +59,8 @@ Official documentation currently lists `saaras:v4` with keyterms and realtime tr
 
 **Exit:** one real microphone → Sarvam → Gemini/tools → Sarvam → audible order, including correction, readback and approval, with the exact receipt and stock effect verified. Test replay, Stop and a failed playback. Human listening, not synthesized audio alone, is required here.
 
+**Stage 2 checkpoint (8 December):** Implemented Sarvam STT with scoped keyterms, HTTP MP3 streaming, bounded memory/timeouts, cached replay and complete-stream/browser-end readback gating. Configuration selects Groq plus Sarvam; English and Hindi voices remain candidates. One [synthetic speech round-trip](results/stage2_sarvam_stream_probe.json) passed with two speech requests and no LLM calls. Provider first bytes took 0.521 seconds, not end-to-end first audio. [Saved-clip Edge checks](results/stage2_browser_stream.json) confirm playback before EOF, natural completion, replay without resynthesis and failure invalidation; short clips may buffer before playback. No human voice quality or full live cloud receipt is claimed. **Stage 1 live-order and Stage 2 human microphone exit gates remain open.**
+
 ### 3. Improve commercial behavior, languages and latency — 9–10 December, P1
 
 - Run a small set of unscripted human conversations before polishing further. Check proactive but respectful opening, natural question answering, suggestions, objections, corrections, product/pack pronunciation and clear order closure. Fix the highest-impact observed failure first. Keep a concise failure log with transcript, state/tool trace and first-audio latency.
@@ -82,4 +84,4 @@ The workbook is explicitly synthetic. Send only the current retailer's minimum n
 
 ## Working rule for the next implementation turn
 
-Implement **one stage at a time**, show its actual exit evidence, and check that prior business invariants still hold before moving on. Next: finish one complete live typed cloud order when account/service capacity permits, then begin Stage 2. Manual human voice testing remains deferred to the user.
+Implement **one stage at a time**, show its actual exit evidence, and check that prior business invariants still hold before moving on. Next: finish a complete live cloud order and the Stage 2 microphone journey when the user is ready; OpenAI funding remains deferred. Manual human voice testing remains with the user.
