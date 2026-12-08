@@ -231,3 +231,32 @@ def test_permission_survives_provider_failure_without_inventing_a_draft(agent_ca
         m.fallback = UnexpectedFallback()
         paused = say(c, m, token, 'What should I restock?', ProviderUnavailable('GROQ_COOLDOWN', {'retry_after_seconds': 40}))
         assert paused['code'] == 'AGENT_RATE_LIMITED' and paused['permission']
+
+
+@pytest.mark.parametrize('accept', [True, False], ids=['accept_offer', 'decline_offer'])
+def test_hinglish_count_and_contextual_offer_keep_the_main_order(agent_call, accept):
+    c, m, token = agent_call
+    ready(c, m, token)
+    c._update(token, language='Hindi')
+    text = 'Parachute 500 ml ki pandrah botalen bhej do.'
+    say(c, m, token, text, [call('edit_cart', operation='set', product='P001', quantity=15, evidence=text)],
+        'ड्राफ्ट बदल दिया। और कुछ चाहिए?')
+    offered = say(c, m, token, 'Koi aur relevant product?', [call('get_offer')], 'क्या यह दूसरा उत्पाद भी चाहिए?')
+    product = offered['recommendation']
+    assert product['kind'] == 'cross_sell'
+    if accept:
+        quantity = max(20,product['moq_units'])
+        text = f'Uske {quantity} packs bhi de dijiye.'
+        say(c, m, token, text, [call('edit_cart', operation='set', product=product['sku_id'], quantity=quantity, evidence=text)],
+            'दोनों उत्पाद ड्राफ्ट में हैं।')
+        assert {line.sku_id for line in c.engine.cart(token).lines} == {'P001',product['sku_id']}
+        assert c._settings(token)['offered_sku'] is None
+    else:
+        text = 'Not this time; keep my main item.'
+        say(c, m, token, text, [call('decline_offer', evidence=text)], 'ठीक है। मुख्य उत्पाद ड्राफ्ट में है।')
+        assert [line.sku_id for line in c.engine.cart(token).lines] == ['P001']
+        assert c._agent_references[token] == ['P001']
+    again = say(c, m, token, 'Anything else?', [call('get_offer')], 'क्या पूरा ऑर्डर पढ़ दूँ?')
+    assert not again.get('recommendation')
+    assert next(line for line in c.engine.cart(token).lines if line.sku_id == 'P001').quantity == 15
+    assert scalar(c, 'SELECT COUNT(*) FROM orders') == 0

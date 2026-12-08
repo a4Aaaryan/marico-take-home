@@ -69,6 +69,8 @@ Official documentation currently lists `saaras:v4` with keyterms and realtime tr
 
 **Exit:** several unscripted complete voice journeys, measured first-audio distribution and a documented language/recognition matrix. If a target is missed, state the measured limitation and keep the reliable flow.
 
+**Stage 3 checkpoint (9 December):** implemented contextual cross-sell acceptance/refusal, common Hindi/Hinglish count validation and an operator-initiated call-review download with transcript, state/tool trace, approximate first-audio distribution and per-call submitted/reported usage. [Browser review](results/stage3_browser_review.json) and [streaming](results/stage3_browser_stream.json) regressions use synthetic audio and no API requests. English/Hindi/Hinglish remain candidates; Tamil and other full language paths are not implemented. **Unscripted human quality, pronunciation, complete cloud orders and latency exits remain open.** Paid-provider migration is deferred as requested; keep servers stopped until the next manual test.
+
 ### 4. Freeze, package and rehearse — by 10 December, 12:00 IST; soft deadline 15:30
 
 - Recheck the 19 challenge scenarios, order/callback/preference/inbound write boundaries, account isolation, DNC, stock and arithmetic. Update the evaluator brief, runbook, `.env.example`, launch commands, measured latency and cost per call. Label local Stage 9 results as historical and cloud results by actual provider and test type.

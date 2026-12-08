@@ -1,0 +1,47 @@
+// Operator-initiated local review. Never copy session capabilities or raw audio.
+export class CallReview {
+  constructor() { this.begin(null); }
+  begin(language) {
+    this.language = language; this.startedAt = new Date().toISOString();
+    this.entries = []; this.speechUsage = {}; this.truncated = false;
+  }
+  append(entry) {
+    this.entries.push(entry);
+    if (this.entries.length > 60) { this.entries.shift(); this.truncated = true; }
+    return entry;
+  }
+  usage(values) { if (values) this.speechUsage = {...values}; }
+  reply(meta) {
+    this.usage(meta.speech_usage);
+    const response = meta.response, dialogue = response.dialogue || {};
+    return this.append({kind:'reply', at:new Date().toISOString(), retailer:meta.transcript?.text || null,
+      transcription_uncertain:meta.transcript?.critical_uncertain ?? null,
+      assistant:response.reply, language:response.language, state:response.state, code:response.code,
+      provider:dialogue.provider || null, fallback:dialogue.wording === 'backend_fallback',
+      error:dialogue.error || dialogue.fallback_reason || null,
+      tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code})),
+      requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({model:item.model,tokens:item.tokens || {},seconds:item.seconds})),
+      timings:{...(meta.timings || {})}, playback_completed:false, playback_acknowledged:false, interrupted:false});
+  }
+  error(event) {
+    this.usage(event.speech_usage);
+    this.append({kind:'error',at:new Date().toISOString(),code:event.code,message:event.message});
+  }
+  export() {
+    const replies = this.entries.filter(item => item.kind === 'reply');
+    const samples = replies.map(item => item.timings.first_audio_seconds).filter(Number.isFinite).sort((a,b) => a-b);
+    const percentile = value => samples.length ? samples[Math.max(0,Math.ceil(samples.length*value)-1)] : null;
+    const tokens = {input:0,output:0};
+    for (const reply of replies) for (const request of reply.requests) {
+      tokens.input += request.tokens.prompt_tokens ?? request.tokens.promptTokenCount ?? 0;
+      tokens.output += request.tokens.completion_tokens ?? ((request.tokens.candidatesTokenCount || 0) + (request.tokens.thoughtsTokenCount || 0));
+    }
+    return {version:1,started_at:this.startedAt,exported_at:new Date().toISOString(),language:this.language,
+      human_voice_validated:false,history_truncated:this.truncated,
+      latency_metric:'microphone release to first browser playing event; not hardware audibility',
+      first_audio:{samples:samples.length,p50_seconds:percentile(.5),p95_seconds:percentile(.95)},
+      reported_llm_tokens:tokens,submitted_speech_usage:this.speechUsage,
+      metering_note:'Submitted/reported units, not an invoice. Interrupted requests may still incur charges. Truncated history excludes earlier LLM totals.',
+      entries:this.entries};
+  }
+}

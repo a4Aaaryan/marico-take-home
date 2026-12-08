@@ -10,6 +10,19 @@ One [synthetic Sarvam round-trip](results/stage2_sarvam_stream_probe.json) passe
 
 The first cloud microphone trial understood identity and permission, then hit **Groq HTTP 429** while composing the restock response. The saved turn reports a 37-second provider retry delay; permission remained granted and the cart was empty. Recovery now explains the quota pause, preserves state and does not reinterpret that turn through local fallback. Earlier-stage tools and account facts are sent more selectively to reduce token use. These changes pass offline checks; an uninterrupted live cloud order remains unverified, and Groq Free is not yet a dependable panel-demo provider.
 
+**Stage 3 implementation checkpoint:** cross-sell acceptance can resolve “that one”; declining restores the main-item reference, and accepted offers stop appearing as pending. Common Hindi/Hinglish counts are normalised before quantity validation. Model instructions handle stock/budget objections respectfully and avoid inserting offers before a requested summary. These are offline implementation checks, not a claim of measured conversational quality.
+
+For manual testing, expand **Review this test call → Download call review**. The local JSON contains the transcript, state/tool outcomes, provider errors, first-audio p50/p95, reported LLM tokens and submitted speech units for this call. It excludes raw audio and session credentials; conversation text is included. A new call replaces the review. Browser `playing` timing approximates first audio and includes autoplay/network delays; submitted units are not an invoice. [Browser review checks](results/stage3_browser_review.json) and [streaming regressions](results/stage3_browser_stream.json) use synthetic audio with no API calls.
+
+| Language | Workbook retailers | Current readiness |
+|---|---:|---|
+| English | 0 preferred | Candidate; human review pending |
+| Hindi / Hinglish | 30 prefer Hindi | Candidate; select Hindi for mixed speech; human review pending |
+| Tamil | 15 | Full conversation/readback path not implemented |
+| Other workbook languages | 55 | Full conversation/readback paths not implemented |
+
+**Stage 3 remains open:** complete unscripted human sales journeys, listening/pronunciation checks and real first-audio measurements after reliable provider access is available. No regional-language quality or latency target is claimed.
+
 ## Historical local checkpoint: Stage 9 — integration evidence and submission preparation
 
 The live browser now uses **state-aware Qwen interpretation on every open conversational turn**, including identity, permission, questions, preferences, callbacks, corrections and order approval. The model receives the last question and bounded recent dialogue. A natural answer is not checked against an acceptance phrase list. The diagnostic rule interpreter remains available for deterministic regression tests; it is not the live conversational route.

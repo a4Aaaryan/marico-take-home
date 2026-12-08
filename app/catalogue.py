@@ -16,6 +16,11 @@ NUMBER_WORDS = {
     'एक':1,'दो':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,'छह':6,'सात':7,'आठ':8,'नौ':9,
     'दस':10,'ग्यारह':11,'बारह':12,'तेरह':13,'चौदह':14,'पंद्रह':15,'पन्द्रह':15,
     'सोलह':16,'सत्रह':17,'अठारह':18,'उन्नीस':19,'बीस':20,
+    'चौबीस':24,'पच्चीस':25,'तीस':30,'चालीस':40,'पचास':50,'साठ':60,'सत्तर':70,'अस्सी':80,'नब्बे':90,
+    'ek':1,'teen':3,'char':4,'chaar':4,'panch':5,'paanch':5,'chhe':6,'saat':7,'aath':8,'nau':9,
+    'das':10,'gyarah':11,'barah':12,'terah':13,'chaudah':14,'pandrah':15,'pandra':15,
+    'solah':16,'satrah':17,'atharah':18,'unnis':19,'bees':20,'pachis':25,'pachchis':25,
+    'tees':30,'chalis':40,'chaalis':40,'pachas':50,'pachaas':50,
 }
 
 
@@ -77,6 +82,11 @@ def quantity_and_unit(text: str) -> tuple[int | None,str,str]:
     text=normalise(text)
     # In these Hindi imperative phrases, 'दो' means 'please give', not 2.
     text=text.replace('भेज दो','भेज').replace('दे दो','दे').replace('कर दो','कर')
+    text=re.sub(r'\b(?:bhej|de|kar)\s+do\b',lambda m:m[0].rsplit(' ',1)[0],text)
+    text=re.sub(r'\b(?:botal(?:en|ein|on)?|botlein)\b','bottles',text)
+    text=re.sub(r'\bpackets?\b','packs',text)
+    # Roman "do" can be English or Hindi. Only a following count unit makes it 2.
+    text=re.sub(r'\bdo\s+(?=packs?\b|bottles?\b|pieces?\b|units?\b|पीस|पैक|बोतल)', '2 ', text)
     if re.search(r'\b(few|some|several|couple|more than last|thoda|kuch)\b|कुछ|थोड़ा|पिछली बार से',text):
         return None,'sellable_unit',text
     if re.search(r'(?<!\w)-\s*\d|\d+\s*[./]\s*\d+',text):

@@ -49,7 +49,7 @@ class SpeechStream:
                 'epoch': self.epoch, 'nbytes': len(self.data),
                 'timings': {'tts_first_chunk_seconds': first_chunk,
                             'tts_complete_seconds': perf_counter() - started},
-                'speech_usage': self.call.voice.usage() if callable(getattr(self.call.voice, 'usage', None)) else {}})
+                'speech_usage': self.call.speech_usage()})
         except asyncio.CancelledError:
             raise
         except Exception:

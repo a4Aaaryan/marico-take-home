@@ -1,10 +1,11 @@
 import {Recorder} from './audio.js';
+import {CallReview} from './review.js';
 
 const $ = id => document.getElementById(id);
 const state = {socket: null, call: false, busy: false, ending: false, awaitingStop: false,
   response: null, audio: null, lastAudio: null, pending: null, recorder: null, recording: false,
   opening: false, wantRecord: false, captureGeneration: 0, minEpoch: 0, bootstrap: null, startingAccount: false,
-  speechEndedAt: null};
+  speechEndedAt: null, uploadAckSeconds: null, review: new CallReview()};
 let recordingTimer, stopWaiters = [];
 const money = paise => new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR'}).format(paise / 100);
 const inboundMode = () => $('call-mode').value === 'inbound_assistance';
@@ -36,6 +37,7 @@ function controls() {
   $('end').disabled = !state.call || state.ending;
   $('play').hidden = !(state.audio?.blocked || (!state.audio && state.lastAudio)) || state.awaitingStop || state.ending || state.busy || state.recording || state.opening;
   $('play').textContent = state.audio?.blocked ? 'Play reply' : 'Replay reply';
+  $('download-review').disabled = state.review.entries.length === 0;
 }
 function bubble(speaker, text, detail) {
   $('empty-conversation')?.remove();
@@ -143,6 +145,7 @@ function showResponse(response) {
 function silence() {
   const current = state.audio || state.lastAudio; state.audio = state.lastAudio = null;
   if (current) {
+    if (!current.acknowledged) current.review.interrupted = true;
     current.element.onended = current.element.onerror = null;
     current.element.onplay = current.element.onplaying = current.element.onseeking = current.element.onratechange = current.element.onvolumechange = null;
     current.element.pause(); current.element.removeAttribute('src'); current.element.load();
@@ -180,9 +183,11 @@ function receiveAudio(meta, bytes = null) {
   const processing = meta.response.dialogue?.wording === 'backend_fallback' ? 'Conversation paused' : cloudNames[meta.response.dialogue?.provider] ? `${cloudNames[meta.response.dialogue.provider]} conversation` : meta.response.dialogue?.model_called ? 'local AI conversation' : 'Assistant voice';
   const timing = streamed ? `Preparing streamed voice · ${processing}` : meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
+  const review = state.review.reply(meta);
+  if (state.uploadAckSeconds !== null) review.timings.release_to_server_ack_seconds = state.uploadAckSeconds;
   const url = streamed ? meta.url : URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
   element.src = url; element.muted = false; element.volume = 1; element.playbackRate = 1;
-  const current = {element,url,meta,blobUrl:!streamed,streamComplete:!streamed,blocked:false,acknowledged:false}; state.audio = state.lastAudio = current;
+  const current = {element,url,meta,review,blobUrl:!streamed,streamComplete:!streamed,blocked:false,acknowledged:false}; state.audio = state.lastAudio = current;
   const readback = ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code);
   $('voice-output').hidden = false;
   element.onplay = () => {
@@ -194,9 +199,11 @@ function receiveAudio(meta, bytes = null) {
     if (streamed && timingNode && state.speechEndedAt === null) timingNode.textContent = `Streamed voice · ${processing}`;
     if (!current.firstPlayed && state.speechEndedAt !== null) {
       const elapsed = (performance.now() - state.speechEndedAt) / 1000;
+      review.timings.first_audio_seconds = Number(elapsed.toFixed(3));
       if (timingNode) timingNode.textContent = `${elapsed.toFixed(1)} s to first audio · ${processing}`;
       state.speechEndedAt = null;
     }
+    if (!current.firstPlayed) current.playingAt = performance.now();
     current.firstPlayed = true;
   };
   const invalidateSkippedSummary = () => {
@@ -212,6 +219,8 @@ function receiveAudio(meta, bytes = null) {
     if (readback && !current.acknowledged && (element.muted || element.volume === 0 || element.playbackRate !== 1)) { invalidateSkippedSummary(); return; }
     if (readback && !current.acknowledged && !current.firstPlayed) return;
     state.audio = null;
+    if (!review.playback_completed && current.playingAt) review.timings.playback_seconds = Number(((performance.now()-current.playingAt)/1000).toFixed(3));
+    review.playback_completed = true;
     try {
       if (!current.acknowledged) {
         current.acknowledged = true;
@@ -271,6 +280,7 @@ async function finishRecording(discard = false) {
   if (!state.recording) { controls(); return; }
   state.recording = false;
   state.speechEndedAt = discard ? null : performance.now();
+  state.uploadAckSeconds = null;
   const recorder = state.recorder, generation = state.captureGeneration; state.recorder = null;
   try {
     const bytes = await recorder.finish(discard);
@@ -289,8 +299,9 @@ function endCall() {
   try { send({type:'end'}); } catch (error) { state.socket?.close(); notice(error.message,'error'); }
 }
 async function startCall() {
+  state.review.begin($('language').value);
   state.call = true; state.busy = true; state.ending = state.awaitingStop = false;
-  state.speechEndedAt = null;
+  state.speechEndedAt = null; state.uploadAckSeconds = null;
   state.response = null; state.minEpoch = 0;
   $('conversation').replaceChildren(); $('outcome-card').hidden = true;
   $('suggestions-card').hidden = true; $('suggestions').replaceChildren();
@@ -329,16 +340,22 @@ async function startCall() {
       if (event.response.code === 'VERIFY_IDENTITY') loadSchedule().catch(() => {});
     }
     if (event.type === 'audio_stream_complete') {
+      state.review.usage(event.speech_usage);
       const current = state.lastAudio;
       if (current && current.meta.audio_id === event.audio_id && current.meta.epoch === event.epoch) {
         current.streamComplete = true;
+        Object.assign(current.review.timings,event.timings || {});
         if (current.element.ended) current.element.onended?.();
       }
     }
-    if (event.type === 'processing') { state.busy = true; activity(event.phase === 'starting' ? 'Preparing assistant voice' : 'Understanding your request',true); }
+    if (event.type === 'processing') {
+      if (event.phase === 'listening' && state.speechEndedAt !== null) state.uploadAckSeconds = Number(((performance.now()-state.speechEndedAt)/1000).toFixed(3));
+      state.busy = true; activity(event.phase === 'starting' ? 'Preparing assistant voice' : 'Understanding your request',true);
+    }
     if (event.type === 'ready' && !state.awaitingStop && !state.ending) state.busy = false;
     if (event.type === 'stopping') { state.awaitingStop = true; state.minEpoch = event.epoch; }
     if (event.type === 'stopped') {
+      state.review.usage(event.speech_usage);
       state.minEpoch = event.epoch; state.awaitingStop = state.busy = false;
       if (event.response) showResponse(event.response);
       const committed = event.response?.outcome?.kind === 'order';
@@ -347,11 +364,13 @@ async function startCall() {
     }
     if (event.type === 'snapshot') showResponse(event.response);
     if (event.type === 'playback_accepted' && event.accepted) {
+      if (state.lastAudio?.meta.audio_id === event.audio_id) state.lastAudio.review.playback_acknowledged = true;
       if (state.response) showResponse({...state.response,state:event.state});
       if (event.state === 'AWAITING_CONFIRMATION') notice('Full readback complete. Explicitly confirm, or speak a correction.');
     }
-    if (event.type === 'error') { notice(event.message,'error'); if (event.code !== 'TURN_BUSY') state.busy = false; activity('Needs attention'); }
+    if (event.type === 'error') { state.review.error(event); notice(event.message,'error'); if (event.code !== 'TURN_BUSY') state.busy = false; activity('Needs attention'); }
     if (event.type === 'ended') {
+      state.review.usage(event.speech_usage);
       if (event.response) showResponse(event.response);
       state.call = state.ending = state.busy = state.awaitingStop = false;
       resolveStops(new Error('Call ended.')); activity('Call ended'); notice('Call ended. Choose a retailer to begin another conversation.');
@@ -444,6 +463,11 @@ $('start').addEventListener('click',startCall);
 $('end').addEventListener('click',endCall);
 $('stop').addEventListener('click',() => requestStop().catch(error => notice(error.message,'error')));
 $('play').addEventListener('click',playCurrent);
+$('download-review').addEventListener('click',() => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state.review.export(),null,2)],{type:'application/json'}));
+  const link = document.createElement('a'); link.href = url; link.download = 'marico-call-review.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
 $('contact').addEventListener('change',retailerChanged);
 $('language').addEventListener('change',retailerChanged);
 $('call-mode').addEventListener('change',() => { $('inquiry-card').hidden = true; $('memory-card').hidden = true; $('suggestions-card').hidden = true; populateContacts(); });

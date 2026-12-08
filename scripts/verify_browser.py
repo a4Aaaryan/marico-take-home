@@ -70,11 +70,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel',choices=['msedge','chrome','chromium'],default='msedge')
     parser.add_argument('--stage',type=int,choices=[5,6,7,8,9],default=5)
+    parser.add_argument('--results-dir',type=Path,help='Separate evidence directory for a later regression checkpoint')
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     from playwright.sync_api import sync_playwright
     settings, root = load_settings()
-    results = root/'results'; results.mkdir(exist_ok=True)
+    results = root/(args.results_dir or Path('results')); results.mkdir(parents=True,exist_ok=True)
     report = {'stage':args.stage,'scope':'real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller, contact scheduling disabled for isolated transport regressions',
               'browser_channel':args.channel,'microphone':'browser synthetic device only; ambient microphone never opened',
               'output':'synthetic silent WAV, browser muted; no human listening',
@@ -97,10 +98,10 @@ def main():
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
                 page.screenshot(path=str(results/f'stage{args.stage}_desktop.png'),full_page=True)
                 assert page.locator('#coverage').inner_text()=='0 / 100 retailers'
-                page.locator('summary').click()
+                page.locator('.language-card summary').click()
                 assert page.locator('#languages').get_by_text('Tamil · 15 retailers',exact=True).is_visible()
                 assert page.locator('#languages .language-row').count()==11
-                page.locator('summary').click()
+                page.locator('.language-card summary').click()
                 report['checks']['language_gaps_visible']=True
                 assert page.evaluate("""async () => {
                     const {pcm16} = await import('/static/audio.js');
@@ -181,6 +182,23 @@ def main():
                 page.screenshot(path=str(results/f'stage{args.stage}_confirmed.png'),full_page=True)
                 page.locator('#end').click()
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
+                if args.stage>=9:
+                    page.get_by_text('Review this test call',exact=True).click()
+                    with page.expect_download() as downloaded:
+                        page.locator('#download-review').click()
+                    review = json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8'))
+                    assert any(item.get('code')=='ORDER_CAPTURED' for item in review['entries'])
+                    assert review['first_audio']['samples'] >= 4
+                    assert review['first_audio']['p50_seconds'] >= 0
+                    assert review['human_voice_validated'] is False
+                    def keys(value):
+                        if isinstance(value,dict):
+                            return set(value).union(*(keys(item) for item in value.values()))
+                        if isinstance(value,list):
+                            return set().union(*(keys(item) for item in value))
+                        return set()
+                    assert not keys(review).intersection({'token','session_id','audio_id','summary','account_token'})
+                    report['checks']['call_review_download_has_transcript_timings_without_capabilities']=True
                 if args.stage>=9:
                     page.locator('#contact').select_option('TEST-0042')
                     page.locator('#start').click(); ready(page)

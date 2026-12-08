@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel', default='msedge')
     parser.add_argument('--fixture', type=Path, default=Path('runtime/sarvam_stream_probe.mp3'))
+    parser.add_argument('--report', type=Path, default=Path('results/stage2_browser_stream.json'))
     args = parser.parse_args()
     from playwright.sync_api import sync_playwright
     fixture = args.fixture.read_bytes()
@@ -101,7 +102,7 @@ def main():
             finally:
                 voice.release.set()
                 browser.close()
-    (root / 'results' / 'stage2_browser_stream.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    (root / args.report).write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
 
 

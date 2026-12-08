@@ -34,6 +34,8 @@ packs, quantities, delivery promises or completed writes. Tool errors are facts:
 Get product/pack/quantity right, including contextual 'that one' and corrections. Never guess ambiguous variants.
 Combined requests may need multiple tools. Set is the NEW TOTAL; add means EXTRA. Do not edit conditional requests.
 Only offer supported in-stock suggestions, once; a declined offer preserves the main order. No pressure to buy.
+Respect an existing-stock or budget objection; ask what is actually needed instead of repeating a recommendation.
+If asked for a summary, proceed to the summary without inserting an offer. If busy, offer a callback without a sales pitch.
 When ready, prepare_order_summary. Its exact full text will be spoken by the server. A correction needs a NEW summary.
 Confirm only an unconditional approval of a previously completed readback; questions/conditions are not approval.
 If a previous readback was interrupted, offer a fresh one; never loop with a generic question or claim completion.
@@ -416,6 +418,9 @@ class ToolAgentDialogue:
                 raise
         if name == 'get_offer':
             response = self._offer(token)
+            suggestion = response.get('recommendation')
+            if suggestion and suggestion.get('kind') != 'trade_up':
+                self._agent_references[token] = [suggestion['sku_id']]
             return {'offer': response.get('recommendation'), 'result': response['reply']}, response
         if name == 'decline_offer':
             offered = self._settings(token)['offered_sku']
@@ -423,6 +428,8 @@ class ToolAgentDialogue:
                 raise OrderError('NO_PENDING_OFFER', 'There is no pending suggestion to decline.')
             self.tools.reject_sku(token, offered)
             self._update(token, offered_sku=None)
+            lines = self.engine.cart(token).lines
+            self._agent_references[token] = [lines[0].sku_id] if len(lines) == 1 else []
             return {'declined': True, 'cart': cart_facts(self.engine.cart(token))}, None
         if name == 'prepare_order_summary':
             self.cancel_preference(token)
@@ -541,7 +548,8 @@ class ToolAgentDialogue:
             raise OrderError('CLARIFY_REMOVAL', 'Remove the whole line, or change its total quantity?')
         before = self.engine.session_state(token)['state']
         cart = self.engine.edit_cart(token, CartEdit(operation=args.operation, sku_id=product['sku_id'], quantity=args.quantity))
-        self._update(token, pending=None, failures=0)
+        self._update(token, pending=None, failures=0,
+                     offered_sku=None if self._settings(token)['offered_sku'] == product['sku_id'] else 'unchanged')
         self._agent_references[token] = [product['sku_id']]
         if before in {State.SUMMARY_PLAYING, State.AWAITING_CONFIRMATION}:
             summary = self.engine.prepare_summary(token, language=self._settings(token)['language'])

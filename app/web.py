@@ -38,6 +38,12 @@ class BrowserCall:
         self.connected = True
         self.ending = False
         self.send_lock = asyncio.Lock()
+        self.initial_speech_usage = self.voice.usage() if callable(getattr(self.voice, 'usage', None)) else {}
+
+    def speech_usage(self):
+        current = self.voice.usage() if callable(getattr(self.voice, 'usage', None)) else {}
+        return {key: round(max(0, value - self.initial_speech_usage.get(key, 0)), 3)
+                for key, value in current.items()}
 
     @property
     def busy(self):
@@ -52,7 +58,7 @@ class BrowserCall:
                 await self.ws.send_bytes(audio)
 
     async def error(self, code, message):
-        await self.send({'type':'error','code':code,'message':message})
+        await self.send({'type':'error','code':code,'message':message,'speech_usage':self.speech_usage()})
 
     def cancel_summary(self):
         if self.token:
@@ -65,7 +71,7 @@ class BrowserCall:
     async def stopped(self):
         await asyncio.to_thread(self.cancel_summary)
         response = await asyncio.to_thread(self.controller.snapshot,self.token) if self.token else None
-        await self.send({'type':'stopped','epoch':self.epoch,'ready':True,'response':response})
+        await self.send({'type':'stopped','epoch':self.epoch,'ready':True,'response':response,'speech_usage':self.speech_usage()})
 
     async def publish(self, reply, epoch):
         if epoch != self.epoch or self.ending:
@@ -76,7 +82,7 @@ class BrowserCall:
         self.outstanding = {'audio_id':audio_id,'summary':summary,'session_id':reply.response['session_id']}
         await self.send({'type':'audio_reply','epoch':epoch,'audio_id':audio_id,
                          'nbytes':len(reply.audio),'response':reply.response,
-                         'transcript':reply.transcript,'timings':reply.timings},reply.audio)
+                         'transcript':reply.transcript,'timings':reply.timings,'speech_usage':self.speech_usage()},reply.audio)
 
     async def publish_stream(self, response, transcript, timings, epoch):
         if epoch != self.epoch or self.ending:
@@ -235,7 +241,7 @@ class BrowserCall:
                 if self.token:
                     response = await asyncio.to_thread(self.controller.end_call,self.token,reason=reason)
                     with suppress(WebSocketDisconnect,RuntimeError):
-                        await self.send({'type':'ended','response':response})
+                        await self.send({'type':'ended','response':response,'speech_usage':self.speech_usage()})
                 if self.runtime.owner is self:
                     self.runtime.owner = None
                 if self.connected:

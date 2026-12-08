@@ -1,0 +1,11 @@
+{
+  "scope": "browser transport; fixed synthetic speech, no LLM or provider requests",
+  "human_voice_validated": false,
+  "checks": [
+    "browser plays MP3 before stream EOF; approval remains locked",
+    "natural browser end after EOF acknowledges the readback",
+    "replay uses cached audio; stopping replay preserves the earlier completed readback",
+    "midstream failure discards readback approval"
+  ],
+  "passed": true
+}

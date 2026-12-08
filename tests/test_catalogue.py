@@ -24,6 +24,12 @@ from tests.conversation_helpers import verified_call
     ('Send -2 pieces of P001',None,'sellable_unit'),
     ('Send 10 of P001 and 5 of P002',None,'sellable_unit'),
     ('Parachute 500 ml',None,'sellable_unit'),
+    ('Parachute 500 ml ki pandrah botalen bhej do',15,'sellable_unit'),
+    ('P001 ke do packets de do',2,'sellable_unit'),
+    ('P001 के पच्चीस पैक चाहिए',25,'sellable_unit'),
+    ('P001 ki tees botalen chahiye',30,'sellable_unit'),
+    ('Do you have Parachute 500 ml?',None,'sellable_unit'),
+    ('P001 ke kuch packs bhej do',None,'sellable_unit'),
 ])
 def test_critical_quantity_normalization_does_not_use_pack_numbers(text,quantity,unit):
     q,u,_=quantity_and_unit(text)

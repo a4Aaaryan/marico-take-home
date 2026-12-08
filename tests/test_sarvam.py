@@ -104,6 +104,8 @@ class StreamingVoice(ScriptVoice):
         super().__init__(lines)
         self.stream_calls = 0
         self.fail = fail
+    def usage(self):
+        return {'tts_requests':self.stream_calls,'submitted_tts_characters':self.stream_calls*20}
     async def stream_synthesize(self, text, language, *, cancelled):
         self.stream_calls += 1
         yield b'ID3-first-chunk'
@@ -140,6 +142,7 @@ def start_streaming(client, ws):
 
 def test_browser_stream_eof_replay_and_readback_gate(controller):
     voice = StreamingVoice(['yes', 'yes', 'Send ten P001 bottles.', 'summary', 'yes'])
+    voice.stream_calls = 7  # Earlier calls must not be included in this call's meter.
     with client_for(controller, voice) as client:
         with client.websocket_connect('/ws', headers={'origin': 'http://127.0.0.1:8000'}) as ws:
             summary = start_streaming(client, ws)
@@ -148,6 +151,7 @@ def test_browser_stream_eof_replay_and_readback_gate(controller):
             assert client.get(summary['url'], headers={'sec-fetch-site': 'cross-site'}).status_code == 403
             assert client.get(summary['url'], headers={'range': 'bytes=20-'}).status_code == 416
             assert fetch_and_play(client, ws, summary)['state'] == 'AWAITING_CONFIRMATION'
+            assert client.app.state.runtime.owner.speech_usage()['tts_requests'] == 5
             calls = voice.stream_calls
             assert client.get(summary['url']).status_code == 200 and voice.stream_calls == calls
             audio(ws, 5)
