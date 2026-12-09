@@ -62,6 +62,7 @@ class AgentSettings(BaseModel):
     cooldown_seconds: int = Field(default=60, ge=10, le=600)
     max_output_tokens: int = Field(default=1024, ge=128, le=2048)
     max_requests_per_turn: int = Field(default=4, ge=1, le=5)
+    max_repair_requests_per_turn: int = Field(default=1, ge=0, le=1)
     max_tools_per_turn: int = Field(default=10, ge=1, le=16)
     max_requests_per_call: int = Field(default=80, ge=1, le=200)
     local_fallback: bool = True

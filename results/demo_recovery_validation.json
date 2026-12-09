@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "unique_focused_cases_passed": 13,
+  "failures": 0,
+  "scope": "Scripted actors/verifiers and HTTP-mocked provider flows; not live semantic acceptance",
+  "checkpoints": {"focused_recovery":12,"final_acknowledgement_paths":2,"overlap":1},
+  "coverage": ["order generation/verification failure acknowledges exact receipt once", "callback and preference acknowledgements", "backend confirmation questions survive unrelated question memory", "ambiguous assent after product detour cannot capture", "explicit target approval after clarification", "unannotated product-price assertion is checked and repaired in five bounded requests", "call budget reserved before capture", "ordinary noncommercial reply remains one request", "corrected displayed review binding", "AIRouter/Groq mocked journeys"],
+  "paid_api_requests": 0,
+  "new_api_cost_usd": 0,
+  "broad_regression_suite_run": false,
+  "tts_enabled": false,
+  "normal_request_limit":4,
+  "absolute_turn_limit_with_one_verified_repair":5,
+  "overall_call_budget_increased":false,
+  "limitations":["Omitted claims outside commercial tool/review/receipt triggers can still escape checks.","Semantic verifiers use independent contexts of the same model and can make correlated mistakes.","Live conversation quality, multilingual interpretation, latency and billed cost are not established by these mocked checks."]
+}

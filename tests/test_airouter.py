@@ -73,8 +73,10 @@ def test_gateway_order_and_credit_failure_preserve_business_guards(workbook, tmp
     monkeypatch.setenv('AIROUTER_API_KEY','test-only-key')
     queue = [response('update_call_access',{'identity':'confirmed','permission':'granted','evidence':'I run this shop and can talk now.'}),
         response('respond',{'text':'What do you need?','claims':[]}),
+        response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted account context check'}),
         response('edit_cart',{'operation':'set','product':'P001','quantity':15,'evidence':'Send fifteen P001 bottles.'}),
         response('respond',{'text':'Your draft is updated. Shall I read it back?','claims':[]}),
+        response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted draft context check'}),
         response('prepare_order_summary'),response('confirm_order',{'assent':'affirmative'}),
         response('check_approval',{'decision':'approve','scope':'current_order','matches_target':True,'reason':'Scripted approval'}),
         response('respond',{'text':'Your order is captured. Is there anything else you need?','claims':['order_captured']}),

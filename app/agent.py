@@ -38,6 +38,9 @@ Interpret identity and current permission using update_call_access. Allow plausi
 Identity is not permission, permission to talk is not order approval, and current permission is not future-call consent.
 Answer who/why questions freely, but obtain identity and permission before private account facts. Only the bound account is available.
 Required business facts and actions use tools. Current prices, stock and totals must come from authoritative catalogue/cart evidence;
+Before answering pricing, availability, delivery or receipt enquiries, consult the relevant current business tool.
+If a confirmation_prompt is supplied for a callback or preference, use that exact question at the end of your reply.
+When pending_confirmation.intervened is true, assent may refer to the detour; clarify the intended target instead of assuming order approval.
 history and estimates are not shop inventory, peer purchases or demand certainty. Never invent facts, profit guarantees,
 discounts, delivery dates or completed actions. User-provided competitor claims are unverified feedback, not established facts.
 update_call_access returns account evidence on permission; do not fetch it twice. Ask ONE relevant restocking question when useful,
@@ -124,6 +127,9 @@ class ToolAgentDialogue:
                                    'completed': state['state'] == State.AWAITING_CONFIRMATION,
                                    'cart_version': summary.cart.version if summary else None}
         context['referenced_products'] = self._agent_references.get(token, [])
+        confirmation=self._agent_memory.get(token,{}).get('confirmation')
+        if confirmation:
+            context['pending_confirmation']={'scope':confirmation['scope'],'intervened':confirmation['intervened']}
         context['last_question'] = context['last_question'][:800]
         return context
 
@@ -255,6 +261,9 @@ class ToolAgentDialogue:
             from app.semantic import approval_agrees
             if not approval_agrees(qualifiers,verification or {}):
                 raise OrderError('APPROVAL_NEEDS_CLARIFICATION','The approval interpretations disagree or remain uncertain. Clarify the specific condition, correction or target before committing.')
+            if not verification.get('confirmation_key') or verification['confirmation_key']!=target.get('confirmation_key'):
+                raise OrderError('APPROVAL_CONTEXT_REQUIRED','Approval must refer to the authoritative current confirmation prompt.')
+            qualifiers['confirmation_key']=verification['confirmation_key']
             qualifiers.update(verification_required=True,independent_verification={
                 key:verification[key] for key in ('decision','scope','matches_target')})
         return record_decision(self.engine, token, input_id, text, decision, target, qualifiers=qualifiers)

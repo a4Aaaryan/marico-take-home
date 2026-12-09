@@ -33,7 +33,8 @@ def test_independent_approval_can_overrule_actor(agent_call,utterance,decision):
     verifier_message=next(messages for messages,tools in zip(m.seen,m.seen_tools) if tools=={'check_approval'})
     payload=json.loads(verifier_message[0]['parts'][0]['text'])
     assert payload['utterance']==utterance and 'review' in payload and 'preceding_question' in payload
-    assert set(payload)=={'utterance','review','preceding_question','proposed_decision'}
+    assert set(payload)=={'utterance','review','preceding_question','proposed_decision','confirmation_context'}
+    assert payload['preceding_question']==summary['reply']
     if decision!='approve':
         assert scalar(c,'SELECT SUM(available_units) FROM inventory')==before
         assert result['dialogue']['tools'][0]['code']=='APPROVAL_NEEDS_CLARIFICATION'
@@ -61,6 +62,7 @@ def test_missing_approval_verification_never_commits(agent_call,monkeypatch,fail
 def test_matching_annotation_cannot_excuse_wrong_entity_prose(agent_call):
     c,m,token=agent_call
     ready(c,m,token)
+    m.settings.max_repair_requests_per_turn=0
     m.verifier_queue=[{'supported':False,'reason':'mismatched_entity','detail':'Saffola evidence does not price Set Wet.'}]
     result=say(c,m,token,'Compare the prices of the oil and gel.',[call('get_products',query='')],
         [call('respond',text='Set Wet Hair Gel 250 g costs INR 168.00.',claims=[],
@@ -84,7 +86,10 @@ def test_plain_text_after_commit_does_not_bypass_commitment_check(agent_call):
                [{'text':'The order is captured and delivery is guaranteed tomorrow.'}])
     assert scalar(c,'SELECT COUNT(*) FROM orders')==1
     assert 'tomorrow' not in result['reply'] and result['outcome']['kind']=='order'
-    assert result['dialogue']['error']=='REPLY_VERIFICATION_REJECTED'
+    assert result['dialogue']['response_error']=='REPLY_VERIFICATION_REJECTED'
+    assert result['dialogue']['authoritative_acknowledgement']
+    receipt=result['outcome']['receipt']
+    assert receipt['order_id'] in result['reply'] and f"{receipt['total_paise']/100:.2f}" in result['reply']
     assert result['dialogue']['request_attempts']==4
 
 

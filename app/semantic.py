@@ -69,6 +69,10 @@ def validated_decision(conn, session, decision_id, text, *, scope, input_id=None
             return False
         if qualifiers.get('verification_required') and not approval_agrees(qualifiers,qualifiers.get('independent_verification',{})):
             return False
+        if qualifiers.get('verification_required') and (
+            not qualifiers.get('confirmation_key') or qualifiers['confirmation_key']!=target.get('confirmation_key')
+        ):
+            return False
     elif re.search(r"\b(?:if|unless|but|not yet)\b|\bprovided that\b|^(?:wait|hold on)\b|\b(?:do not|don.t)\s+(?:place|confirm|save|book|proceed)|subject to|only when|अगर|लेकिन|शर्त|मत करें|पुष्टि नहीं",text,re.I):
         return False
     if scope=='order':
