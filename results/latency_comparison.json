@@ -1,0 +1,406 @@
+{
+  "scope": "Offline scripted request paths and serialized AIRouter-compatible Luna payload sizes. Not live token counts, costs, latency or semantic quality.",
+  "paid_api_requests": 0,
+  "profiles": {
+    "baseline": {
+      "conversation": {
+        "requests": 1,
+        "serialized_request_bytes": 39026,
+        "system_bytes": 9568,
+        "context_bytes": 5398,
+        "schema_bytes": 23141,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "language_switch": {
+        "requests": 1,
+        "serialized_request_bytes": 39016,
+        "system_bytes": 9568,
+        "context_bytes": 5388,
+        "schema_bytes": 23141,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "simple_edit": {
+        "requests": 3,
+        "serialized_request_bytes": 90535,
+        "system_bytes": 22101,
+        "context_bytes": 16041,
+        "schema_bytes": 47141,
+        "tool_result_bytes": 2437,
+        "code": "CART_UPDATED"
+      },
+      "multi_edit": {
+        "requests": 4,
+        "serialized_request_bytes": 136808,
+        "system_bytes": 31669,
+        "context_bytes": 22440,
+        "schema_bytes": 70282,
+        "tool_result_bytes": 7575,
+        "code": "CART_UPDATED"
+      },
+      "price_enquiry": {
+        "requests": 3,
+        "serialized_request_bytes": 88472,
+        "system_bytes": 22101,
+        "context_bytes": 15198,
+        "schema_bytes": 47141,
+        "tool_result_bytes": 1610,
+        "code": "CONVERSATION"
+      },
+      "readback": {
+        "requests": 1,
+        "serialized_request_bytes": 41774,
+        "system_bytes": 9568,
+        "context_bytes": 8146,
+        "schema_bytes": 23141,
+        "tool_result_bytes": 0,
+        "code": "SUMMARY_PLAYING"
+      },
+      "approval": {
+        "requests": 2,
+        "serialized_request_bytes": 44837,
+        "system_bytes": 10864,
+        "context_bytes": 9197,
+        "schema_bytes": 23593,
+        "tool_result_bytes": 0,
+        "code": "ORDER_CAPTURED"
+      }
+    },
+    "compact_only": {
+      "conversation": {
+        "requests": 1,
+        "serialized_request_bytes": 38742,
+        "system_bytes": 9568,
+        "context_bytes": 5114,
+        "schema_bytes": 23141,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "language_switch": {
+        "requests": 1,
+        "serialized_request_bytes": 38732,
+        "system_bytes": 9568,
+        "context_bytes": 5104,
+        "schema_bytes": 23141,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "simple_edit": {
+        "requests": 3,
+        "serialized_request_bytes": 88759,
+        "system_bytes": 22101,
+        "context_bytes": 15473,
+        "schema_bytes": 47141,
+        "tool_result_bytes": 1315,
+        "code": "CART_UPDATED"
+      },
+      "multi_edit": {
+        "requests": 4,
+        "serialized_request_bytes": 132075,
+        "system_bytes": 31669,
+        "context_bytes": 21588,
+        "schema_bytes": 70282,
+        "tool_result_bytes": 3972,
+        "code": "CART_UPDATED"
+      },
+      "price_enquiry": {
+        "requests": 3,
+        "serialized_request_bytes": 86760,
+        "system_bytes": 22101,
+        "context_bytes": 14630,
+        "schema_bytes": 47141,
+        "tool_result_bytes": 542,
+        "code": "CONVERSATION"
+      },
+      "readback": {
+        "requests": 1,
+        "serialized_request_bytes": 41365,
+        "system_bytes": 9568,
+        "context_bytes": 7737,
+        "schema_bytes": 23141,
+        "tool_result_bytes": 0,
+        "code": "SUMMARY_PLAYING"
+      },
+      "approval": {
+        "requests": 2,
+        "serialized_request_bytes": 44428,
+        "system_bytes": 10864,
+        "context_bytes": 8788,
+        "schema_bytes": 23593,
+        "tool_result_bytes": 0,
+        "code": "ORDER_CAPTURED"
+      }
+    },
+    "tools_only": {
+      "conversation": {
+        "requests": 1,
+        "serialized_request_bytes": 31400,
+        "system_bytes": 9568,
+        "context_bytes": 5398,
+        "schema_bytes": 15639,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "language_switch": {
+        "requests": 1,
+        "serialized_request_bytes": 31390,
+        "system_bytes": 9568,
+        "context_bytes": 5388,
+        "schema_bytes": 15639,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "simple_edit": {
+        "requests": 3,
+        "serialized_request_bytes": 75283,
+        "system_bytes": 22101,
+        "context_bytes": 16041,
+        "schema_bytes": 32137,
+        "tool_result_bytes": 2437,
+        "code": "CART_UPDATED"
+      },
+      "multi_edit": {
+        "requests": 4,
+        "serialized_request_bytes": 113930,
+        "system_bytes": 31669,
+        "context_bytes": 22440,
+        "schema_bytes": 47776,
+        "tool_result_bytes": 7575,
+        "code": "CART_UPDATED"
+      },
+      "price_enquiry": {
+        "requests": 3,
+        "serialized_request_bytes": 73220,
+        "system_bytes": 22101,
+        "context_bytes": 15198,
+        "schema_bytes": 32137,
+        "tool_result_bytes": 1610,
+        "code": "CONVERSATION"
+      },
+      "readback": {
+        "requests": 1,
+        "serialized_request_bytes": 35581,
+        "system_bytes": 9568,
+        "context_bytes": 8146,
+        "schema_bytes": 17041,
+        "tool_result_bytes": 0,
+        "code": "SUMMARY_PLAYING"
+      },
+      "approval": {
+        "requests": 2,
+        "serialized_request_bytes": 38644,
+        "system_bytes": 10864,
+        "context_bytes": 9197,
+        "schema_bytes": 17493,
+        "tool_result_bytes": 0,
+        "code": "ORDER_CAPTURED"
+      }
+    },
+    "batch_only": {
+      "conversation": {
+        "requests": 1,
+        "serialized_request_bytes": 42394,
+        "system_bytes": 9568,
+        "context_bytes": 5398,
+        "schema_bytes": 26454,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "language_switch": {
+        "requests": 1,
+        "serialized_request_bytes": 42384,
+        "system_bytes": 9568,
+        "context_bytes": 5388,
+        "schema_bytes": 26454,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "simple_edit": {
+        "requests": 3,
+        "serialized_request_bytes": 97271,
+        "system_bytes": 22101,
+        "context_bytes": 16041,
+        "schema_bytes": 53767,
+        "tool_result_bytes": 2437,
+        "code": "CART_UPDATED"
+      },
+      "multi_edit": {
+        "requests": 3,
+        "serialized_request_bytes": 101619,
+        "system_bytes": 22101,
+        "context_bytes": 16973,
+        "schema_bytes": 53767,
+        "tool_result_bytes": 5261,
+        "code": "CART_UPDATED"
+      },
+      "price_enquiry": {
+        "requests": 3,
+        "serialized_request_bytes": 95208,
+        "system_bytes": 22101,
+        "context_bytes": 15198,
+        "schema_bytes": 53767,
+        "tool_result_bytes": 1610,
+        "code": "CONVERSATION"
+      },
+      "readback": {
+        "requests": 1,
+        "serialized_request_bytes": 41774,
+        "system_bytes": 9568,
+        "context_bytes": 8146,
+        "schema_bytes": 23141,
+        "tool_result_bytes": 0,
+        "code": "SUMMARY_PLAYING"
+      },
+      "approval": {
+        "requests": 2,
+        "serialized_request_bytes": 44837,
+        "system_bytes": 10864,
+        "context_bytes": 9197,
+        "schema_bytes": 23593,
+        "tool_result_bytes": 0,
+        "code": "ORDER_CAPTURED"
+      }
+    },
+    "ack_only": {
+      "conversation": {
+        "requests": 1,
+        "serialized_request_bytes": 39433,
+        "system_bytes": 9568,
+        "context_bytes": 5398,
+        "schema_bytes": 23548,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "language_switch": {
+        "requests": 1,
+        "serialized_request_bytes": 39423,
+        "system_bytes": 9568,
+        "context_bytes": 5388,
+        "schema_bytes": 23548,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "simple_edit": {
+        "requests": 1,
+        "serialized_request_bytes": 39450,
+        "system_bytes": 9568,
+        "context_bytes": 5415,
+        "schema_bytes": 23548,
+        "tool_result_bytes": 0,
+        "code": "CART_UPDATED"
+      },
+      "multi_edit": {
+        "requests": 4,
+        "serialized_request_bytes": 138029,
+        "system_bytes": 31669,
+        "context_bytes": 22440,
+        "schema_bytes": 71503,
+        "tool_result_bytes": 7575,
+        "code": "CART_UPDATED"
+      },
+      "price_enquiry": {
+        "requests": 3,
+        "serialized_request_bytes": 89286,
+        "system_bytes": 22101,
+        "context_bytes": 15198,
+        "schema_bytes": 47955,
+        "tool_result_bytes": 1610,
+        "code": "CONVERSATION"
+      },
+      "readback": {
+        "requests": 1,
+        "serialized_request_bytes": 42181,
+        "system_bytes": 9568,
+        "context_bytes": 8146,
+        "schema_bytes": 23548,
+        "tool_result_bytes": 0,
+        "code": "SUMMARY_PLAYING"
+      },
+      "approval": {
+        "requests": 2,
+        "serialized_request_bytes": 45244,
+        "system_bytes": 10864,
+        "context_bytes": 9197,
+        "schema_bytes": 24000,
+        "tool_result_bytes": 0,
+        "code": "ORDER_CAPTURED"
+      }
+    },
+    "all": {
+      "conversation": {
+        "requests": 1,
+        "serialized_request_bytes": 34612,
+        "system_bytes": 9568,
+        "context_bytes": 5114,
+        "schema_bytes": 19080,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "language_switch": {
+        "requests": 1,
+        "serialized_request_bytes": 34602,
+        "system_bytes": 9568,
+        "context_bytes": 5104,
+        "schema_bytes": 19080,
+        "tool_result_bytes": 0,
+        "code": "CONVERSATION"
+      },
+      "simple_edit": {
+        "requests": 1,
+        "serialized_request_bytes": 34629,
+        "system_bytes": 9568,
+        "context_bytes": 5131,
+        "schema_bytes": 19080,
+        "tool_result_bytes": 0,
+        "code": "CART_UPDATED"
+      },
+      "multi_edit": {
+        "requests": 1,
+        "serialized_request_bytes": 34665,
+        "system_bytes": 9568,
+        "context_bytes": 5167,
+        "schema_bytes": 19080,
+        "tool_result_bytes": 0,
+        "code": "CART_UPDATED"
+      },
+      "price_enquiry": {
+        "requests": 3,
+        "serialized_request_bytes": 78500,
+        "system_bytes": 22101,
+        "context_bytes": 14630,
+        "schema_bytes": 39019,
+        "tool_result_bytes": 542,
+        "code": "CONVERSATION"
+      },
+      "readback": {
+        "requests": 1,
+        "serialized_request_bytes": 35579,
+        "system_bytes": 9568,
+        "context_bytes": 7737,
+        "schema_bytes": 17448,
+        "tool_result_bytes": 0,
+        "code": "SUMMARY_PLAYING"
+      },
+      "approval": {
+        "requests": 2,
+        "serialized_request_bytes": 38642,
+        "system_bytes": 10864,
+        "context_bytes": 8788,
+        "schema_bytes": 17900,
+        "tool_result_bytes": 0,
+        "code": "ORDER_CAPTURED"
+      }
+    }
+  },
+  "aggregate": {
+    "baseline_bytes": 480468,
+    "optimized_bytes": 291229,
+    "payload_reduction_percent": 39.39,
+    "baseline_requests": 15,
+    "optimized_requests": 10,
+    "reported_tokens": null,
+    "live_p50_seconds": null,
+    "live_p95_seconds": null
+  }
+}

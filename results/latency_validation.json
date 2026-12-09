@@ -1,0 +1,72 @@
+{
+  "branch": "full-duplex",
+  "paid_api_requests": 0,
+  "human_voice_validated": false,
+  "original_baseline": {
+    "passed": 554,
+    "failed": 14
+  },
+  "full_regression": {
+    "passed": 586,
+    "failed": 0,
+    "seconds": 319.31
+  },
+  "latest_control_checks": {
+    "passed": 6,
+    "failed": 0
+  },
+  "browser": {
+    "hands_free": {
+      "hands_free_multi_item_correction_and_fresh_display_review": true,
+      "ticket_insight_hindi_switch_capture_and_receipt_once": true,
+      "microphone_stays_live_during_processing_and_cancelled_work_reconciles": true,
+      "mute_releases_tracks_and_unmute_reopens_microphone": true,
+      "partial_final_delivery_cancellation_and_usage_export": true,
+      "push_to_talk_fallback_still_available": true,
+      "actual_local_playback_barge_in_under_150ms": true,
+      "pause_resume_merges_once_and_low_energy_noise_does_not_interrupt": true,
+      "stateful_44100_and_48000_resampling_to_20ms_pcm16": true
+    },
+    "push_to_talk_mock_tts": {
+      "language_gaps_visible": true,
+      "resampling_16_44_and_48khz_and_invalid_samples": true,
+      "reported_airouter_cost_is_retained_in_review": true,
+      "real_worklet_pcm_upload_and_grounded_draft": true,
+      "hold_to_interrupt_stops_before_new_capture": true,
+      "natural_end_gates_fresh_confirmation_and_corrected_order": true,
+      "autoplay_block_requires_play_button": true,
+      "microphone_denial_fails_without_turn": true,
+      "mobile_layout_without_horizontal_overflow": true,
+      "no_page_errors_or_external_requests": true
+    },
+    "provider_recovery": {
+      "ptt_timeout_cooldown_and_later_success_clear_processing": true,
+      "hands_free_displays_credit_failure_with_real_cause": true
+    }
+  },
+  "performance_comparison": "latency_comparison.json",
+  "live_latency_seconds": null,
+  "live_semantic_quality": null,
+  "defaults": "All four optimization flags off; TTS and full-duplex defaults unchanged.",
+  "limitations": [
+    "Synthetic audio and scripted actor/verifier, not human acceptance.",
+    "Synchronous cancelled provider requests still drain and may be billed.",
+    "Selective verification and completeness hints retain model-semantic risk.",
+    "Live p50/p95 and token reductions not measured."
+  ],
+  "existing_database_tables_preserved": 27,
+  "trial_instance": {
+    "url": "http://127.0.0.1:8000",
+    "latency": {
+      "instrumentation": true,
+      "compact_context": true,
+      "tool_subsets": true,
+      "cart_batch": true,
+      "cart_ack": true,
+      "soft_target_seconds": 8
+    },
+    "tts": "disabled",
+    "live_model_probed": false
+  },
+  "implementation_commit": "0d97472"
+}
