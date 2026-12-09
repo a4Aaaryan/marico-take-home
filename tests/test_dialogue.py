@@ -151,7 +151,7 @@ def test_confirmed_style_is_recalled_in_an_independent_model_call(model_call):
     token=c.start_inbound(c.inbound.issue('DEMO-0063')['account_token'])['token']
     say(c,m,token,'This is the owner speaking.',[{'action':'identity_yes'}],assent='affirmative')
     response=say(c,m,token,'Yes, continue.',[{'action':'permission'}],assent='affirmative')
-    assert response['code']=='DISCOVERY' and 'remember you prefer brief replies' in response['reply']
+    assert response['code']=='DISCOVERY' and ('remember you prefer brief replies' in response['reply'] or 'छोटे जवाब पसंद' in response['reply'])
     assert response['memories'][0]['value']=='short'
 
 

@@ -58,6 +58,9 @@ MIC_SCRIPT="""navigator.mediaDevices.getUserMedia=async()=>{
 
 def main():
     settings,root=load_settings(); settings.tts_enabled=False; settings.duplex.enabled=True
+    import sys
+    if '--optimize' in sys.argv:
+        for key in ('compact_context','tool_subsets','cart_batch','cart_ack'): setattr(settings.latency,key,True)
     report={'scope':'Actual Edge continuous AudioWorklet and WebSocket; synthetic microphone, fake realtime STT and scripted actor/verifier. Not human speech or live provider acceptance.',
         'paid_api_requests':0,'human_voice_validated':False,'checks':{},'console_errors':[]}
     try:

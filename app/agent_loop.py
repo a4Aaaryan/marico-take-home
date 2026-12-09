@@ -17,6 +17,8 @@ from app.semantic import approval_agrees
 from app.agent_ack import transaction_ack,cart_ack,catalogue_ack,catalogue_recovery
 from app.agent_confirmation import approval_context, confirmation_target, record_confirmation, proposal_wording, PROPOSALS
 from app.turn_execution import checkpoint,current_execution,TurnCancelled,reconciliation
+from app.latency import options,turn_timings
+from app.agent_batch import execute_batch,pending_edits,business_key
 
 
 def diagnostic_text(text,limit=1800):
@@ -36,6 +38,9 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     if uncertain or not text.strip():
         return c._response(token,c._msg(token,'unclear'),'UNCLEAR_INPUT')
     context = c._agent_context(token)
+    context_seconds=perf_counter()-started
+    tool_seconds=0
+    optimization=options(c)
     target = {'state':state['state'], 'pending':json.loads(c._settings(token)['pending_json'] or '{}')}
     summary = c._summary(token)
     if summary:
@@ -43,7 +48,10 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     facts, trace, metrics, rejected = [context], [], [], []
     bank = reply_facts(facts, context['language'])
     context['reply_facts'] = model_facts(bank)
-    messages = [{'role':'user','parts':[{'text':json.dumps({'session':context,'retailer':text},ensure_ascii=False,separators=(',',':'))}]}]
+    from app.agent_projection import Projection
+    projection=Projection(context,model_facts(bank))
+    messages = [{'role':'user','parts':[{'text':json.dumps({'session':projection.context if optimization.compact_context else context,'retailer':text},ensure_ascii=False,separators=(',',':'))}]}]
+    context_seconds=perf_counter()-started
     latest, response_only, repair_used, wrote = None, False, False, False
     completed = {}
     account_supplied = False
@@ -69,9 +77,13 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         nonlocal used, tool_calls_used
         checkpoint()
         if callable(getattr(agent,'check_available',None)):
-            agent.check_available()
+            try: agent.check_available()
+            except ProviderUnavailable as exc:
+                metrics.append({'request_index':len(metrics)+1,'purpose':purpose,'status':'locally_blocked',
+                                'error':exc.code,'seconds':0,'tokens':{},'possibly_billable':False})
+                raise
         if current_execution() and current_execution().on_phase:
-            current_execution().on_phase('verifying' if purpose!='conversation' else 'thinking')
+            current_execution().on_phase('verifying' if purpose in {'approval_verification','reply_verification'} else 'thinking')
         if used >= base_limit and not (repair_used and purpose=='reply_verification' and used<hard_limit):
             raise ProviderUnavailable('TURN_REQUEST_LIMIT')
         count = c._agent_requests.get(token,0)
@@ -79,24 +91,30 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             raise ProviderUnavailable('CALL_REQUEST_LIMIT')
         used += 1
         c._agent_requests[token] = count + 1
-        if purpose=='conversation':
+        if purpose not in {'approval_verification','reply_verification'}:
             system += '\nActive language: '+c._settings(token)['language']+'. Choose reply_language from this utterance and explicit requests; active language is a default, not a lock.'
             if language_decision:
                 system += ' This turn has chosen '+language_decision['language']+'; keep that language decision for the remaining calls and reply.'
         try:
             content, usage = agent.generate(messages,tools,system)
         except ProviderUnavailable as exc:
+            usage=exc.details.pop('request_usage',None)
+            if usage is None: usage={'seconds':0,'tokens':{},'status':'failed','error':exc.code,'possibly_billable':True}
+            metrics.append({**usage,'request_index':len(metrics)+1,'purpose':purpose})
             if current_execution():
                 current_execution().provider_failure={'error':exc.code,'provider_details':exc.details}
             raise
-        metrics.append({**usage,'purpose':purpose})
+        metrics.append({**usage,'request_index':len(metrics)+1,'purpose':purpose,'status':usage.get('status','completed'),
+                        'advertised_tool_count':len(tools),'business_operations':0})
         for part in content.get('parts',[]):
             if part.get('functionCall',{}).get('name')=='respond':
                 generated.append(diagnostic_text(str(part['functionCall'].get('args',{}).get('text','')),limit=4000))
             elif part.get('text') and not part.get('thought'):
                 generated.append(diagnostic_text(part['text'],limit=4000))
         checkpoint()
-        tool_calls_used += sum('functionCall' in part for part in content.get('parts',[]))
+        tool_calls_used += sum(len(part['functionCall'].get('args',{}).get('edits',[])) or 1
+            if part.get('functionCall',{}).get('name')=='edit_cart_batch' else 1
+            for part in content.get('parts',[]) if 'functionCall' in part)
         if tool_calls_used > agent.settings.max_tools_per_turn:
             raise ProviderUnavailable('TURN_TOOL_LIMIT')
         return content
@@ -122,7 +140,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     def finish(response, wording=None, error=None):
         checkpoint()
         execution=current_execution()
-        if execution and execution.enforce_presentation:
+        if execution:
             response.update(response_id=execution.response_id,generation=execution.generation)
             c.delivery.generated(execution.response_id,execution.generation)
         record_confirmation(c,token,response,text)
@@ -139,6 +157,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         result['dialogue']['verification'] = verification_log
         result['dialogue']['generated_responses']=generated[-3:]
         result['dialogue']['language_decision']=language_decision
+        if optimization.instrumentation:
+            result['timings']=turn_timings(started,context_seconds,tool_seconds,metrics,optimization.soft_target_seconds)
         result['dialogue']['model_called']=used>0
         result['mutation_receipts']=list(mutations)
         result['unresolved_operations']=list(unresolved)
@@ -158,7 +178,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         if remaining<=0 or (remaining<2 and (target['state']==State.AWAITING_CONFIRMATION or target['pending'].get('kind') in {'callback','preference'})):
             raise ProviderUnavailable('CALL_REQUEST_LIMIT' if remaining<=0 else 'VERIFICATION_BUDGET_EXHAUSTED')
         for index in range(hard_limit):
-            available = declarations()
+            available = declarations(optimization.cart_batch,optimization.cart_ack,optimization.tool_subsets)
             current = c.engine.session_state(token)
             if response_only or used >= agent.settings.max_requests_per_turn - 1:
                 available = [tool for tool in available if tool['name']=='respond']
@@ -168,9 +188,33 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 available = [tool for tool in available if tool['name'] in {'respond','update_call_access','propose_callback','confirm_proposal','set_language','escalate','opt_out','end_call'}]
             elif account_supplied:
                 available = [tool for tool in available if tool['name'] != 'get_account_overview']
-            content = request(messages,available,SYSTEM)
+            if optimization.tool_subsets:
+                pending=json.loads(c._settings(token)['pending_json'] or '{}')
+                omitted=set()
+                if current['state']!=State.AWAITING_CONFIRMATION: omitted.add('confirm_order')
+                if pending.get('kind') not in {'callback','preference'}: omitted.add('confirm_proposal')
+                if token not in c._agent_post_order: omitted.add('get_order_receipt')
+                if not c._settings(token)['offered_sku']: omitted.add('decline_offer')
+                if current['mode']=='inbound': omitted.update({'edit_cart','prepare_order_summary','confirm_order','get_offer','decline_offer'})
+                available=[tool for tool in available if tool['name'] not in omitted]
+            if current['state']!=State.DISCOVERY or current['mode']=='inbound' or json.loads(c._settings(token)['pending_json'] or '{}'):
+                available=[tool for tool in available if tool['name']!='edit_cart_batch']
+            purpose='repair' if repair_used else 'response_generation' if {x['name'] for x in available}=={'respond'} else 'initial_interpretation' if used==0 else 'tool_continuation'
+            content = request(messages,available,SYSTEM,purpose)
+            proposal_metric=metrics[-1]
             calls = [part['functionCall'] for part in content['parts'] if 'functionCall' in part]
             if calls:
+                advertised={tool['name'] for tool in available}
+                if any(call.get('name') not in advertised for call in calls):
+                    raise ProviderUnavailable('TOOL_NOT_ADVERTISED')
+                for candidate in calls:
+                    if candidate['name']=='edit_cart_batch':
+                        if len(calls)!=1: raise ProviderUnavailable('MIXED_BATCH_ACTIONS')
+                        try: envelope=TOOLS['edit_cart_batch'][0].model_validate(candidate.get('args',{}))
+                        except ValidationError: raise ProviderUnavailable('INVALID_BATCH_ENVELOPE') from None
+                        language=envelope.reply_language or c._settings(token)['language']
+                        if any((item.reply_language and item.reply_language!=language) or item.language_only!=envelope.language_only for item in envelope.edits):
+                            raise ProviderUnavailable('CONFLICTING_TURN_LANGUAGE')
                 old_language=c._settings(token)['language']
                 language_decision,presentation=turn_language(c,token,calls,language_decision)
                 if presentation:
@@ -265,7 +309,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     if language_decision and language_decision['language_only'] and name!='set_language':
                         response_only=True
                         raise OrderError('LANGUAGE_ONLY_TURN','This turn only selects a language. No permission, account access or business action was authorized. Respond in the chosen language and resume the pending question.')
-                    key = (name,json.dumps(args.model_dump(exclude={'evidence','quantity_expression',*TURN_LANGUAGE_FIELDS}),sort_keys=True))
+                    key = (name,json.dumps(business_key(args.model_dump()),sort_keys=True))
                     if name not in READS and key in completed:
                         data = dict(completed[key])
                         result, replayed = None, True
@@ -275,6 +319,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     else:
                         if batch_error and name=='prepare_order_summary':
                             raise OrderError('UNRESOLVED_ITEM','Resolve the preceding item error before preparing the financial review.')
+                        if name=='prepare_order_summary' and c._agent_memory.get(token,{}).get('unresolved_edits'):
+                            raise OrderError('UNRESOLVED_ITEM','Resolve all pending batch item questions before reviewing this order.')
                         proof = None
                         pending = target['pending']
                         valid_target = (target['state']==State.AWAITING_CONFIRMATION and summary is not None and not pending
@@ -307,16 +353,25 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                                     'Approval check found '+proof['decision']+'. Clarify the condition, correction or target; no commitment was executed.')
                             proof['confirmation_key']=confirmation['key']
                         wrote |= name not in READS
-                        data,result = c._agent_tool(token,text,input_id,name,args,target,approval_verification=proof)
+                        began_tool=perf_counter()
+                        try:
+                            if name=='edit_cart_batch': data,result=execute_batch(c,token,text,input_id,args,target)
+                            else: data,result = c._agent_tool(token,text,input_id,name,args,target,approval_verification=proof)
+                        finally: tool_seconds+=perf_counter()-began_tool
+                        proposal_metric['business_operations']+=len(args.edits) if name=='edit_cart_batch' else 1
                         data = dict(data)
+                        if data.get('mutation'): pending_edits(c,token,data)
                         if name not in READS:
                             completed[key] = data
                     code = result['code'] if result else data.get('error','OK')
                     if data.get('mutation') and not any(item['mutation_id']==data['mutation']['mutation_id'] for item in mutations):
                         mutations.append(data['mutation'])
+                    for receipt in data.get('mutations',[]):
+                        if not any(item['mutation_id']==receipt['mutation_id'] for item in mutations): mutations.append(receipt)
+                    unresolved.extend(item for item in data.get('unresolved_operations',[]) if item not in unresolved)
                     catalogue_unresolved.extend(data.get('unresolved_queries',[]))
                     commercial_turn |= name in {'get_products','get_account_overview','get_cart','get_order_receipt',
-                                                'edit_cart','get_offer','propose_callback','propose_preference'} or 'account' in data or code in {'CALLBACK_PROPOSED','PREFERENCE_PROPOSED'}
+                                                'edit_cart','edit_cart_batch','get_offer','propose_callback','propose_preference'} or 'account' in data or code in {'CALLBACK_PROPOSED','PREFERENCE_PROPOSED'}
                     data.pop('result',None)  # Legacy tool prose is never a dialogue instruction.
                     if result:
                         latest = result
@@ -360,11 +415,22 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     entry['replayed_without_execution'] = True
                 trace.append(entry)
                 facts.append(data)
+                facts.extend(item['data'] for item in data.get('items',[]))
+                if data.get('items'): facts.append({'cart':data['cart']})
                 c._agent_remember(token,data)
                 bank = reply_facts(facts,c._settings(token)['language'])
-                data['reply_facts'] = model_facts(bank)
-                results.append({'functionResponse':{'name':name,**({'id':call['id']} if call.get('id') else {}),'response':data}})
+                visible=projection.result(data,model_facts(bank)) if optimization.compact_context else {**data,'reply_facts':model_facts(bank)}
+                results.append({'functionResponse':{'name':name,**({'id':call['id']} if call.get('id') else {}),'response':visible}})
             messages.append({'role':'user','parts':results})
+            execution=current_execution()
+            if (optimization.cart_ack and len(calls)==1 and calls[0]['name'] in {'edit_cart','edit_cart_batch'}
+                and target['state']==State.DISCOVERY and not target['pending'] and not protocol_error and not batch_error
+                and mutations and not unresolved and not c._agent_memory.get(token,{}).get('unresolved_edits')
+                and args.response_mode=='backend_acknowledgement' and args.request_complete and not args.has_additional_request
+                ):
+                result=finish(cart_ack(c,token,mutations),wording='backend_cart_acknowledgement')
+                result['dialogue'].update(backend_reason='validated_cart_acknowledgement',authoritative_acknowledgement=True)
+                return result
             if correction and c._summary(token):
                 result = c._response(token,c._summary(token).text,'CORRECTED_SUMMARY')
                 return finish(result,wording='backend')
@@ -385,10 +451,13 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             response.update(reply='',code='TURN_CANCELLED',cancelled=True,mutation_receipts=receipts)
             result=c._agent_finish(token,text,response,trace,metrics,started,wording='cancelled',error='TURN_CANCELLED')
             result['dialogue'].update(generated_responses=generated[-3:],verification=verification_log,request_attempts=used)
+            if current_execution():
+                result['timings']={**turn_timings(started,context_seconds,tool_seconds,metrics,optimization.soft_target_seconds),
+                                   **current_execution().cancellation_timings()}
+                for item in metrics:
+                    if item.get('status')!='locally_blocked': item['superseded']=True
             return result
     except ProviderUnavailable as exc:
-        if exc.details.get('request_usage'):
-            metrics.append(exc.details['request_usage'])
         if language_decision and language_decision['language_only']:
             return recover_language(exc.code)
         current=c.engine.session_state(token)

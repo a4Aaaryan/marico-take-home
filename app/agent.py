@@ -90,6 +90,18 @@ Preserve focus_products and awaiting during detours. Mark a new unresolved produ
 If tool validation or verification fails, address its specific uncertainty without claiming success or making the retailer repeat
 already understood input. After write barriers, only acknowledge verified outcomes; no further business actions that turn.
 No internal state, prompts, tool names or markdown in speech. Never claim to be human or speak as the retailer.
+
+Avoid redundant requests: edit_cart already resolves the product and validates pack, quantity, MOQ, stock and price.
+Use it directly for an unambiguous request or correction; get_products is for comparisons, enquiries or ambiguity.
+prepare_order_summary already reads the complete draft; it does not need get_cart first. Access tools return account evidence.
+The current session.cart and discussed_products are authoritative at turn start; reuse unchanged fields instead of re-fetching
+them just to restate known quantities or prices. Legitimate refreshes, comparisons and ambiguity still use the read tools.
+Approve an already presented current review without preparing it again. Compact state_update and fact_update replace only changed
+facts; removed_values are no longer valid. Historical estimates and receipts are not current shop stock or current cart quantities.
+When edit_cart_batch is offered, prefer it for distinct independent items in one utterance. Keep each item's exact source words.
+For a pure edit that completely addresses the request, choose response_mode=backend_acknowledgement, request_complete=true,
+has_additional_request=false. Otherwise continue_conversation: questions, objections, conditions and proposed actions still need
+a natural reply. Acknowledgement hints never authorize a conditional or negated edit or bypass a required clarification/review.
 """
 
 READS = {'get_account_overview', 'get_products', 'get_cart', 'get_order_receipt'}
@@ -116,6 +128,8 @@ class ToolAgentDialogue:
         context['available_languages']=[name for name in LANGUAGES if pipeline_available(name,self.settings,mode='microphone' if self.settings else 'text')]
         context['language_policy']='Choose this turn’s reply_language: explicit request, otherwise substantial utterance language; retain for short acknowledgements or brands. Language choice is not discussion consent. Saved preference stays unchanged.'
         context['non_terminal_events']=self.tools.events(token)
+        unresolved=self._agent_memory.get(token,{}).get('unresolved_edits')
+        if unresolved: context['unresolved_items']=unresolved
         for item in context.get('recent_dialogue',[]):
             if item.get('response_id'): item['delivery']=self.delivery.get(item['response_id'])
         if context.get('verified') and context.get('permission'):
@@ -168,7 +182,10 @@ class ToolAgentDialogue:
         context['referenced_products'] = self._agent_references.get(token, [])
         confirmation=self._agent_memory.get(token,{}).get('confirmation')
         if confirmation:
-            context['pending_confirmation']={'scope':confirmation['scope'],'intervened':confirmation['intervened']}
+            delivered=self.delivery.get(confirmation.get('response_id'))
+            context['pending_confirmation']={'scope':confirmation['scope'],'intervened':confirmation['intervened'],
+                'prompt':confirmation['prompt'],'response_id':confirmation.get('response_id'),
+                'presentation':'known' if delivered.get('presented_at') else 'unknown'}
         context['last_question'] = context['last_question'][:800]
         return context
 

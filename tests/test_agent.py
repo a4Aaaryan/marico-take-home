@@ -157,7 +157,7 @@ def test_one_schema_repair_does_not_repeat_a_successful_add(agent_call):
     assert result['dialogue']['tools'][1]['field'] == 'quantity'
     assert result['dialogue']['tools'][2]['replayed_without_execution']
     assert {line['sku_id']:line['quantity'] for line in result['cart']['lines']} == {'P006':10,'P014':7}
-    assert len(result['dialogue']['requests']) == 4
+    assert len(result['dialogue']['requests']) == 5  # Includes independent commercial verification.
 
 
 def test_bad_item_scope_can_be_repaired_once_with_real_source(agent_call):
@@ -171,7 +171,7 @@ def test_bad_item_scope_can_be_repaired_once_with_real_source(agent_call):
     assert result['cart']['lines'][0]['quantity'] == 10
     result = say(c, m, token, text, [malformed], [malformed], 'Could you clarify the count for the first product?')
     assert result['dialogue']['final_response_generated_by_llm']
-    assert len(result['dialogue']['requests']) == 3
+    assert len(result['dialogue']['requests']) == 4  # Includes independent commercial verification.
     assert result['cart']['lines'][0]['quantity'] == 10
 
 
@@ -250,14 +250,15 @@ def test_native_order_correction_question_and_natural_approval(agent_call):
 def test_combined_reads_remain_scoped_and_do_not_invent_shop_stock(agent_call):
     c, m, token = agent_call
     denied = say(c, m, token, 'What have I bought?', [call('get_account_overview')], 'Could you confirm which shop you represent?')
-    assert denied['dialogue']['tools'][0]['code'] == 'IDENTITY_REQUIRED'
-    assert 'history' not in m.seen[-1][-1]['parts'][0]['functionResponse']['response']
+    assert denied['dialogue']['error']=='TOOL_NOT_ADVERTISED'
+    assert not denied['verified'] and 'history' not in json.dumps(m.seen[-1])
     ready(c, m, token)
     result = say(c, m, token, 'Check availability and what should I order.',
         [call('get_account_overview'), call('get_products', query='Parachute 500 ml')],
         'I can check distributor availability and suggest restocking from your history. How much stock is left in your shop?')
     assert result['dialogue']['wording'] == 'gemini'
-    facts = m.seen[-1][-1]['parts']
+    facts = next(parts['parts'] for exchange in reversed(m.seen) for parts in reversed(exchange)
+                 if len(parts.get('parts',[]))==2 and all('functionResponse' in p for p in parts['parts']))
     assert facts[0]['functionResponse']['response']['shop_stock'] is None
     assert facts[1]['functionResponse']['response']['stock_location'] == 'distributor, not retailer shop'
 
@@ -278,7 +279,8 @@ def test_early_conditional_and_provider_failure_cannot_place_or_repeat_order(age
         [call('edit_cart', operation='add', product='P001', quantity=5, evidence='Add five P001 bottles.')],
         ProviderUnavailable('GEMINI_HTTP_503'), input_id='edit-failure')
     assert next(line for line in c.engine.cart(token).lines if line.sku_id == 'P001').quantity == 20
-    assert failed['dialogue']['error'] == 'GEMINI_HTTP_503'
+    assert failed['code']=='CORRECTED_SUMMARY' and not failed['dialogue'].get('error')
+    assert isinstance(m.queue[0],ProviderUnavailable)  # No unnecessary response-generation call after readback.
     assert c.turn(token, 'Add five P001 bottles.', input_id='edit-failure') == failed
     summary = say(c, m, token, 'Read the draft.', [call('prepare_order_summary')])
     assert c.playback_finished(token, SummaryPlayback.model_validate(summary['summary']))
@@ -382,7 +384,7 @@ def test_permission_survives_provider_failure_without_inventing_a_draft(agent_ca
     assert result['dialogue']['error'] == error
     assert 'draft' not in result['reply'].lower()
     if error.endswith('429'):
-        assert result['code'] == 'AGENT_RATE_LIMITED' and 'usage limit' in result['reply']
+        assert result['failure_category']=='quota' and ('usage limit' in result['reply'] or 'उपयोग सीमा' in result['reply'])
     assert not c.engine.cart(token).lines
     assert scalar(c, 'SELECT COUNT(*) FROM orders') == 0
     assert 'get_account_overview' not in m.seen_tools[0]

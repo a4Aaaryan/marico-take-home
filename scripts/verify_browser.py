@@ -78,6 +78,7 @@ def main():
     # Preserve the historical strict-audio policy in this regression harness.
     # The displayed-review policy is verified separately.
     settings.order_review_mode = 'audio'
+    settings.tts_enabled = True  # Injected ScriptVoice only; exercise mock playback without paid synthesis.
     results = root/(args.results_dir or Path('results')); results.mkdir(parents=True,exist_ok=True)
     report = {'stage':args.stage,'scope':'real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller, contact scheduling disabled for isolated transport regressions',
               'browser_channel':args.channel,'microphone':'browser synthetic device only; ambient microphone never opened',
@@ -100,7 +101,9 @@ def main():
                 page.locator('#start').wait_for(state='visible')
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
                 page.screenshot(path=str(results/f'stage{args.stage}_desktop.png'),full_page=True)
-                assert page.locator('#coverage').inner_text()=='0 / 100 retailers'
+                coverage=page.request.get(url+'/api/bootstrap').json()['coverage']
+                assert page.locator('#coverage').inner_text()==f"{coverage['human_verified']} / {coverage['total']} human verified · {coverage['microphone_candidates']} microphone candidates"
+                page.locator('.secondary-panel > summary').filter(has_text='Language readiness').click()
                 page.locator('.language-card summary').click()
                 assert page.locator('#languages').get_by_text('Tamil · 15 retailers',exact=True).is_visible()
                 assert page.locator('#languages .language-row').count()==11

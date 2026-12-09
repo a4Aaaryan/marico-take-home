@@ -16,14 +16,17 @@ EVENTS = {'CART_UPDATED':'cart_updated','CORRECTED_SUMMARY':'cart_updated','ORDE
 
 def reply_facts(facts, language='English'):
     bank, values, events = {}, {}, set()
+    current_cart=None
     hindi = language == 'Hindi'
     labels = FACT_LABELS[language]
     money = lambda n: f"{'INR' if not hindi else 'रुपये'} {n//100}.{n%100:02d}"
     def visit(value):
+        nonlocal current_cart
         if isinstance(value, list):
             for item in value:
                 visit(item)
         elif isinstance(value, dict):
+            if isinstance(value.get('cart'),dict): current_cart=value['cart']
             events.update(value.get('verified_events', []))
             if value.get('event') in EVENTS and (EVENTS[value['event']]!='cart_updated' or (value.get('current_turn') and value.get('mutation'))):
                 events.add(EVENTS[value['event']])
@@ -55,6 +58,13 @@ def reply_facts(facts, language='English'):
                 if key != 'reply_facts':
                     visit(item)
     visit(facts)
+    if current_cart is not None:
+        # Removed lines and old receipts cannot establish CURRENT quantities.
+        for key in list(values):
+            if key.startswith('product.') and key.endswith(('.quantity','.line_total_paise')): values.pop(key)
+        for key in list(bank):
+            if key.startswith('product.') and key.endswith(('.quantity','.line_total')): bank.pop(key)
+        for line in current_cart.get('lines',[]): visit(line)
     return {'slots': bank, 'values': values, 'verified_events': sorted(events)}
 
 

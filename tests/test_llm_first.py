@@ -40,8 +40,8 @@ def test_polite_if_and_earlier_correction_but_do_not_override_semantics(agent_ca
         [call('confirm_order',assent='affirmative')],
         [call('respond',text='Your order is captured. Anything else?',claims=['order_captured'])])
     assert result['code']=='ORDER_CAPTURED' and result['conversation_open']
-    assert next(tools for tools in reversed(m.seen_tools) if tools not in ({'check_approval'},{'check_reply'}))=={'respond'}
-    assert result['dialogue']['final_response_generated_by_llm']
+    assert result['dialogue']['request_attempts']==2 and result['dialogue']['authoritative_acknowledgement']
+    assert not result['dialogue']['final_response_generated_by_llm']
     result=say(c,m,token,'Is delivery confirmed?', [call('get_order_receipt')],
         'Delivery is not confirmed; the order has only been captured.')
     assert result['conversation_open'] and result['reply'].startswith('Delivery is not confirmed')
@@ -49,7 +49,7 @@ def test_polite_if_and_earlier_correction_but_do_not_override_semantics(agent_ca
     result=say(c,m,token,'Change it to twenty bottles.',
         [call('edit_cart',operation='set',product='P001',quantity=20,quantity_expression='twenty')],
         'The captured order is immutable here.')
-    assert result['dialogue']['tools'][0]['code']=='ORDER_ALREADY_CAPTURED'
+    assert (result['dialogue'].get('error') or result['dialogue'].get('response_error'))=='TOOL_NOT_ADVERTISED'
     assert scalar(c,'SELECT COUNT(*) FROM orders')==1
     assert c.engine.cart(token).lines[0].quantity==10
     result=say(c,m,token,'That is all, goodbye.',[call('end_call',reason='ended')],

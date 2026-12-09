@@ -190,7 +190,7 @@ def test_low_budget_reserves_semantic_approval_and_stops_repeated_paid_attempts(
     m.settings.max_requests_per_call=6; c._agent_requests[token]=4
     result=say(c,m,token,'Approve this exact reviewed order.',[call('confirm_order',assent='affirmative')])
     assert result['code']=='ORDER_CAPTURED' and result['request_budget']['remaining']==0
-    assert [r['purpose'] for r in result['dialogue']['requests']]==['conversation','approval_verification']
+    assert [r['purpose'] for r in result['dialogue']['requests']]==['initial_interpretation','approval_verification']
     assert c.snapshot(token)['outcome']['receipt']==result['outcome']['receipt']
     token2=opened(c,m,'kirana'); m.settings.max_requests_per_call=100
     say(c,m,token2,'Parachute Coconut Oil 200 ml ten bottles.',[call('edit_cart',operation='set',product='P002',quantity=10,

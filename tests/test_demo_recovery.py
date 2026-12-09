@@ -99,7 +99,7 @@ def test_detour_assent_uses_review_question_and_intervening_exchange(agent_call)
 def test_call_budget_is_reserved_before_commitment(agent_call):
     c,m,token=agent_call
     ready(c,m,token); reviewed(c,m,token)
-    c._agent_requests[token]=m.settings.max_requests_per_call-2
+    c._agent_requests[token]=m.settings.max_requests_per_call-1  # Approval needs interpretation plus independent verification.
     result=say(c,m,token,'Approve this reviewed order.',[call('confirm_order',assent='affirmative')])
     assert scalar(c,'SELECT COUNT(*) FROM orders')==0
     assert result['dialogue']['error']=='VERIFICATION_BUDGET_EXHAUSTED'

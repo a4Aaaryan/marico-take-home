@@ -1,5 +1,7 @@
 """Allowlisted, typed tool arguments. Account/price/stock authority stays local."""
 from typing import Literal
+from functools import lru_cache
+from copy import deepcopy
 
 from pydantic import BaseModel, ConfigDict, Field
 from app.languages import ActiveLanguage
@@ -45,6 +47,16 @@ class Edit(Evidence):
     quantity_expression: str = Field(default='', max_length=120, description='Original words expressing the item count, especially number words in any language. Never use the product pack size. Empty when count is missing.')
     increment_intent: Literal['new_increment','retry_previous','unclear'] = Field(default='unclear',description='When recovering an earlier incremental edit, distinguish a genuinely additional purchase from retrying the already successful edit. Ask if unclear.')
     retry_mutation_id: str | None = Field(default=None,max_length=40,description='Own-session recovery receipt being retried; required for retry_previous. Never invent one.')
+    response_mode: Literal['backend_acknowledgement','continue_conversation'] = 'continue_conversation'
+    request_complete: bool = Field(default=False,description='True only if this edit addresses the ENTIRE retailer request; no remaining question, objection or condition.')
+    has_additional_request: bool = Field(default=True,description='True for any extra discussion, question, objection, condition or proposal beyond the edit.')
+
+
+class EditBatch(TurnArguments):
+    edits: list[Edit] = Field(min_length=1,max_length=8,description='Independent distinct-SKU edits with original-language evidence for each item. Never use for repeated SKU instructions or review corrections.')
+    response_mode: Literal['backend_acknowledgement','continue_conversation'] = 'continue_conversation'
+    request_complete: bool = False
+    has_additional_request: bool = True
 
 
 class Approval(TurnArguments):
@@ -95,6 +107,7 @@ TOOLS = {
     'get_products': (ProductQuery, 'Authoritative product packs, billing prices, MOQ and distributor availability; empty query lists the catalogue. Not shop stock.'),
     'get_cart': (Arguments, 'Current draft, total and full-readback status. A draft is not a confirmed order.'),
     'edit_cart': (Edit, 'Set total, add EXTRA units, or remove a whole product. Interpret meaning in the retailer language; use one action per item. For multiple items, evidence scopes ONLY this item and its count, in original wording. Resolve pronouns from context; ask about missing quantities. No boxes without conversion. Never execute conditional or negated requests.'),
+    'edit_cart_batch': (EditBatch, 'Edit up to eight distinct independent products in one proposal. Same source and quantity safeguards as edit_cart; results are item-specific. Ordinary discovery only; use existing tools for ambiguity, repeated SKU operations or corrections to an existing review.'),
     'prepare_order_summary': (Arguments, 'Read the FULL authoritative financial summary. Required before approval. Never approve on the same utterance as a new readback or correction.'),
     'confirm_order': (Approval, 'Only fresh unconditional approval of the exact complete financial review, acknowledged as displayed OR fully played. Questions, new changes or unresolved conditions are not approval.'),
     'get_offer': (Arguments, 'One relevant optional cross-sell/trade-up suggestion; never add it automatically or repeat a declined offer.'),
@@ -113,7 +126,8 @@ TOOLS = {
 TOOLS={name:(TurnArguments if contract is Arguments else contract,description) for name,(contract,description) in TOOLS.items()}
 
 
-def declarations():
+@lru_cache(maxsize=8)
+def _declarations(include_batch=False,include_ack=False,compact_schema=False):
     # Gemini supports nullable primitive fields. Keep the schema small and omit
     # JSON Schema metadata that is not part of its function parameter subset.
     def clean(value, definitions):
@@ -132,18 +146,35 @@ def declarations():
         return result
     result = []
     for name, (contract, description) in TOOLS.items():
+        if name=='edit_cart_batch' and not include_batch: continue
         raw = contract.model_json_schema()
         schema = clean(raw,raw.get('$defs',{}))
         schema['required']=list(dict.fromkeys(schema.get('required',[])+sorted(TURN_LANGUAGE_FIELDS)))
         schema['properties']['reply_language'].pop('nullable',None)
+        if compact_schema:
+            descriptions={'reply_language':'Reply language for this turn.',
+                          'language_basis':'Explicit request wins, then substantial utterance; retain for short acknowledgements/brands.',
+                          'language_only':'Only a language choice; grants no consent or business authorization.'}
+            for key,description in descriptions.items(): schema['properties'][key]['description']=description
         if name=='update_call_access':
             schema['required'].append('permission_source')
-        if name != 'edit_cart':
+        if name not in {'edit_cart','edit_cart_batch'}:
             schema['properties'].pop('evidence', None)
-        else:
+        elif name=='edit_cart':
             # Required in new model calls; Python defaults retain old fixtures.
             schema['required'] = list(dict.fromkeys(schema.get('required', []) + ['request_status', 'quantity_status', 'quantity_expression','increment_intent']))
+        if name=='edit_cart_batch':
+            inner=schema['properties']['edits']['items']
+            for field in TURN_LANGUAGE_FIELDS | {'response_mode','request_complete','has_additional_request'}:
+                inner['properties'].pop(field,None)
+            inner['required']=list(dict.fromkeys(inner.get('required',[])+['request_status','quantity_status','quantity_expression','increment_intent','evidence']))
+        if name=='edit_cart' and not include_ack:
+            for key in ('response_mode','request_complete','has_additional_request'): schema['properties'].pop(key,None)
         if name in {'confirm_order', 'confirm_proposal'}:
             schema['required'] = list(schema['properties'])
         result.append({'name': name, 'description': description, 'parameters': schema})
     return result
+
+
+def declarations(include_batch=False,include_ack=False,compact_schema=False):
+    return deepcopy(_declarations(include_batch,include_ack,compact_schema))

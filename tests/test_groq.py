@@ -49,14 +49,12 @@ def test_groq_native_order_uses_existing_approval_and_replay_guards(workbook, tm
     monkeypatch.setenv('GROQ_API_KEY', 'test-only-key')
     queue = [response('update_call_access', {'identity': 'confirmed', 'permission': 'granted', 'permission_source':'discussion_consent', 'evidence': 'I run this shop and can talk now.'}),
              response('respond', {'text':'Thank you. What stock do you need?','claims':[]}),
-             response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted account context check'}),
+             response('check_reply',{'assessment':'Scripted account context check','violations':[]}),
              response('edit_cart', {'operation': 'set', 'product': 'P001', 'quantity': 15, 'evidence': 'Send fifteen P001 bottles.'}),
              response('respond', {'text':'Your draft is updated. Shall I read it back?','claims':[]}),
-             response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted draft context check'}),
+             response('check_reply',{'assessment':'Scripted draft context check','violations':[]}),
              response('prepare_order_summary'), response('confirm_order', {'assent': 'affirmative'}),
-             response('check_approval',{'decision':'approve','scope':'current_order','matches_target':True,'reason':'Scripted approval'}),
-             response('respond',{'text':'Your order is captured. Is there anything else you need?','claims':['order_captured']}),
-             response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted authoritative receipt check'})]
+             response('check_approval',{'decision':'approve','scope':'current_order','matches_target':True,'reason':'Scripted approval'})]
     model = GroqAgent(GroqSettings(local_fallback=False), client=httpx.Client(
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json=queue.pop(0)))))
     c = make_controller(workbook, tmp_path / 'groq.sqlite3', model)
@@ -88,9 +86,11 @@ def test_failed_response_is_not_retried_or_executed(monkeypatch, kind):
     model = GroqAgent(GroqSettings(), client=httpx.Client(transport=httpx.MockTransport(handler)))
     with pytest.raises(ProviderUnavailable) as failed:
         model.generate([], declarations(), 'test')
-    with pytest.raises(ProviderUnavailable, match='COOLDOWN') as cooldown:
-        model.generate([], declarations(), 'test')
     if kind == 'rate_limit':
+        with pytest.raises(ProviderUnavailable, match='COOLDOWN') as cooldown:
+            model.generate([], declarations(), 'test')
         assert failed.value.details['retry_after_seconds'] >= 45
         assert 1 <= cooldown.value.details['retry_after_seconds'] <= 60
+    else:
+        assert model.status()['retry_after_seconds']==0
     assert len(seen) == 1

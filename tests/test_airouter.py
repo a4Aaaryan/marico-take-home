@@ -99,14 +99,12 @@ def test_gateway_order_and_credit_failure_preserve_business_guards(workbook, tmp
     monkeypatch.setenv('AIROUTER_API_KEY','test-only-key')
     queue = [response('update_call_access',{'identity':'confirmed','permission':'granted','permission_source':'discussion_consent','evidence':'I run this shop and can talk now.'}),
         response('respond',{'text':'What do you need?','claims':[]}),
-        response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted account context check'}),
+        response('check_reply',{'assessment':'Scripted account context check','violations':[]}),
         response('edit_cart',{'operation':'set','product':'P001','quantity':15,'evidence':'Send fifteen P001 bottles.'}),
         response('respond',{'text':'Your draft is updated. Shall I read it back?','claims':[]}),
-        response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted draft context check'}),
+        response('check_reply',{'assessment':'Scripted draft context check','violations':[]}),
         response('prepare_order_summary'),response('confirm_order',{'assent':'affirmative'}),
-        response('check_approval',{'decision':'approve','scope':'current_order','matches_target':True,'reason':'Scripted approval'}),
-        response('respond',{'text':'Your order is captured. Is there anything else you need?','claims':['order_captured']}),
-        response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted authoritative receipt check'})]
+        response('check_approval',{'decision':'approve','scope':'current_order','matches_target':True,'reason':'Scripted approval'})]
     model = AIRouterAgent(AIRouterSettings(),client=httpx.Client(transport=httpx.MockTransport(
         lambda request:httpx.Response(200,json=queue.pop(0)))))
     c = make_controller(workbook,tmp_path/'gateway.sqlite3',model)

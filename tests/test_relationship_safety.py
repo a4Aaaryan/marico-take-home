@@ -87,11 +87,11 @@ def test_plain_text_after_commit_does_not_bypass_commitment_check(agent_call):
                [{'text':'The order is captured and delivery is guaranteed tomorrow.'}])
     assert scalar(c,'SELECT COUNT(*) FROM orders')==1
     assert 'tomorrow' not in result['reply'] and result['outcome']['kind']=='order'
-    assert result['dialogue']['response_error']=='REPLY_VERIFICATION_REJECTED'
+    assert not result['dialogue'].get('response_error')  # Receipt rendering does not request arbitrary model prose.
     assert result['dialogue']['authoritative_acknowledgement']
     receipt=result['outcome']['receipt']
     assert receipt['order_id'] in result['reply'] and f"{receipt['total_paise']/100:.2f}" in result['reply']
-    assert result['dialogue']['request_attempts']==4
+    assert result['dialogue']['request_attempts']==2
 
 
 def test_detour_keeps_question_and_mixed_language_quantity(agent_call):
