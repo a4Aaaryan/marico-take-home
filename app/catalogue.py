@@ -1,6 +1,7 @@
 """Bounded product/quantity normalization. Ambiguity is preserved for clarification."""
 import re
 import unicodedata
+from app.catalogue_languages import ALIASES as REGIONAL_ALIASES
 
 ALIASES = {
     'पैराशूट':'parachute','पैराशुट':'parachute','सफोला':'saffola','सैफोला':'saffola',
@@ -27,8 +28,8 @@ NUMBER_WORDS = {
 def normalise(text: str) -> str:
     text=unicodedata.normalize('NFKC',text).lower()
     text=''.join(str(unicodedata.digit(c)) if c.isdigit() else c for c in text)
-    for source,target in ALIASES.items():
-        text=text.replace(source,target)
+    for source,target in sorted({**ALIASES,**REGIONAL_ALIASES}.items(),key=lambda item:-len(item[0])):
+        text=text.replace(unicodedata.normalize('NFKC',source),' '+target+' ')
     text=re.sub(r'\b(?:millilitres?|milliliters?)\b','ml',text)
     text=re.sub(r'\b(?:liters?|litres?)\b','litre',text)
     text=re.sub(r'\b(?:grams?)\b','g',text)

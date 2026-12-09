@@ -1,5 +1,9 @@
 # Marico AI Retail Relationship Assistant
 
+**Multilingual update, 9 December:** ten cloud conversation candidates now share one LLM/tool architecture: English, Hindi/Hinglish, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Bengali and Odia. Initial greetings use retailer preference; temporary switches preserve the account/draft/receipt. Translated financial reviews and re-presented callback/preference questions require fresh approval. Native essential templates, regional all-SKU aliases and original transcript/detection metadata are integrated.
+
+Candidate text+microphone coverage is 95/100 supplied retailers. Assamese (5) is unavailable for a complete spoken pipeline. TTS is off; enabled spoken and human-verified multilingual coverage are both zero. Offline integration checks do not prove live multilingual fluency or pronunciation. Malayalam/Odia need particular voice review because Bulbul v4 has no dedicated personas. Manual demos span available workbook languages; automatic outreach remains disabled. Earlier evidence below describes its dated checkpoint.
+
 **Implemented prototype · 8 December 2026 · Stage 9 integration checkpoint**
 
 The product is a local voice desk for simulated retailer calls. Its strongest feature is grounded order capture: the language model interprets every live conversational turn in context, while application code owns account binding, product/number validation, pricing, stock and transaction authority. Explainable replenishment, confirmed cross-call preferences and retailer-initiated assistance reuse that core.

@@ -22,7 +22,8 @@ def test_verified_queue_blocks_unreviewed_languages_but_demo_is_explicit(control
     rows=policy.queue()
     assert len(rows)==100 and not any(r['eligible'] for r in rows)
     demo=policy.queue(candidate_demo=True,language='English')
-    assert len(demo)==4 and all(r['eligible'] for r in demo)
+    assert len(demo)==100 and any(r['eligible'] for r in demo)
+    assert all(not r['eligible'] for r in demo if 'DO_NOT_CALL' in r['reason_codes'] or 'OUTSIDE_WINDOW' in r['reason_codes'])
     assert not policy.evaluate('TEST-0063',candidate_demo=True,language='Tamil')['eligible']
     assert 'DO_NOT_CALL'==policy.evaluate('TEST-0001')['reason_codes'][0]
     assert not policy.evaluate('TEST-0001',candidate_demo=True,language='English')['eligible']

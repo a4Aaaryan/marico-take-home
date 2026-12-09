@@ -13,7 +13,7 @@ class Control(BaseModel):
 class Start(Control):
     type: Literal['start']
     contact_id: str = Field(pattern=r'^TEST-\d{4}$')
-    language: ActiveLanguage
+    language: ActiveLanguage | None = None
     callback_id: str | None = Field(default=None,pattern=r'^CB-[a-f0-9]{32}$')
 
 
@@ -31,7 +31,7 @@ class InboundAccount(Control):
 class InboundStart(Control):
     type: Literal['start_inbound']
     account_token: str = Field(pattern=r'^[A-Za-z0-9_-]{43}$')
-    language: ActiveLanguage
+    language: ActiveLanguage | None = None
 
 
 class Played(Control):

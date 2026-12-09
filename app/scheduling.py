@@ -21,10 +21,11 @@ MESSAGES={
 
 
 class Scheduler:
-    def __init__(self,engine,policy,verified_languages=(),*,candidate_demo=False):
+    def __init__(self,engine,policy,verified_languages=(),*,candidate_demo=False,settings=None):
         self.engine,self.policy=engine,policy
         self.verified_languages=set(verified_languages)
         self.candidate_demo=candidate_demo
+        self.settings=settings
         migrate_policy(engine.database)
 
     def _decision(self,conn,retailer,*,language=None,callback_id=None,candidate_demo=False):
@@ -43,8 +44,10 @@ class Scheduler:
         in_window=start<=now.strftime('%H:%M')<end
         outside=bool(callback and callback['consent_outside_window'] and self.policy.allow_consented_callback_outside_window)
         if not in_window and not outside: reasons.append('OUTSIDE_WINDOW')
-        allowed_demo=candidate_demo and retailer['contact_id'] in DEMO_CONTACTS and language in {'English','Hindi'}
-        if not allowed_demo and (p['language'] not in self.verified_languages or language not in {None,p['language']}):
+        from app.languages import pipeline_available
+        supported=pipeline_available(language or p['language'],self.settings,mode=('spoken' if self.settings.tts_enabled else 'microphone') if self.settings else 'microphone')
+        allowed_demo=candidate_demo and supported
+        if not supported or (not allowed_demo and (p['language'] not in self.verified_languages or language not in {None,p['language']})):
             reasons.append('LANGUAGE_NOT_VERIFIED')
         if not callback:
             lower=(now-timedelta(hours=self.policy.unsolicited_interval_hours)).isoformat()
@@ -84,8 +87,6 @@ class Scheduler:
         with connection(self.engine.database) as conn:
             result=[]
             for row in conn.execute('SELECT * FROM retailers ORDER BY retailer_id'):
-                if candidate_demo and row['contact_id'] not in DEMO_CONTACTS:
-                    continue
                 callback=conn.execute('''SELECT c.callback_id FROM callbacks c LEFT JOIN outbound_attempts a USING(callback_id)
                     WHERE c.retailer_id=? AND c.status='pending' AND c.due_at<=? AND a.attempt_id IS NULL ORDER BY c.due_at,c.callback_id LIMIT 1''',
                                       (row['retailer_id'],self.engine.clock.now().isoformat())).fetchone()

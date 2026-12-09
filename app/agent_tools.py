@@ -89,7 +89,7 @@ TOOLS = {
     'propose_callback': (Callback, 'Propose a future appointment for separate confirmation; does not book it. Use when retailer is busy.'),
     'propose_preference': (Preference, 'Propose saving brief/normal replies for FUTURE calls. Needs separate confirmation. Do not save a temporary instruction.'),
     'confirm_proposal': (Approval, 'Approve ONLY the callback/preference proposed in an earlier turn, never an order. Reject conditional agreement.'),
-    'set_language': (Language, 'Switch current conversation language. English and Hindi are the currently installed speech candidates.'),
+    'set_language': (Language, 'Switch the active session language to an available candidate in session.available_languages. Does not save retailer preference or approve anything. Use on an explicit switch request or clear sustained language preference, not short acknowledgements or brand names.'),
     'escalate': (Escalation, 'Record a simulated representative ticket for a complaint, human request or an unauthorised discount/delivery request.'),
     'record_insight': (Evidence, 'Record retailer-provided market information and close a no-order call. This never updates shop or distributor inventory.'),
     'opt_out': (Evidence, 'Immediately honour do-not-call and cancel callbacks, even before identity/permission.'),

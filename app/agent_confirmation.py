@@ -20,7 +20,7 @@ def confirmation_target(c, token, scope):
     elif scope=='callback' and pending.get('kind')=='callback':
         key,review = pending,pending
         at = pending['at']
-        prompt = c._say(token,f'May I book a callback for {at}?',f'क्या मैं {at} के लिए कॉलबैक तय करूँ?')
+        prompt = c._msg(token,'callback_prompt',at=at)
     elif scope=='preference' and pending.get('kind')=='preference':
         with connection(c.engine.database) as conn:
             session=c.engine._session(conn,token,private=False)
@@ -29,12 +29,17 @@ def confirmation_target(c, token, scope):
         if not row:
             return None
         key,review = pending,dict(row)
-        label = c._say(token,'brief' if row['value']=='short' else 'normal-length','संक्षिप्त' if row['value']=='short' else 'सामान्य')
-        prompt=c._say(token,f'May I save {label} replies as your preference for future calls?',
-                      f'क्या मैं आगे की कॉल के लिए {label} जवाबों की आपकी पसंद सेव करूँ?')
+        from app.localization import style_label
+        prompt=c._msg(token,'preference_prompt',style=style_label(c._settings(token)['language'],row['value']))
     else:
         return None
-    digest=hashlib.sha256(json.dumps({'scope':scope,'key':key},sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    presentation=c._agent_memory.get(token,{}).get('proposal_nonce') if scope in {'callback','preference'} else None
+    digest=hashlib.sha256(json.dumps({'scope':scope,'key':key,'presentation':presentation},sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    # A temporary language change must not silently rewrite the question that
+    # was actually presented. A new proposal presentation may replace it.
+    anchor=c._agent_memory.get(token,{}).get('confirmation')
+    if scope in {'callback','preference'} and anchor and anchor['key']==digest:
+        prompt=anchor['prompt']
     return {'scope':scope,'key':digest,'review':review,'prompt':prompt}
 
 

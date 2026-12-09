@@ -12,7 +12,7 @@ import wave
 
 import httpx
 
-from app.voice import VoiceError, speech_text, validate_pcm
+from app.voice import VoiceError, validate_pcm
 
 
 from app.languages import LANGUAGES, LANGUAGE_CODES as CODES
@@ -62,7 +62,7 @@ class SarvamVoice:
     @staticmethod
     def _language(language):
         if language not in CODES:
-            raise VoiceError('This speech integration currently supports English/Hindi candidates')
+            raise VoiceError('This language has no configured Sarvam speech code')
         return CODES[language]
 
     def transcribe(self, pcm, sample_rate, language, *, keyterms=()):
@@ -96,7 +96,9 @@ class SarvamVoice:
             return {'text': text[:1000], 'critical_uncertain': uncertain,
                     'reason': 'empty_or_oversized_transcript' if uncertain else None,
                     'language': body.get('language_code'), 'provider': 'sarvam', 'model': self.settings.stt_model,
-                    'confidence_available': False, 'audio_seconds': len(pcm) / 32000}
+                    'confidence_available':False,
+                    'language_probability':body.get('language_probability'),
+                    'audio_seconds':len(pcm)/32000}
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
             if isinstance(exc, VoiceError):
                 raise
@@ -107,14 +109,17 @@ class SarvamVoice:
         if not isinstance(text, str) or not text.strip() or len(text) > self.settings.max_tts_characters:
             raise VoiceError('Speech text exceeds the configured limit')
         # Sarvam normalises numbers itself; do not pass local phoneme spelling.
-        rendered = speech_text(text, language)
+        rendered = text
         if len(rendered) > self.settings.max_tts_characters:
             raise VoiceError('Normalised speech exceeds the configured limit')
         return rendered
 
     def _payload(self, text, language, codec):
+        if not LANGUAGES.get(language,{}).get('tts'):
+            raise VoiceError('No supported Sarvam TTS pipeline for this language')
         return {'text': text, 'language_code': self._language(language), 'model': self.settings.tts_model,
-                'speaker': getattr(self.settings,LANGUAGES[language]['speaker_setting']),
+                'speaker':self.settings.speakers.get(language) or (
+                    getattr(self.settings,LANGUAGES[language]['speaker_setting']) if LANGUAGES[language].get('speaker_setting') else LANGUAGES[language]['speaker']),
                 'speech_sample_rate': 24000, 'output_audio_codec': codec, 'enable_preprocessing': True,
                 'pace': 1.0, 'temperature': 0.4}
 

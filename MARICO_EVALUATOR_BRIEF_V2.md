@@ -1,6 +1,8 @@
 # Marico AI Retail Relationship Assistant
 ## Proposed product and technology decision brief
 
+**Current implementation note, 9 December:** this remains the original proposal. The current [evaluator brief](EVALUATOR_BRIEF.md) and [V6 plan](IMPLEMENTATION_PLAN_V6.md) supersede its implementation-status claims. Ten multilingual cloud candidates now have shared agent/tool handling and backend financial templates. Candidate text+microphone coverage is 95/100; human multilingual acceptance is pending and assistant TTS is off. Assamese remains unavailable for the full spoken pipeline.
+
 **Status:** Pre-implementation draft, 7 December 2026. Update the evidence fields in Section 6 after running the selected prototype. This document describes planned functionality, not completed work or measured performance. Internal implementation details are in `IMPLEMENTATION_PLAN_V5.md`.
 
 ### 1. Business problem and product

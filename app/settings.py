@@ -29,6 +29,7 @@ class SarvamSpeech(BaseModel):
     auto_detect: bool = True
     english_speaker: str = Field(default='simran_en_customer', pattern=r'^[a-z_]+$')
     hindi_speaker: str = Field(default='simran_enhi_customer', pattern=r'^[a-z_]+$')
+    speakers: dict[str,str] = Field(default_factory=dict,description='Optional per-language Bulbul v4 persona overrides')
     timeout_seconds: int = Field(default=15, ge=3, le=60)
     streaming: bool = True
     max_tts_characters: int = Field(default=12000, ge=3500, le=12000)
@@ -99,7 +100,7 @@ class Settings(BaseModel):
     gemini: GeminiSettings = Field(default_factory=GeminiSettings)
     groq: GroqSettings = Field(default_factory=GroqSettings)
     airouter: AIRouterSettings = Field(default_factory=AIRouterSettings)
-    language_candidates: list[str] = Field(default_factory=lambda: ["English", "Hindi"])
+    language_candidates: list[str] = Field(default_factory=lambda: ["English","Hindi","Tamil","Telugu","Marathi","Gujarati","Kannada","Malayalam","Bengali","Odia"])
     verified_languages: list[str] = Field(default_factory=list)
     language_coverage_status: str = "pending"
     features: Features = Field(default_factory=Features)

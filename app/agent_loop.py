@@ -32,7 +32,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     if state['state'] == State.CLOSED and token not in c._agent_post_order:
         return c.snapshot(token)
     if uncertain or not text.strip():
-        return c._response(token, c._say(token, 'Could you repeat that part?', 'कृपया वह बात दोहराएँ।'), 'UNCLEAR_INPUT')
+        return c._response(token,c._msg(token,'unclear'),'UNCLEAR_INPUT')
     context = c._agent_context(token)
     target = {'state':state['state'], 'pending':json.loads(c._settings(token)['pending_json'] or '{}')}
     summary = c._summary(token)
@@ -59,6 +59,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             raise ProviderUnavailable('CALL_REQUEST_LIMIT')
         used += 1
         c._agent_requests[token] = count + 1
+        if purpose=='conversation':
+            system += '\nCurrent active language: '+c._settings(token)['language']+'. Respond in this language now; tool-side language switches override earlier turns.'
         content, usage = agent.generate(messages,tools,system)
         metrics.append({**usage,'purpose':purpose})
         tool_calls_used += sum('functionCall' in part for part in content.get('parts',[]))
@@ -134,6 +136,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                             'reply_facts':model_facts(bank),'instruction':'Correct the unsupported assertion using the matching facts. Write naturally; product names, pack sizes and numbers are allowed. Do not ask the retailer to repeat understood input.'}}}]}])
                     continue
                 response = latest or c._response(token,'','CONVERSATION')
+                response.update(c._language_metadata(token),language=c._settings(token)['language'])
                 response['reply'] = wording
                 return finish(response)
             if not calls:
@@ -153,6 +156,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                         'instruction':'Correct the factual assertion. Respond without executing business actions or asking the retailer to repeat understood input.'})}]}])
                     continue
                 response = latest or c._response(token,'','CONVERSATION')
+                response.update(c._language_metadata(token),language=c._settings(token)['language'])
                 response['reply'] = wording.strip()
                 result = finish(response)
                 result['dialogue']['claim_annotations'] = 'not_supplied'
@@ -200,6 +204,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                                 target['confirmation_key']=confirmation['key']
                                 proof = verify_approval(request,{
                                     'utterance':text,'review':confirmation['review'],
+                                    'languages':c._language_metadata(token),
                                     'preceding_question':confirmation['prompt'],
                                     'confirmation_context':{'scope':scope,'intervened':confirmation['intervened'],
                                                             'last_exchange':confirmation['last_exchange']},
@@ -221,7 +226,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                             completed[key] = data
                     code = result['code'] if result else data.get('error','OK')
                     commercial_turn |= name in {'get_products','get_account_overview','get_cart','get_order_receipt',
-                                                'edit_cart','get_offer','propose_callback','propose_preference'} or 'account' in data
+                                                'edit_cart','get_offer','propose_callback','propose_preference'} or 'account' in data or code in {'CALLBACK_PROPOSED','PREFERENCE_PROPOSED'}
                     data.pop('result',None)  # Legacy tool prose is never a dialogue instruction.
                     if result:
                         latest = result
@@ -285,6 +290,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             return result
         if (not wrote and not verification_log and target['state']!=State.AWAITING_CONFIRMATION
             and target['pending'].get('kind') not in {'callback','preference'}
+            and c._settings(token)['language'] in {'English','Hindi'}
             and agent.fallback is not None and exc.code!='CALL_REQUEST_LIMIT' and not exc.code.endswith(('HTTP_429','COOLDOWN'))):
             response = c._model_dispatch(token,text,input_id,uncertain)
             response['dialogue'] = {'provider':'local','fallback_reason':exc.code,'cloud_requests':metrics,'tools':trace}

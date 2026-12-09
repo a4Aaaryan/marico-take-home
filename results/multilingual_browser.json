@@ -1,0 +1,13 @@
+{
+  "scope": "Actual Edge; scripted actor/verifier, fake Tamil STT/microphone; TTS forbidden",
+  "paid_api_requests": 0,
+  "human_voice_validated": false,
+  "checks": {
+    "automatic_preference_dynamic_contacts_and_coverage": true,
+    "new_displayed_financial_review_after_switch": true,
+    "unicode_transcript_detection_and_switch_export": true,
+    "order_once_with_no_tts": true
+  },
+  "console_errors": [],
+  "passed": true
+}

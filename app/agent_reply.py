@@ -18,7 +18,7 @@ def reply_facts(facts, language='English'):
     bank, values, events = {}, {}, set()
     hindi = language == 'Hindi'
     labels = FACT_LABELS[language]
-    money = lambda n: f"{'INR' if not hindi else 'रुपये'} {n / 100:.2f}"
+    money = lambda n: f"{'INR' if not hindi else 'रुपये'} {n//100}.{n%100:02d}"
     def visit(value):
         if isinstance(value, list):
             for item in value:

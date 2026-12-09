@@ -214,7 +214,8 @@ class VoiceConversation:
             session = self.controller.engine._session(conn, token, private=False)
             name = conn.execute('SELECT name FROM retailers WHERE retailer_id=?', (session['retailer_id'],)).fetchone()[0]
             products = conn.execute('SELECT name,pack_size,brand FROM products ORDER BY sku_id').fetchall()
-        terms = ['Marico', name]
+        from app.catalogue_languages import keyterms
+        terms = ['Marico',name,*keyterms(language)]
         terms.extend(product['brand'] for product in products)
         terms.extend(f"{product['name']} {product['pack_size']}" for product in products)
         return scoped(pcm, sample_rate, language, keyterms=list(dict.fromkeys(terms))[:50])
@@ -243,7 +244,8 @@ class VoiceConversation:
             started = perf_counter()
             transcript = self.transcribe(token, pcm, 16000, language)
             stt_end = perf_counter()
-            response = self.controller.turn(token, transcript['text'], input_id=input_id, critical_uncertain=transcript['critical_uncertain'])
+            response = self.controller.turn(token,transcript['text'],input_id=input_id,critical_uncertain=transcript['critical_uncertain'],
+                detected_language=transcript.get('language'),language_probability=transcript.get('language_probability'))
             action_end = perf_counter()
             reply = self.render(token, response, transcript=transcript, timings={'stt_seconds': stt_end-started, 'controller_seconds': action_end-stt_end})
             reply.timings['total_seconds'] = perf_counter()-started

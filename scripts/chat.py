@@ -29,7 +29,7 @@ def make_controller(settings,root,database,interpreter_name,*,scheduled=False):
         fallback=LocalLLMInterpreter(settings.llm_url,settings.llm_model) if settings.airouter.local_fallback else None
         interpreter=AIRouterAgent(settings.airouter,fallback=fallback)
     return ConversationController(OrderEngine(database,SimulationClock(settings.simulation_time)),interpreter,
-                                  contact_policy=settings.contact_policy if scheduled else None,
+                                  settings=settings,contact_policy=settings.contact_policy if scheduled else None,
                                   verified_languages=settings.verified_languages,candidate_demo=scheduled,
                                   memory_enabled=settings.features.memory,memory_policy=settings.memory_policy,
                                   inbound_enabled=settings.features.inbound,inbound_policy=settings.inbound_policy)
@@ -65,7 +65,9 @@ def main():
     parser.add_argument('--config',type=Path,default=Path('config.json'))
     parser.add_argument('--database',type=Path)
     parser.add_argument('--contact',default='TEST-0063')
-    parser.add_argument('--language',choices=['English','Hindi'],default='English')
+    from app.languages import LANGUAGES
+    parser.add_argument('--language',choices=[name for name,spec in LANGUAGES.items() if spec['implemented']],default=None,
+                        help='Explicit test override; otherwise use the retailer preference in the cloud runtime')
     parser.add_argument('--interpreter',choices=['rules','local','gemini','groq','airouter'],default='rules')
     parser.add_argument('--model',help='AIRouter model alias: gemini, luna or oss')
     parser.add_argument('--demo',action='store_true')

@@ -41,19 +41,22 @@ class InboundAccess:
 
     def accounts(self):
         with connection(self.engine.database) as conn:
-            return [{'account_id':aid,**dict(conn.execute('''SELECT r.name,r.language,r.distributor_id,p.do_not_call
-                FROM retailers r JOIN preferences p USING(retailer_id) WHERE contact_id=?''',(contact,)).fetchone())} for aid,contact in ACCOUNTS.items()]
+            return [{'account_id':row['contact_id'].replace('TEST-','DEMO-',1),
+                **{key:row[key] for key in ('name','language','distributor_id','do_not_call')}}
+                for row in conn.execute('''SELECT r.contact_id,r.name,p.language,r.distributor_id,p.do_not_call
+                FROM retailers r JOIN preferences p USING(retailer_id) ORDER BY r.contact_id''')]
 
     def issue(self,account_id):
-        if account_id not in ACCOUNTS: raise OrderError('UNKNOWN_ACCOUNT','Choose a server-provided simulated account')
+        if account_id not in {row['account_id'] for row in self.accounts()}:
+            raise OrderError('UNKNOWN_ACCOUNT','Choose a server-provided simulated account')
         token=secrets.token_urlsafe(32); now=self.engine.clock.now()
         with self.engine._transaction() as conn:
-            rid=conn.execute('SELECT retailer_id FROM retailers WHERE contact_id=?',(ACCOUNTS[account_id],)).fetchone()[0]
+            rid=conn.execute('SELECT retailer_id FROM retailers WHERE contact_id=?',(account_id.replace('DEMO-','TEST-',1),)).fetchone()[0]
             conn.execute('INSERT INTO inbound_accounts VALUES (?,?,?,?,NULL)',(_hash(token),rid,now.isoformat(),(now+timedelta(minutes=self.account_minutes)).isoformat()))
         return {'account_token':token,'expires_at':(now+timedelta(minutes=self.account_minutes)).isoformat(),
                 'authentication':'simulated_account_selection; not production authentication'}
 
-    def open(self,account_token,language):
+    def open(self,account_token,language=None,*,validate_language=None):
         if not isinstance(account_token,str) or not re.fullmatch(r'[A-Za-z0-9_-]{43}',account_token):
             raise OrderError('INVALID_ACCOUNT_SESSION','Start with a fresh simulated account sign-in')
         with self.engine._transaction() as conn:
@@ -62,12 +65,15 @@ class InboundAccess:
             if not account or account['claimed_session_id'] or not account['created_at']<=now.isoformat()<account['expires_at']:
                 raise OrderError('INVALID_ACCOUNT_SESSION','Account session is missing, expired or already used; sign in again')
             retailer=conn.execute('SELECT * FROM retailers WHERE retailer_id=?',(account['retailer_id'],)).fetchone()
+            preferred=conn.execute('SELECT language FROM preferences WHERE retailer_id=?',(account['retailer_id'],)).fetchone()[0]
+            language=language or preferred
+            if validate_language: validate_language(language)
             sid,token=uuid4().hex,secrets.token_urlsafe(32)
             conn.execute("INSERT INTO sessions(session_id,token_hash,retailer_id,distributor_id,state,created_at,mode) VALUES (?,?,?,?,'IDENTITY',?,'inbound_assistance')",(sid,_hash(token),retailer['retailer_id'],retailer['distributor_id'],now.isoformat()))
             # Empty structural draft keeps legacy readers compatible; writes are
             # forbidden by immutable session mode in the order engine itself.
             conn.execute('INSERT INTO drafts(session_id) VALUES (?)',(sid,))
-            conn.execute('INSERT INTO conversation_sessions(session_id,language) VALUES (?,?)',(sid,language))
+            conn.execute('INSERT INTO conversation_sessions(session_id,language,initial_language) VALUES (?,?,?)',(sid,language,language))
             conn.execute('UPDATE inbound_accounts SET claimed_session_id=? WHERE token_hash=?',(sid,_hash(account_token)))
             session=self.engine._session(conn,token,private=False)
             self.engine._audit(conn,session,'inbound_call_started')

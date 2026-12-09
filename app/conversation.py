@@ -19,15 +19,17 @@ from app.conversation_schema import migrate_conversations
 from app.database import connection
 from app.interpreters import Interpreter,RuleInterpreter,is_assent
 from app.orders import OrderEngine,OrderError
-from app.languages import pipeline_available
+from app.languages import pipeline_available,canonical_language,LANGUAGES
+from app.localization import message
 from app.workbook import json_text
 from app.dialogue import ModelDialogue
 from app.agent import ToolAgentDialogue
 
 
 class ConversationController(ToolAgentDialogue,ModelDialogue):
-    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,contact_policy=None,verified_languages=(),candidate_demo=False,memory_enabled=False,memory_policy=None,inbound_enabled=False,inbound_policy=None):
+    def __init__(self,engine: OrderEngine,interpreter: Interpreter | None = None,*,settings=None,contact_policy=None,verified_languages=(),candidate_demo=False,memory_enabled=False,memory_policy=None,inbound_enabled=False,inbound_policy=None):
         self.engine=engine
+        self.settings=settings
         from app.settings import ContactPolicy
         policy=contact_policy or ContactPolicy()
         self.tools=BusinessTools(engine,pitch_limit=policy.pitch_limit,rejection_cooldown_days=policy.rejection_cooldown_days)
@@ -49,7 +51,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
         self.scheduler=None
         if contact_policy is not None:
             from app.scheduling import Scheduler
-            self.scheduler=Scheduler(engine,contact_policy,verified_languages,candidate_demo=candidate_demo)
+            self.scheduler=Scheduler(engine,contact_policy,verified_languages,candidate_demo=candidate_demo,settings=settings)
         self.inbound=None
         if inbound_enabled:
             from app.inbound import InboundAccess,InboundQueries
@@ -77,7 +79,55 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
                 conn.execute('UPDATE conversation_sessions SET offered_sku=? WHERE session_id=?',(offered_sku,s['session_id']))
 
     def _say(self,token,en,hi):
-        return hi if self._settings(token)['language']=='Hindi' else en
+        language=self._settings(token)['language']
+        if language=='Hindi': return hi
+        if language=='English': return en
+        # Legacy diagnostics are bilingual. Cloud essential paths use _msg;
+        # an unexpected old path must never silently speak English regionally.
+        return message(language,'unavailable')
+
+    def _msg(self,token,key,**values):
+        return message(self._settings(token)['language'],key,**values)
+
+    def _language_metadata(self,token):
+        row=self._settings(token)
+        with connection(self.engine.database) as conn:
+            session=self.engine._session(conn,token,private=False)
+            preferred=conn.execute('SELECT language FROM preferences WHERE retailer_id=?',(session['retailer_id'],)).fetchone()[0]
+        return {'preferred_language':preferred,'initial_language':row['initial_language'] or row['language'],
+                'active_language':row['language'],'detected_language':row['detected_language'],
+                'language_probability':row['language_probability'],
+                'language_switches':json.loads(row['language_events_json'])}
+
+    def _validate_language(self,language):
+        mode=('spoken' if self.settings.tts_enabled else 'microphone') if self.settings else 'text'
+        if not pipeline_available(language,self.settings,mode=mode):
+            raise OrderError('UNSUPPORTED_LANGUAGE',f'{language} has no available {mode} pipeline. Select an available alternative only with the retailer’s agreement; preferred language is unchanged.')
+        if not LANGUAGES[language]['local'] and not callable(getattr(self.interpreter,'generate',None)):
+            raise OrderError('UNSUPPORTED_LANGUAGE','Regional operation requires the cloud tool conversation, not the bilingual diagnostic interpreter.')
+
+    def _switch_language(self,token,language):
+        self._validate_language(language)
+        old=self._settings(token)
+        if old['language']==language: return None
+        state=self.engine.session_state(token)['state']
+        events=json.loads(old['language_events_json'])
+        events.append({'from':old['language'],'to':language,'at':self.engine.clock.now().isoformat()})
+        with self.engine._transaction() as conn:
+            s=self.engine._session(conn,token,private=False)
+            conn.execute('UPDATE conversation_sessions SET language=?,language_events_json=? WHERE session_id=?',
+                         (language,json_text(events[-30:]),s['session_id']))
+            self.engine._audit(conn,s,'language_switched',{'from':old['language'],'to':language})
+        if state in {State.SUMMARY_PLAYING,State.AWAITING_CONFIRMATION}:
+            summary=self.engine.prepare_summary(token,language=language)
+            return self._response(token,summary.text,'CORRECTED_SUMMARY')
+        pending=json.loads(old['pending_json'] or '{}')
+        if pending.get('kind') in {'callback','preference'}:
+            # Same business proposal, new language presentation and approval
+            # anchor. Never change its appointment time or preference value.
+            self._agent_memory.setdefault(token,{})['proposal_nonce']=uuid4().hex
+            return self._response(token,'','CALLBACK_PROPOSED' if pending['kind']=='callback' else 'PREFERENCE_PROPOSED')
+        return None
 
     def _summary(self,token):
         with connection(self.engine.database) as conn:
@@ -92,12 +142,13 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
         private=state['verified'] and state['permission'] and state['state']!=State.CLOSED
         memories=self.memory.read(token) if self.memory and private else []
         inbound=state['mode']=='inbound_assistance'
-        if inbound and code=='PLAYBACK_CANCELLED': reply=self._say(token,'Playback stopped. Ask your next question.','पढ़ना रोक दिया। अगला सवाल पूछें।')
+        if inbound and code=='PLAYBACK_CANCELLED': reply=self._msg(token,'inbound_stopped')
         if not inbound and not callable(getattr(self.interpreter,'generate',None)) and any(m['value']=='short' for m in memories):
             if code=='CLARIFY_ASSENT': reply=self._say(token,'Product and quantity, or a full readback?','उत्पाद और मात्रा बताएँ, या पूरा सारांश माँगें।')
             if code=='NO_CROSS_SELL': reply=self._say(token,'No further suggestion. Ready for the full readback?','और सुझाव नहीं है। पूरा सारांश पढ़ूँ?')
         return {
             'type':'turn','reply':reply,'code':code,'language':self._settings(token)['language'],
+            **self._language_metadata(token),
             **state,'cart':self.engine.cart(token).model_dump() if state['verified'] and not inbound else None,
             'summary':summary.playback.model_dump() if summary else None,
             'outcome':outcome,'recommendation':recommendation,'interpreter':self.interpreter.name,
@@ -109,26 +160,30 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             'replenishment':self.tools.replenishment(token) if not inbound and state['permission'] and state['state']==State.DISCOVERY and not self.engine.cart(token).lines else [],
         }
 
-    def start_inbound(self,account_token: str,*,language: str='English') -> dict:
+    def start_inbound(self,account_token: str,*,language: str | None=None) -> dict:
         if self.inbound is None: raise OrderError('INBOUND_DISABLED','Inbound assistance is not enabled')
-        if not pipeline_available(language): raise OrderError('UNSUPPORTED_LANGUAGE','Choose an available candidate pipeline')
         with self._lock:
-            opened=self.inbound.open(account_token,language)
-            reply=self._say(opened['token'],f"Welcome to Marico assistance. This is a read-only simulated call. Am I speaking with {opened['retailer_name']}?",f"Marico सहायता में स्वागत है। यह केवल जानकारी के लिए सिमुलेटेड कॉल है। क्या आप {opened['retailer_name']} से बोल रहे हैं?")
+            opened=self.inbound.open(account_token,language,validate_language=self._validate_language)
+            reply=self._msg(opened['token'],'inbound',name=opened['retailer_name'])
             return {**self._response(opened['token'],reply,'VERIFY_IDENTITY'),'token':opened['token']}
 
-    def start_call(self,contact_id: str,*,language: str = 'English',callback_id: str | None = None) -> dict:
-        if not pipeline_available(language):
-            raise OrderError('UNSUPPORTED_LANGUAGE','This diagnostic supports only English/Hindi text; voice is unverified')
+    def start_call(self,contact_id: str,*,language: str | None = None,callback_id: str | None = None) -> dict:
+        with connection(self.engine.database) as conn:
+            preferred=conn.execute('SELECT p.language FROM preferences p JOIN retailers r USING(retailer_id) WHERE r.contact_id=?',(contact_id,)).fetchone()
+        if not preferred: raise OrderError('UNKNOWN_CONTACT','Unknown simulated contact')
+        # Direct legacy diagnostics keep their original English default; the
+        # configured browser/cloud runtime always starts with account preference.
+        language=language or (preferred[0] if self.settings or callable(getattr(self.interpreter,'generate',None)) else 'English')
+        self._validate_language(language)
         with self._lock:
             if callback_id and self.scheduler is None:
                 raise OrderError('SCHEDULING_UNAVAILABLE','Callback dispatch requires the scheduled browser runtime')
             admission=self.scheduler.admission(language,callback_id) if self.scheduler else None
             opened=self.engine.open_session(contact_id,admission=admission)
             with self.engine._transaction() as conn:
-                conn.execute('INSERT INTO conversation_sessions(session_id,language) VALUES (?,?)',(opened['session_id'],language))
+                conn.execute('INSERT INTO conversation_sessions(session_id,language,initial_language) VALUES (?,?,?)',(opened['session_id'],language,language))
             token=opened['token']
-            reply=self._say(token,f"Hello, this is the Marico order assistant. Am I speaking with {opened['retailer_name']}?",f"नमस्ते, मैं Marico ऑर्डर सहायक हूँ। क्या मैं {opened['retailer_name']} से बात कर रहा हूँ?")
+            reply=self._msg(token,'greeting',name=opened['retailer_name'])
             return {**self._response(token,reply,'VERIFY_IDENTITY'),'token':token}
 
     def _cancel_if_needed(self,token):
@@ -158,7 +213,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
         with self._lock:
             self.cancel_preference(token)
             self.engine.cancel_playback(token,reason='stopped')
-            return self._response(token,self._say(token,'Playback stopped. A complete fresh summary is required before confirmation.','पढ़ना रोक दिया। पुष्टि से पहले पूरा सारांश दोबारा पढ़ना होगा।'),'PLAYBACK_CANCELLED')
+            return self._response(token,self._msg(token,'stopped'),'PLAYBACK_CANCELLED')
 
     def end_call(self,token: str,*,reason: str = 'ended') -> dict:
         """Close the transport without inventing refusal or overwriting an order."""
@@ -174,7 +229,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             if self.engine.session_state(token)['state'] != State.CLOSED:
                 self.tools.close(token,reason,allow_unverified=True)
                 self._update(token,pending=None)
-            return {**self.snapshot(token),'reply':self._say(token,'Call ended.','कॉल समाप्त हुई।'),'code':'CALL_ENDED'}
+            return {**self.snapshot(token),'reply':self._msg(token,'ended'),'code':'CALL_ENDED'}
 
     def snapshot(self,token: str) -> dict:
         """Authoritative own-session state, including a committed late outcome."""
@@ -188,9 +243,9 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
                 outcome={'kind':'order','receipt':self.engine.receipt(token,order['order_id'])}
             elif row:
                 outcome={'kind':row['kind'],**json.loads(row['detail_json'])}
-            return self._response(token,self._say(token,'Call status updated.','कॉल की स्थिति बदल गई।'),'SESSION_STATUS',outcome=outcome)
+            return self._response(token,self._msg(token,'status'),'SESSION_STATUS',outcome=outcome)
 
-    def turn(self,token: str,text: str,*,input_id: str | None = None,critical_uncertain: bool = False) -> dict:
+    def turn(self,token: str,text: str,*,input_id: str | None = None,critical_uncertain: bool = False,detected_language: str | None=None,language_probability: float | None=None) -> dict:
         if not isinstance(text,str) or len(text)>1000 or type(critical_uncertain) is not bool:
             raise OrderError('INVALID_TURN','Text must be at most 1,000 characters with a boolean uncertainty flag')
         input_id=input_id or uuid4().hex
@@ -211,10 +266,16 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             if seen:
                 # Unknown execution status is never retried as a fresh write.
                 return self._response(token,self._say(token,'The prior turn needs reconciliation. Inspect the current draft; I have not repeated its action.','पिछले अनुरोध की स्थिति जाँचनी होगी। वर्तमान ड्राफ्ट देखें; मैंने कार्रवाई दोहराई नहीं है।'),'TURN_UNCERTAIN')
+            if isinstance(detected_language,str):
+                detected=canonical_language(detected_language)
+                probability=language_probability if type(language_probability) in {int,float} and 0<=language_probability<=1 else None
+                with self.engine._transaction() as conn:
+                    conn.execute('UPDATE conversation_sessions SET detected_language=?,language_probability=? WHERE session_id=?',
+                                 (detected or detected_language[:30],probability,state['session_id']))
             try:
                 response=self._dispatch(token,text,input_id,critical_uncertain)
             except OrderError as exc:
-                response=self._response(token,str(exc),exc.code)
+                response=self._response(token,str(exc) if self._settings(token)['language'] in {'English','Hindi'} else self._msg(token,'unavailable'),exc.code)
             with self.engine._transaction() as conn:
                 conn.execute("UPDATE conversation_turns SET status='complete',response_json=? WHERE session_id=? AND input_id=?",(json_text(response),state['session_id'],input_id))
             return response

@@ -1,5 +1,9 @@
 # Marico voice agent — cloud migration plan (V6)
 
+**Multilingual checkpoint, 9 December:** shared registry, native essential/financial templates, safe conversation-schema v3→v4 migration, regional all-SKU/unit aliases, detected-language propagation, state-preserving switches, fresh translated confirmation presentations, dynamic browser contacts and scoped inbound accounts are implemented. Candidate text+microphone coverage comes from workbook counts: 95/100 across Hindi, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Bengali and Odia; English is also available. Assamese is explicitly unavailable; local diagnostics stay bilingual. No new provider, language-classifier request or mandatory translation pass.
+
+Next gate: manual Hindi–English and Tamil acceptance, then other languages and native financial/voice review. No live multilingual API evaluation was authorized. TTS stays off; human-verified multilingual coverage is zero. Four normal requests plus one bounded repair-verification request, call limits, immutable receipts and selective-verification limitations remain. [Offline evidence](results/multilingual_validation.json).
+
 **Decision date:** 8 December 2026 (IST)  
 **Working deadline:** 10 December, 15:30 IST (soft; actual submission time unconfirmed)  
 **Status:** Tool agent, cloud speech streaming and Stage 3 review instrumentation are implemented. AIRouter credentials work; one complete live typed Luna order passed. Human conversation/language quality and latency gates remain open.

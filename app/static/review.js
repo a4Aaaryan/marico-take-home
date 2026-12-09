@@ -14,9 +14,14 @@ export class CallReview {
   reply(meta) {
     this.usage(meta.speech_usage);
     const response = meta.response, dialogue = response.dialogue || {};
+    if (!this.language) this.language=response.initial_language || response.language;
     return this.append({kind:'reply', at:new Date().toISOString(), retailer:meta.transcript?.text || null,
       transcription_uncertain:meta.transcript?.critical_uncertain ?? null,
-      assistant:response.reply, language:response.language, state:response.state, code:response.code,
+      transcription_language_code:meta.transcript?.language ?? null,
+      assistant:response.reply,language:response.language,state:response.state,code:response.code,
+      preferred_language:response.preferred_language,initial_language:response.initial_language,
+      active_language:response.active_language,detected_language:response.detected_language,
+      language_probability:response.language_probability,language_switches:response.language_switches,
       provider:dialogue.provider || null, fallback:dialogue.wording === 'backend_fallback',
       final_response_generated_by_llm:dialogue.final_response_generated_by_llm ?? false,
       llm_called:dialogue.model_called ?? false,

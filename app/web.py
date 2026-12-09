@@ -18,10 +18,8 @@ from app.settings import load_settings
 from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm, spoken_reply
 from app.speech_stream import SpeechStream
 from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, ReviewDisplayed, Stop, End
-from app.scheduling import DEMO_CONTACTS
 
 
-CONTACTS = DEMO_CONTACTS
 STATIC = Path(__file__).parent/'static'
 
 
@@ -119,7 +117,8 @@ class BrowserCall:
                 if epoch != self.epoch or self.ending:
                     return
                 response = await asyncio.to_thread(self.controller.turn,self.token,transcript['text'],
-                                                   input_id=input_id,critical_uncertain=transcript['critical_uncertain'])
+                                                   input_id=input_id,critical_uncertain=transcript['critical_uncertain'],
+                                                   detected_language=transcript.get('language'),language_probability=transcript.get('language_probability'))
                 timings = {'stt_seconds':transcribed-began,'controller_seconds':perf_counter()-transcribed}
             if epoch != self.epoch or self.ending:
                 return
@@ -157,8 +156,11 @@ class BrowserCall:
         if isinstance(message,(Start,InboundStart)):
             if self.token or self.busy or self.runtime.owner is self:
                 return await self.error('ALREADY_STARTED','End this call before starting another.')
-            if isinstance(message,Start) and message.contact_id not in CONTACTS:
-                return await self.error('UNKNOWN_CONTACT','Choose one of the server-provided demo contacts.')
+            if isinstance(message,Start):
+                with connection(self.controller.engine.database) as conn:
+                    known=conn.execute('SELECT 1 FROM retailers WHERE contact_id=?',(message.contact_id,)).fetchone()
+                if not known:
+                    return await self.error('UNKNOWN_CONTACT','Choose a server-provided demo contact.')
             if self.runtime.owner is not None:
                 return await self.error('CALL_BUSY','Another call is active. End it before starting a new call.')
             self.runtime.owner = self
@@ -325,13 +327,16 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
     def bootstrap():
         with connection(controller.engine.database) as conn:
             contacts = [dict(row) for row in conn.execute(
-                'SELECT r.contact_id,r.name,r.distributor_id,r.language,p.calling_window,p.do_not_call FROM retailers r JOIN preferences p USING(retailer_id) WHERE r.contact_id IN (?,?,?,?) ORDER BY r.contact_id',CONTACTS)]
+                'SELECT r.contact_id,r.name,r.distributor_id,p.language,p.calling_window,p.do_not_call FROM retailers r JOIN preferences p USING(retailer_id) ORDER BY r.contact_id')]
             counts = [dict(row) for row in conn.execute('SELECT language,COUNT(*) AS retailers FROM retailers GROUP BY language ORDER BY COUNT(*) DESC,language')]
         now = controller.engine.clock.now().strftime('%H:%M')
-        queue = {r['contact_id']:r for r in controller.scheduler.queue(candidate_demo=True,language='English')} if controller.scheduler else {}
+        from app.languages import readiness,pipeline_available
+        capability_settings=settings if callable(getattr(controller.interpreter,'generate',None)) else settings.model_copy(update={'llm_provider':'local'})
+        languages=readiness(capability_settings,[(row['language'],row['retailers']) for row in counts])
+        queue = {r['contact_id']:r for r in controller.scheduler.queue(candidate_demo=True)} if controller.scheduler else {}
         for contact in contacts:
             start,end = contact['calling_window'].split('-')
-            contact['eligible'] = not contact['do_not_call'] and start <= now < end
+            contact['eligible'] = not contact['do_not_call'] and start <= now < end and pipeline_available(contact['language'],capability_settings,mode='spoken' if settings.tts_enabled else 'microphone')
             if controller.scheduler:
                 queued=queue.get(contact['contact_id'])
                 if queued:
@@ -341,8 +346,11 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
         default = next((c['contact_id'] for c in contacts if c['contact_id']=='TEST-0063' and c['eligible']),None)
         default = default or next((c['contact_id'] for c in contacts if c['eligible']),'')
         return {'contacts':contacts,'default_contact':default,'simulation_time':controller.engine.clock.now().isoformat(),
-                'languages':[{'language':'English','retailers':0,'status':'candidate'},
-                             *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
+                'languages':languages,
+                'coverage':{'total':sum(row['retailers'] for row in languages),
+                    'microphone_candidates':sum(row['retailers'] for row in languages if row['microphone_available']),
+                    'spoken_enabled':sum(row['retailers'] for row in languages if row['spoken_available']),
+                    'human_verified':sum(row['retailers'] for row in languages if row['human_verified'])},
                 'verified_languages':settings.verified_languages,'voice_validated':False,
                 'interpreter':controller.interpreter.name,'api_cost_inr':None if (settings.llm_provider!='local' or settings.stt_provider!='local' or settings.tts_provider!='local') else 0,'single_call':True,
                 'llm_model':getattr(getattr(controller.interpreter,'settings',None),'model',None),
@@ -370,7 +378,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
         if controller.scheduler is None:
             return {'enabled':False,'mode':'isolated_diagnostic','candidates':[],'verified_eligible':0}
         verified=controller.scheduler.queue()
-        candidates=controller.scheduler.queue(candidate_demo=True,language='English')
+        candidates=controller.scheduler.queue(candidate_demo=True)
         return {'enabled':True,'mode':'manual_candidate_demo','candidates':candidates,
                 'verified_eligible':sum(r['eligible'] for r in verified),
                 'verified_total':len(verified),'simulation_time':controller.engine.clock.now().isoformat(),

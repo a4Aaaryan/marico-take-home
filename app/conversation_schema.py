@@ -3,14 +3,25 @@ from pathlib import Path
 
 from app.database import connection
 from app.order_schema import migrate_orders
+from app.languages import LANGUAGES
 
-STATEMENTS = [
-    """CREATE TABLE conversation_sessions (
+SESSION_TABLE = """CREATE TABLE {table} (
         session_id TEXT PRIMARY KEY REFERENCES sessions(session_id),
-        language TEXT NOT NULL CHECK(language IN ('English','Hindi')),
+        language TEXT NOT NULL CHECK(language IN ({languages})),
         pending_json TEXT,
         clarification_failures INTEGER NOT NULL DEFAULT 0,
-        offered_sku TEXT REFERENCES products(sku_id))""",
+        offered_sku TEXT REFERENCES products(sku_id),
+        initial_language TEXT,
+        detected_language TEXT,
+        language_probability REAL,
+        language_events_json TEXT NOT NULL DEFAULT '[]')"""
+
+
+def session_table(name):
+    return SESSION_TABLE.format(table=name,languages=','.join("'"+name+"'" for name in LANGUAGES))
+
+STATEMENTS = [
+    session_table('conversation_sessions'),
     """CREATE TABLE conversation_turns (
         session_id TEXT NOT NULL REFERENCES sessions(session_id),
         input_id TEXT NOT NULL,
@@ -63,13 +74,28 @@ def migrate_conversations(database: str | Path) -> str:
         try:
             version=conn.execute("SELECT value FROM metadata WHERE key='conversation_schema_version'").fetchone()
             if version:
+                if version['value']=='4':
+                    conn.rollback()
+                    return 'unchanged'
                 if version['value']!='3':
                     raise ValueError('Unknown conversation schema; explicit migration required')
-                conn.rollback()
-                return 'unchanged'
+                # No table references conversation_sessions: sessions is the
+                # authoritative parent. Rebuild only this restrictive child.
+                conn.execute(session_table('conversation_sessions_v4'))
+                conn.execute('''INSERT INTO conversation_sessions_v4
+                    (session_id,language,pending_json,clarification_failures,offered_sku,initial_language)
+                    SELECT session_id,language,pending_json,clarification_failures,offered_sku,language
+                    FROM conversation_sessions''')
+                conn.execute('DROP TABLE conversation_sessions')
+                conn.execute('ALTER TABLE conversation_sessions_v4 RENAME TO conversation_sessions')
+                conn.execute("UPDATE metadata SET value='4' WHERE key='conversation_schema_version'")
+                if conn.execute('PRAGMA foreign_key_check').fetchone():
+                    raise ValueError('Conversation migration failed foreign-key integrity check')
+                conn.commit()
+                return 'migrated'
             for statement in STATEMENTS:
                 conn.execute(statement)
-            conn.execute("INSERT INTO metadata VALUES ('conversation_schema_version','3')")
+            conn.execute("INSERT INTO metadata VALUES ('conversation_schema_version','4')")
             conn.commit()
             return 'created'
         except Exception:

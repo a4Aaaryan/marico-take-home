@@ -1,5 +1,13 @@
 # Marico AI Retail Relationship Assistant
 
+**Multilingual checkpoint, 9 December:** English, Hindi/Hinglish, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Bengali and Odia share the cloud agent and business safeguards. Calls start in the recorded retailer language; the dropdown provides explicit test overrides. Temporary switches preserve business state and never save a new retailer preference. Original script/code mixing and detected-language metadata reach the agent and call review. Provider language probability, when supplied, is not transcription confidence.
+
+Native essential/financial templates and bounded aliases cover all twenty SKUs. Original-language number words use semantic interpretation; explicit numeric conflicts and unsupported box/volume conversions remain blocked. Changing a financial review’s language creates a fresh review capability. Re-presented callback/preference questions receive fresh approval anchors for the unchanged proposal. Existing v3 session databases migrate safely to v4 without resetting business records.
+
+Workbook coverage: **95/100 candidate text+microphone**, **0 enabled spoken while TTS is off**, **0 human-verified multilingual**. Assamese accounts for the remaining 5 and is blocked rather than silently switched to English. Malayalam/Odia have accepted Bulbul codes but no dedicated v4 personas and particularly need pronunciation review. Local diagnostic speech stays bilingual. Manual candidates span workbook languages; scheduled outreach still requires verified preferred-language support and every contact-policy check.
+
+Validation is offline only: scripted actor/verifier and mocked speech do not establish live semantic accuracy or native pronunciation. See [offline evidence](results/multilingual_validation.json), [browser evidence](results/multilingual_browser.json), and [manual acceptance steps](DEMO_RUNBOOK.md). Earlier checkpoints below retain their historical restrictions and test counts.
+
 Assistant TTS is temporarily disabled (`tts_enabled: false` in `config.json`) to save speech credits. Microphone transcription remains enabled; replies and complete order reviews appear as text. Set the flag to `true` and restart to restore Sarvam speech.
 
 The consolidated relationship-manager prompt permits business challenges, budgets, competitor offerings, relevant festivals, humour and small talk. It prioritizes privacy/consent, required tools, the actual request, context, sales, then style. No topic classifier or keyword gate; a successful conversation need not make a sale.

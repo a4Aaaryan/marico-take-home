@@ -339,12 +339,12 @@ async function startCall() {
       const result = await fetch('/api/inbound/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:$('contact').value})});
       if (!result.ok) throw new Error('Could not select this simulated account. Refresh and try again.');
       const account = await result.json();
-      startMessage = {type:'start_inbound',account_token:account.account_token,language:$('language').value};
+      startMessage = {type:'start_inbound',account_token:account.account_token,language:$('language').value || null};
     } catch (error) {
       state.call = state.busy = state.ending = false; notice(error.message,'error'); activity('Needs attention'); return;
     } finally { state.startingAccount = false; controls(); }
     if (state.ending) { state.call = state.busy = state.ending = false; activity('Call cancelled'); notice('Assistance call cancelled before it started.'); controls(); return; }
-  } else startMessage = {type:'start',contact_id:$('contact').value,language:$('language').value,
+  } else startMessage = {type:'start',contact_id:$('contact').value,language:$('language').value || null,
     callback_id:state.bootstrap.contacts.find(item => item.contact_id === $('contact').value)?.callback_id ?? null};
   const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   state.socket = socket; socket.binaryType = 'arraybuffer';
@@ -427,7 +427,7 @@ function retailerChanged() {
   $('retailer-name').textContent = retailer.name;
   $('avatar').textContent = retailer.name.split(' ').slice(0,2).map(word => word[0]).join('');
   $('retailer-detail').textContent = inboundMode() ? `${retailer.distributor_id} · Preferred ${retailer.language} · Simulated account${retailer.do_not_call ? ' · Outbound opt-out remains active' : ''}` : `${retailer.distributor_id} · Preferred ${retailer.language} · ${retailer.calling_window} IST`;
-  $('language-badge').textContent = $('language').value;
+  $('language-badge').textContent = $('language').value || retailer.language;
   controls();
 }
 function populateContacts(selected = '') {
@@ -452,6 +452,17 @@ function populateContacts(selected = '') {
 async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
+  const selectedLanguage=$('language').value;
+  $('language').replaceChildren();
+  const automatic=document.createElement('option'); automatic.value=''; automatic.textContent='Automatic · retailer preference';
+  $('language').append(automatic);
+  for (const item of state.bootstrap.languages.filter(item=>item.microphone_available)) {
+    const option=document.createElement('option'); option.value=item.language;
+    option.textContent=`${item.native_name} · test override`; $('language').append(option);
+  }
+  if (state.bootstrapLoaded) $('language').value=selectedLanguage;
+  else $('language').value='';
+  state.bootstrapLoaded=true;
   const modelNames = {'google/gemini-3.8-flash':'Gemini 3.8 Flash','openai/gpt-6-luna':'GPT-6 Luna','openai/gpt-oss-120b':'GPT OSS 120B'};
   const provider = state.bootstrap.interpreter === 'airouter_agent' ? `AIRouter · ${modelNames[state.bootstrap.llm_model] || state.bootstrap.llm_model}` : {gemini_agent:'Gemini',groq_agent:'Groq'}[state.bootstrap.interpreter];
   const cloudSpeech = state.bootstrap.speech?.stt === 'sarvam' || state.bootstrap.speech?.tts === 'sarvam';
@@ -464,12 +475,12 @@ async function loadBootstrap() {
   const date = new Date(state.bootstrap.simulation_time);
   $('clock').textContent = `${date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})} · ${date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})}`;
   const covered = state.bootstrap.languages.filter(item => state.bootstrap.verified_languages.includes(item.language)).reduce((n,item) => n + item.retailers,0);
-  $('coverage').textContent = `${covered} / 100 retailers`;
+  $('coverage').textContent = `${covered} / ${state.bootstrap.coverage.total} human verified · ${state.bootstrap.coverage.microphone_candidates} microphone candidates`;
   $('languages').replaceChildren();
   for (const language of state.bootstrap.languages) {
     const row = document.createElement('div'); row.className = 'language-row';
     paragraph(row,`${language.language}${language.retailers ? ` · ${language.retailers} retailers` : ''}`,'div');
-    paragraph(row,language.status === 'candidate' ? 'Candidate · review pending' : 'Not installed','span'); $('languages').append(row);
+    paragraph(row,language.human_verified ? 'Human verified' : language.status==='candidate' ? `Text + microphone candidate · ${language.spoken_available ? 'voice output enabled' : 'voice output off'} · review pending` : 'Unavailable · alternative requires agreement','span'); $('languages').append(row);
   }
   $('connection-label').textContent = 'Local desk connected'; $('connection-dot').classList.remove('muted');
   await loadSchedule();
@@ -479,7 +490,7 @@ async function loadBootstrap() {
 async function loadSchedule() {
   const response = await fetch('/api/schedule'); if (!response.ok) throw new Error('Contact queue is unavailable.');
   const data = await response.json(); $('schedule-rows').replaceChildren();
-  $('schedule-status').textContent = data.enabled ? `${data.verified_eligible} / ${data.verified_total} eligible for verified preferred-language outreach. Four manual English/Hindi candidate demos use the contact limits below.` : 'Isolated diagnostic session; contact limits are not enabled.';
+  $('schedule-status').textContent = data.enabled ? `${data.verified_eligible} / ${data.verified_total} eligible for verified preferred-language outreach. Manual candidate calls follow the same contact limits.` : 'Isolated diagnostic session; contact limits are not enabled.';
   const reasons = {DO_NOT_CALL:'Do not call',OUTSIDE_WINDOW:'Outside calling window',LANGUAGE_NOT_VERIFIED:'Voice review pending',INVALID_CALLBACK:'Appointment unavailable',ATTEMPT_INTERVAL:'Recent call attempt',WEEKLY_LIMIT:'Weekly attempt limit',REFUSAL_COOLDOWN:'Refusal cooldown',RECENT_ORDER:'Recent order'};
   for (const item of data.candidates || []) {
     const row = document.createElement('div'); row.className = 'policy-row';

@@ -15,9 +15,9 @@ def test_page_bootstrap_and_languages_are_local_and_explicit(controller):
         assert client.get('/static/app.js').status_code==200
         assert client.get('/static/recorder-worklet.js').status_code==200
         data = client.get('/api/bootstrap').json()
-        assert len(data['contacts'])==4
+        assert len(data['contacts'])==100
         assert sum(row['retailers'] for row in data['languages'])==100
-        assert next(row for row in data['languages'] if row['language']=='Tamil')['status']=='not_installed'
+        assert next(row for row in data['languages'] if row['language']=='Tamil')['status']=='unavailable'  # bilingual diagnostic controller
         assert data['verified_languages']==[] and not data['voice_validated']
         assert client.get('/health').json()['model_readiness']=='not_probed'
         assert client.get('/',headers={'host':'attacker.example'}).status_code==400
