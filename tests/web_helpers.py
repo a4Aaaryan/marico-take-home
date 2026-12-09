@@ -42,6 +42,7 @@ class ScriptVoice:
 
 def client_for(controller,voice):
     settings, root = load_settings()
+    settings.tts_enabled = True  # Existing transport checks explicitly exercise audio.
     return TestClient(create_app(settings=settings,root=root,controller=controller,voice=voice),base_url='http://127.0.0.1:8000',headers={'host':'127.0.0.1:8000'})
 
 

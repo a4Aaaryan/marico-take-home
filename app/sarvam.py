@@ -188,7 +188,7 @@ class SpeechRouter:
     def __init__(self, settings, local, cloud=None):
         self.settings, self.local = settings, local
         self.cloud = cloud or SarvamVoice(settings.sarvam)
-        self.streaming = settings.tts_provider == 'sarvam' and settings.sarvam.streaming
+        self.streaming = settings.tts_enabled and settings.tts_provider == 'sarvam' and settings.sarvam.streaming
 
     def transcribe(self, pcm, sample_rate, language):
         return self.transcribe_scoped(pcm, sample_rate, language, keyterms=[])
@@ -199,10 +199,14 @@ class SpeechRouter:
         return self.local.transcribe(pcm, sample_rate, language)
 
     def synthesize(self, text, language):
+        if not self.settings.tts_enabled:
+            raise VoiceError('Assistant speech is temporarily disabled')
         provider = self.cloud if self.settings.tts_provider == 'sarvam' else self.local
         return provider.synthesize(text, language)
 
     async def stream_synthesize(self, text, language, *, cancelled):
+        if not self.settings.tts_enabled:
+            raise VoiceError('Assistant speech is temporarily disabled')
         async with aclosing(self.cloud.stream_synthesize(text, language, cancelled=cancelled)) as chunks:
             async for chunk in chunks:
                 yield chunk

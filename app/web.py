@@ -123,6 +123,14 @@ class BrowserCall:
                 timings = {'stt_seconds':transcribed-began,'controller_seconds':perf_counter()-transcribed}
             if epoch != self.epoch or self.ending:
                 return
+            if not self.runtime.settings.tts_enabled:
+                audio_id = uuid4().hex
+                summary = response.get('summary') if response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} else None
+                self.outstanding = {'audio_id':audio_id,'summary':summary,'session_id':response['session_id']}
+                await self.send({'type':'text_reply','epoch':epoch,'audio_id':audio_id,
+                                 'response':{**response,'modality':'text','spoken_reply':None,'tts_disabled':True},
+                                 'transcript':transcript,'timings':timings,'speech_usage':self.speech_usage()})
+                return
             if getattr(self.voice, 'streaming', False):
                 await self.publish_stream(response, transcript, timings, epoch)
                 return
@@ -339,7 +347,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                 'interpreter':controller.interpreter.name,'api_cost_inr':None if (settings.llm_provider!='local' or settings.stt_provider!='local' or settings.tts_provider!='local') else 0,'single_call':True,
                 'llm_model':getattr(getattr(controller.interpreter,'settings',None),'model',None),
                 'order_review_mode':settings.order_review_mode,
-                'speech':{'stt':settings.stt_provider,'tts':settings.tts_provider,
+                'speech':{'stt':settings.stt_provider,'tts':settings.tts_provider if settings.tts_enabled else 'disabled',
                           'streaming':bool(getattr(runtime.voice,'streaming',False))},
                 'database_mode':'disposable' if disposable else 'persistent',
                 'inbound':{'enabled':controller.inbound is not None,'accounts':controller.inbound.accounts() if controller.inbound else [],

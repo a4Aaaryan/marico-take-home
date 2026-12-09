@@ -176,8 +176,8 @@ async function playCurrent() {
 }
 function receiveAudio(meta, bytes = null) {
   if (state.awaitingStop || state.ending || meta.epoch < state.minEpoch) return;
-  const streamed = meta.type === 'audio_stream';
-  if ((!streamed && bytes.byteLength !== meta.nbytes) || (streamed && meta.url !== `/api/audio/${meta.audio_id}`)) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
+  const streamed = meta.type === 'audio_stream', textOnly = meta.type === 'text_reply';
+  if ((!textOnly && !streamed && bytes.byteLength !== meta.nbytes) || (streamed && meta.url !== `/api/audio/${meta.audio_id}`)) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
   silence(); showResponse(meta.response);
   if (meta.transcript) bubble('Retailer',meta.transcript.text,meta.transcript.critical_uncertain ? 'Uncertain transcription · clarification required' : null);
   const cloudNames = {gemini:'Gemini',groq:'Groq',airouter:'AIRouter'};
@@ -186,6 +186,19 @@ function receiveAudio(meta, bytes = null) {
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
   const review = state.review.reply(meta);
   if (state.uploadAckSeconds !== null) review.timings.release_to_server_ack_seconds = state.uploadAckSeconds;
+  if (textOnly) {
+    if (timingNode) timingNode.textContent = 'Assistant speech disabled · text reply';
+    if (['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code) && state.bootstrap?.order_review_mode === 'display_or_audio') {
+      requestAnimationFrame(() => {
+        const reviewNode = document.querySelector('.bubble:last-child');
+        if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !reviewNode?.isConnected || !reviewNode.getClientRects().length) return;
+        try { send({type:'review_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id,summary:meta.response.summary}); }
+        catch (error) { notice(error.message,'error'); }
+      });
+    }
+    state.speechEndedAt = null;
+    activity('Your turn',true); controls(); return;
+  }
   const url = streamed ? meta.url : URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})), element = $('reply-audio');
   element.src = url; element.muted = false; element.volume = 1; element.playbackRate = 1;
   const current = {element,url,meta,review,blobUrl:!streamed,streamComplete:!streamed,blocked:false,acknowledged:false}; state.audio = state.lastAudio = current;
@@ -344,7 +357,7 @@ async function startCall() {
       state.pending = event;
       if (event.response.code === 'VERIFY_IDENTITY') loadSchedule().catch(() => {});
     }
-    if (event.type === 'audio_stream') {
+    if (event.type === 'audio_stream' || event.type === 'text_reply') {
       receiveAudio(event);
       if (event.response.code === 'VERIFY_IDENTITY') loadSchedule().catch(() => {});
     }
@@ -374,8 +387,12 @@ async function startCall() {
     if (event.type === 'snapshot') showResponse(event.response);
     if (event.type === 'review_accepted' && event.accepted) {
       if (state.lastAudio?.meta.audio_id === event.audio_id) state.lastAudio.review.displayed_review_acknowledged = true;
+      if (!state.lastAudio) {
+        const latest = state.review.entries[state.review.entries.length - 1];
+        if (latest?.kind === 'reply' && ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(latest.code)) latest.displayed_review_acknowledged = true;
+      }
       if (state.response) showResponse({...state.response,state:event.state});
-      notice('The full current order review is displayed. You may approve it by voice while audio plays, or speak a correction.');
+      notice('The full current order review is displayed. You may approve it by voice or speak a correction.');
     }
     if (event.type === 'playback_accepted' && event.accepted) {
       if (state.lastAudio?.meta.audio_id === event.audio_id) state.lastAudio.review.playback_acknowledged = true;

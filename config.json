@@ -5,6 +5,7 @@
   "stt_provider": "sarvam",
   "llm_provider": "airouter",
   "tts_provider": "sarvam",
+  "tts_enabled": false,
   "order_review_mode": "display_or_audio",
   "llm_url": "http://127.0.0.1:8081/v1/chat/completions",
   "llm_model": "qwen3-4b",
