@@ -146,7 +146,7 @@ def test_scope_cancellation_waits_for_durable_disconnect_close(controller,monkey
 
 
 @pytest.mark.parametrize('message',[
-    {'type':'start','contact_id':'TEST-0063','language':'Tamil'},
+    {'type':'start','contact_id':'TEST-0063','language':'Assamese'},
     {'type':'start','contact_id':'TEST-0063','language':'English','retailer_id':'R001'},
     {'type':'turn','text':'yes'},
     {'type':'audio','input_id':'one','sample_rate':48000,'nbytes':3200},
@@ -164,7 +164,7 @@ def test_untrusted_controls_cannot_change_identity_or_bypass_audio(controller,me
 def test_unknown_contact_and_malformed_binary_are_rejected(controller):
     with client_for(controller,ScriptVoice()) as client:
         with client.websocket_connect('/ws',headers=ORIGIN) as ws:
-            ws.send_json({'type':'start','contact_id':'TEST-0001','language':'English'})
+            ws.send_json({'type':'start','contact_id':'TEST-9999','language':'English'})
             assert ws.receive_json()['code']=='UNKNOWN_CONTACT'
             ws.send_bytes(b'\0\0'*1600)
             assert ws.receive_json()['code']=='INVALID_AUDIO'

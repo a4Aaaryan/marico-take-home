@@ -60,3 +60,25 @@ export class Recorder {
     this.context?.close().catch(() => {});
   }
 }
+
+export class ContinuousRecorder {
+  constructor(onFrame,onEnd) { this.onFrame=onFrame; this.onEnd=onEnd; }
+  async open() {
+    this.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    try {
+      this.context=new AudioContext({latencyHint:'interactive'}); await this.context.resume();
+      await this.context.audioWorklet.addModule('/static/duplex-worklet.js');
+      this.node=new AudioWorkletNode(this.context,'continuous-retailer');
+      this.node.port.onmessage=({data})=>this.onFrame(data.pcm,data.rms);
+      this.source=this.context.createMediaStreamSource(this.stream);
+      this.source.connect(this.node).connect(this.context.destination);
+      this.stream.getAudioTracks()[0].onended=()=>this.onEnd?.();
+    } catch(error) { this.close(); throw error; }
+  }
+  close() {
+    for(const track of this.stream?.getTracks() || []) { track.onended=null; track.stop(); }
+    this.source?.disconnect(); this.node?.disconnect();
+    if(this.node) this.node.port.onmessage=null;
+    this.context?.close().catch(()=>{});
+  }
+}

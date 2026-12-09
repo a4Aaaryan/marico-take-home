@@ -30,6 +30,7 @@ class BrowserCall:
         self.service = VoiceConversation(self.controller,self.voice)
         self.token = None
         self.job = None
+        self.execution = None
         self.epoch = 0
         self.expected = None
         self.outstanding = None
@@ -117,9 +118,12 @@ class BrowserCall:
                 transcribed = perf_counter()
                 if epoch != self.epoch or self.ending:
                     return
-                response = await asyncio.to_thread(self.controller.turn,self.token,transcript['text'],
+                from app.turn_execution import TurnExecution
+                self.execution=TurnExecution(input_id,epoch,enforce_presentation=False)
+                response = await asyncio.to_thread(self.controller.turn,self.token,transcript['text'],execution=self.execution,
                                                    input_id=input_id,critical_uncertain=transcript['critical_uncertain'],
                                                    detected_language=transcript.get('language'),language_probability=transcript.get('language_probability'))
+                self.execution=None
                 timings = {'stt_seconds':transcribed-began,'controller_seconds':perf_counter()-transcribed}
             if epoch != self.epoch or self.ending:
                 return
@@ -148,6 +152,7 @@ class BrowserCall:
                 if self.token:
                     await self.send({'type':'snapshot','response':await asyncio.to_thread(self.controller.snapshot,self.token)})
         finally:
+            self.execution=None
             if epoch != self.epoch and not self.ending:
                 await self.stopped()
             elif not self.ending:
@@ -171,12 +176,14 @@ class BrowserCall:
             if isinstance(message,OptOut) and not self.token:
                 return await self.error('START_REQUIRED','Start a call first.')
             self.opt_out_requested = isinstance(message,OptOut)
+            if self.execution: await asyncio.to_thread(self.execution.cancel)
             self.ending = True
             self.epoch += 1
             self.expected = self.outstanding = None
             self.runtime.clear_streams()
             await self.send({'type':'ending'})
         elif isinstance(message,Stop):
+            if self.execution: await asyncio.to_thread(self.execution.cancel)
             self.cancel_pending_preference |= message.reason == 'stop'
             self.epoch += 1
             self.expected = self.outstanding = None
@@ -258,6 +265,7 @@ class BrowserCall:
             # Scope cancellation must not abandon a durable close in a worker
             # thread. Drain inference and close before releasing the call lease.
             with CancelScope(shield=True):
+                if self.execution: await asyncio.to_thread(self.execution.cancel)
                 if self.job:
                     with suppress(Exception):
                         await asyncio.shield(self.job)
@@ -286,7 +294,7 @@ class Runtime:
         self.streams.clear()
 
 
-def create_app(*, settings=None, root=None, controller=None, voice=None, database=None, disposable=False):
+def create_app(*, settings=None, root=None, controller=None, voice=None, database=None, disposable=False,realtime_factory=None):
     if settings is None:
         settings, root = load_settings()
     root = Path(root).resolve()
@@ -295,6 +303,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
         controller = make_controller(settings,root,database or root/settings.database,settings.llm_provider,scheduled=True)
     runtime = Runtime(controller,voice or configured_voice(settings,root))
     runtime.settings = settings
+    runtime.realtime_factory=realtime_factory
     app = FastAPI(title='Marico local call desk',docs_url=None,redoc_url=None,openapi_url=None)
     app.state.runtime = runtime
     app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','[::1]'])
@@ -362,6 +371,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                 'interpreter':controller.interpreter.name,'api_cost_inr':None if (settings.llm_provider!='local' or settings.stt_provider!='local' or settings.tts_provider!='local') else 0,'single_call':True,
                 'llm_model':getattr(getattr(controller.interpreter,'settings',None),'model',None),
                 'order_review_mode':settings.order_review_mode,
+                'duplex':settings.duplex.model_dump(),
                 'speech':{'stt':settings.stt_provider,'tts':settings.tts_provider if settings.tts_enabled else 'disabled',
                           'streaming':bool(getattr(runtime.voice,'streaming',False))},
                 'database_mode':'disposable' if disposable else 'persistent',
@@ -407,6 +417,15 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
             return
         await ws.accept()
         await BrowserCall(ws,runtime).run()
+
+    @app.websocket('/ws/duplex')
+    async def duplex_socket(ws: WebSocket):
+        expected=('https' if ws.url.scheme=='wss' else 'http')+'://'+ws.headers.get('host','')
+        if not settings.duplex.enabled or ws.headers.get('origin')!=expected:
+            await ws.close(code=1008); return
+        await ws.accept()
+        from app.duplex import DuplexSession
+        await DuplexSession(ws,runtime).run()
 
     app.mount('/static',StaticFiles(directory=STATIC),name='static')
     return app

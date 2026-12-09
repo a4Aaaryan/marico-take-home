@@ -849,3 +849,21 @@ footer {
 .call-route { padding: 16px 24px 0; }
 .call-route label { display: block; margin-bottom: 6px; font-size: 12px; }
 .call-route select { width: 100%; }
+.phone-status { display:flex; align-items:center; gap:20px; padding:18px 24px; margin:16px 24px 0; border:1px solid #d9e8e2; border-radius:14px; background:#f4faf7; }
+.phone-status[hidden] { display:none; }
+.phone-status strong,.phone-status span { display:block; font-size:13px; }
+.phone-status #assistant-status { color:#607684; margin-top:4px; }
+.phone-status time { margin-left:auto; font-variant-numeric:tabular-nums; color:#42645a; }
+.voice-level { flex:1; max-width:120px; height:5px; background:#dbe9e3; border-radius:4px; overflow:hidden; }
+.voice-level span { height:100%; width:calc(var(--voice-level,0) * 100%); background:#2c8a68; transition:width 60ms linear; }
+.live-caption { padding:12px 24px; font-size:14px; color:#74858a; background:#f7f9fa; border-top:1px solid #e7edee; font-style:italic; overflow-wrap:anywhere; }
+.bubble.interrupted::after { content:'Interrupted'; display:block; color:#926c38; font-size:11px; margin-top:12px; }
+.secondary-panel { color:#607684; font-size:12px; }
+.secondary-panel > summary { cursor:pointer; padding:12px 8px; }
+#outcome-detail > small { display:block; margin-top:10px; line-height:1.6; }
+.hands-free .conversation { height: min(48vh,510px); min-height:280px; }
+.hands-free .control-caption span:last-child { display:none; }
+.hands-free .call-card > .call-route,.hands-free .call-card > .setup { display:none; }
+.hands-free .call-controls { position:sticky; bottom:0; background:white; z-index:2; border-top:1px solid #e7edee; padding-top:12px; padding-bottom:12px; }
+.environment-details > summary { padding:8px 0; color:#607684; cursor:pointer; font-size:12px; }
+@media(max-width:600px) { .phone-status { margin:12px; padding:14px; gap:12px; } .voice-level { max-width:60px; } }

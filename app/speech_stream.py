@@ -13,6 +13,7 @@ class SpeechStream:
         self.cancelled = Event()
         self.started = self.complete = False
         self.data = bytearray()
+        self.iterator_task=None
 
     def valid(self):
         return (not self.cancelled.is_set() and self.call.connected
@@ -22,8 +23,14 @@ class SpeechStream:
         self.cancelled.set()
         self.complete = False
         self.data.clear()
+        if self.iterator_task and not self.iterator_task.done():
+            try: current=asyncio.current_task()
+            except RuntimeError: current=None
+            if self.iterator_task is not current:
+                self.iterator_task.get_loop().call_soon_threadsafe(self.iterator_task.cancel)
 
     async def iterate(self):
+        self.iterator_task=asyncio.current_task()
         self.started = True
         started = perf_counter()
         first_chunk = None

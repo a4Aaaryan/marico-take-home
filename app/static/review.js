@@ -4,6 +4,7 @@ export class CallReview {
   begin(language) {
     this.language = language; this.startedAt = new Date().toISOString();
     this.entries = []; this.speechUsage = {}; this.truncated = false;
+    this.duplexEvents=[]; this.duplexEventsTruncated=false;
   }
   append(entry) {
     this.entries.push(entry);
@@ -11,6 +12,10 @@ export class CallReview {
     return entry;
   }
   usage(values) { if (values) this.speechUsage = {...values}; }
+  event(type,values) {
+    this.duplexEvents.push({type,at:new Date().toISOString(),...values});
+    if(this.duplexEvents.length>500) { this.duplexEvents.shift(); this.duplexEventsTruncated=true; }
+  }
   reply(meta) {
     this.usage(meta.speech_usage);
     const response = meta.response, dialogue = response.dialogue || {};
@@ -23,6 +28,8 @@ export class CallReview {
       active_language:response.active_language,detected_language:response.detected_language,
       language_probability:response.language_probability,language_switches:response.language_switches,
       language_decision:dialogue.language_decision || null,
+      response_id:response.response_id || null,generation:response.generation ?? null,
+      generated_responses:dialogue.generated_responses || [],
       mutation_receipts:response.mutation_receipts || [],unresolved_operations:response.unresolved_operations || [],
       request_budget:response.request_budget || null,non_terminal_events:response.events || [],
       termination_reason:response.termination_reason || null,failure_category:response.failure_category || null,
@@ -87,6 +94,6 @@ export class CallReview {
       reported_llm_cost_usd:costs.length ? Number(costs.reduce((a,b) => a+b,0).toFixed(8)) : null,
       requests_without_reported_cost:unpricedRequests,
       metering_note:'Submitted/reported units, not an invoice. Interrupted requests may still incur charges. Truncated history excludes earlier LLM totals.',
-      entries:this.entries};
+      duplex_event_history_truncated:this.duplexEventsTruncated,duplex_events:this.duplexEvents,entries:this.entries};
   }
 }

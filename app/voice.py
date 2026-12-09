@@ -205,10 +205,7 @@ class VoiceConversation:
         self.voice = voice
         self._lock = RLock()
 
-    def transcribe(self, token, pcm, sample_rate, language):
-        scoped = getattr(self.voice, 'transcribe_scoped', None)
-        if not callable(scoped):
-            return self.voice.transcribe(pcm, sample_rate, language)
+    def keyterms(self,token,language):
         from app.database import connection
         with connection(self.controller.engine.database) as conn:
             session = self.controller.engine._session(conn, token, private=False)
@@ -218,7 +215,12 @@ class VoiceConversation:
         terms = ['Marico',name,*keyterms(language)]
         terms.extend(product['brand'] for product in products)
         terms.extend(f"{product['name']} {product['pack_size']}" for product in products)
-        return scoped(pcm, sample_rate, language, keyterms=list(dict.fromkeys(terms))[:50])
+        return list(dict.fromkeys(terms))[:50]
+
+    def transcribe(self, token, pcm, sample_rate, language):
+        scoped = getattr(self.voice, 'transcribe_scoped', None)
+        if not callable(scoped): return self.voice.transcribe(pcm,sample_rate,language)
+        return scoped(pcm,sample_rate,language,keyterms=self.keyterms(token,language))
 
     def failed(self, token, response):
         if response['code'] == 'PREFERENCE_PROPOSED':

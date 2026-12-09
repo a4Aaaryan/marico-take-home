@@ -1,5 +1,6 @@
 import {Recorder} from './audio.js';
 import {CallReview} from './review.js';
+import {HandsFreeCall} from './duplex.js';
 
 const $ = id => document.getElementById(id);
 const state = {socket: null, call: false, busy: false, ending: false, awaitingStop: false,
@@ -7,6 +8,7 @@ const state = {socket: null, call: false, busy: false, ending: false, awaitingSt
   opening: false, wantRecord: false, captureGeneration: 0, minEpoch: 0, bootstrap: null, startingAccount: false,
   speechEndedAt: null, uploadAckSeconds: null, review: new CallReview()};
 let recordingTimer, stopWaiters = [];
+let handsFree;
 const money = paise => new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR'}).format(paise / 100);
 const inboundMode = () => $('call-mode').value === 'inbound_assistance';
 const contacts = () => inboundMode() ? state.bootstrap?.inbound?.accounts || [] : state.bootstrap?.contacts || [];
@@ -23,6 +25,8 @@ function activity(text, active = false) {
   $('activity').append(dot, document.createTextNode(text));
 }
 function controls() {
+  if(handsFree?.active) { handsFree.controls(); return; }
+  $('voice-mode').disabled=state.call;
   const eligible = contacts().some(item => contactKey(item) === $('contact').value && (inboundMode() || item.eligible));
   $('start').disabled = !eligible || state.call || state.ending;
   $('contact').disabled = state.call; $('language').disabled = state.call;
@@ -327,6 +331,7 @@ async function finishRecording(discard = false) {
   } finally { controls(); }
 }
 function endCall(action = 'end') {
+  if(handsFree?.active) { handsFree.end(action); return; }
   state.wantRecord = false; state.captureGeneration++; silence(); state.pending = null; state.speechEndedAt = null;
   finishRecording(true).catch(() => {}); state.ending = true;
   activity('Ending call'); notice('Ending the call and saving its final outcome…'); controls();
@@ -359,6 +364,9 @@ async function startCall() {
     if (state.ending) { state.call = state.busy = state.ending = false; activity('Call cancelled'); notice('Assistance call cancelled before it started.'); controls(); return; }
   } else startMessage = {type:'start',contact_id:$('contact').value,language:$('language').value || null,
     callback_id:state.bootstrap.contacts.find(item => item.contact_id === $('contact').value)?.callback_id ?? null};
+  if($('voice-mode').value==='hands-free') {
+    await handsFree.start(startMessage,state.bootstrap.duplex); state.socket=handsFree.socket; return;
+  }
   const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   state.socket = socket; socket.binaryType = 'arraybuffer';
   socket.onopen = () => { send(state.ending ? {type:'end'} : startMessage); startMessage = null; };
@@ -466,6 +474,7 @@ function populateContacts(selected = '') {
 async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
+  $('voice-mode').querySelector('[value="hands-free"]').disabled=!state.bootstrap.duplex?.enabled;
   const selectedLanguage=$('language').value;
   $('language').replaceChildren();
   const automatic=document.createElement('option'); automatic.value=''; automatic.textContent='Automatic · retailer preference';
@@ -516,11 +525,16 @@ async function loadSchedule() {
   }
 }
 
+handsFree=new HandsFreeCall({review:()=>state.review,bubble,notice,
+  response:showResponse,
+  finished:()=>{state.call=false; state.busy=false; state.ending=false; controls(); loadBootstrap().catch(()=>{});}});
+$('mute').addEventListener('click',()=>handsFree.mute());
+$('retry-mic').addEventListener('click',()=>handsFree.retry());
 $('start').addEventListener('click',startCall);
 $('end').addEventListener('click',() => endCall());
 $('opt-out').addEventListener('click',() => endCall('opt_out'));
-$('stop').addEventListener('click',() => requestStop().catch(error => notice(error.message,'error')));
-$('play').addEventListener('click',playCurrent);
+$('stop').addEventListener('click',() => handsFree.active?handsFree.interrupt():requestStop().catch(error => notice(error.message,'error')));
+$('play').addEventListener('click',()=>handsFree.active?handsFree.play():playCurrent());
 $('download-review').addEventListener('click',() => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(state.review.export(),null,2)],{type:'application/json'}));
   const link = document.createElement('a'); link.href = url; link.download = 'marico-call-review.json'; link.click();
@@ -534,10 +548,10 @@ $('record').addEventListener('pointerup',() => finishRecording().catch(error => 
 $('record').addEventListener('pointercancel',() => finishRecording(true).catch(() => {}));
 $('record').addEventListener('keydown',event => { if ([' ','Enter'].includes(event.key)) { event.preventDefault(); if (!event.repeat) beginRecording(); } });
 $('record').addEventListener('keyup',event => { if ([' ','Enter'].includes(event.key)) { event.preventDefault(); finishRecording().catch(error => notice(error.message,'error')); } });
-window.addEventListener('keydown',event => { if (event.key === 'Escape' && state.call && !state.ending) requestStop().catch(error => notice(error.message,'error')); });
+window.addEventListener('keydown',event => { if (event.key === 'Escape' && state.call && !state.ending) { if(handsFree.active) handsFree.interrupt(); else requestStop().catch(error => notice(error.message,'error')); } });
 window.addEventListener('pointerup',() => { if (state.wantRecord) finishRecording().catch(error => notice(error.message,'error')); });
 window.addEventListener('keyup',event => { if (state.wantRecord && [' ','Enter'].includes(event.key)) finishRecording().catch(error => notice(error.message,'error')); });
 window.addEventListener('blur',() => { if (state.wantRecord || state.recording || state.opening) finishRecording(true).catch(() => {}); });
-document.addEventListener('visibilitychange',() => { if (document.hidden && state.call && !state.ending) requestStop().catch(() => {}); });
-window.addEventListener('beforeunload',() => { state.recorder?.close(); silence(); state.socket?.close(); });
+document.addEventListener('visibilitychange',() => { if (document.hidden && state.call && !state.ending) { if(handsFree.active && !handsFree.muted) handsFree.mute(); else if(!handsFree.active) requestStop().catch(() => {}); } });
+window.addEventListener('beforeunload',() => { handsFree.recorder?.close(); state.recorder?.close(); silence(); state.socket?.close(); });
 loadBootstrap().catch(error => { notice(error.message,'error'); $('connection-label').textContent = 'Local desk unavailable'; });

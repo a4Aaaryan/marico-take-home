@@ -69,6 +69,8 @@ class ChatCompletionsAgent(CloudAgent):
                     'tool_choice': 'required', 'parallel_tool_calls': False,
                     'max_completion_tokens': self.settings.max_output_tokens, 'stream': False,
                     **self.parameters()}
+            from app.turn_execution import checkpoint
+            checkpoint()
             response = self.client.post(self.endpoint, headers={'Authorization': 'Bearer ' + key}, json=body)
             if response.status_code != 200:
                 details = {}

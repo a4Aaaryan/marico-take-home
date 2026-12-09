@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-09",
+  "branch": "full-duplex",
+  "stable_main_checkpoint": "3b8ad84",
+  "scope": "Offline correctness and synthetic browser integration; no live provider, human speech or pronunciation acceptance",
+  "paid_api_requests": 0,
+  "default_feature_enabled": false,
+  "tts_enabled_for_demo": false,
+  "focused_pytest_cases_passed": 63,
+  "final_failures": 0,
+  "test_files": ["tests/test_duplex.py", "tests/test_web.py", "tests/test_tts_disabled.py", "tests/test_live_regressions.py", "tests/test_recommendation_verification.py", "tests/test_multilingual.py"],
+  "critical_coverage": [
+    "Deterministic cancellation before/after approval verification and order commit",
+    "Admitted transactions settle before cancellation acceptance; later transactions are blocked",
+    "Interrupted multi-item edit retains its successful first mutation and never repeats it",
+    "Speech-start freshness for orders, callbacks and preferences; displayed versus audio-only review",
+    "Partial/duplicate/noise events do not invoke the model; queue and audio backpressure report unprocessed speech",
+    "Stale playback cannot authorize a review",
+    "End/DNC during blocked generation settle work and release the lease without new tools",
+    "Push-to-talk Stop cancels a native model turn before its proposed cart edit, retaining legacy review handling",
+    "Blocked TTS is cancelled and closed without revoking a displayed review",
+    "Realtime STT failure degrades without model calls or replay",
+    "Existing push-to-talk transport, financial/stock/privacy, multilingual and recovery cases"
+  ],
+  "browser": "results/duplex_browser.json",
+  "browser_checks_passed": 9,
+  "screenshot": "results/duplex_desk.png",
+  "stale_assertions_updated": ["Tamil is now supported; use excluded Assamese for invalid-language input", "TEST-0001 now exists; use TEST-9999 for unknown-contact input", "Verifier evidence now includes cached discussed products; filter the exact queried product when asserting pack alternatives"],
+  "additional_checks": ["Python compilation", "git diff --check", "CLI help", "Default duplex and TTS flags remain false"],
+  "api_changes": "New opt-in Saaras v4 realtime connection; speech-gated 20 ms PCM frames with keyterms. No extra LLM calls for duplex/VAD/language detection. Existing bounded model budgets and independent approval verification retained. TTS uses the existing verified-response HTTP MP3 path only when explicitly enabled.",
+  "database_migration_required": false,
+  "manual_acceptance_pending": true,
+  "limitations": [
+    "Realtime account access, billing summaries and provider failure recovery have not been tested live",
+    "Echo suppression relies on browser AEC and conservative energy gating; real speakers, coughs and background voices need human tests",
+    "Synthetic playback-stop measurement is not end-to-end acoustic interruption latency",
+    "First-audio 2.5-second target is unproven; synchronous LLM requests cannot be forcibly stopped and may remain billable",
+    "No PCM playback rewrite was needed for the measured local interruption path; provider buffering remains a live-test question",
+    "Selective commercial verification retains its documented semantic and omission risks",
+    "Delivery history is bounded and session-local; interrupted text has no invented exact spoken prefix"
+  ],
+  "manual_steps": "FULL_DUPLEX.md"
+}

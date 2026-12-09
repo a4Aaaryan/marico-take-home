@@ -43,6 +43,8 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
         self._agent_requests={}
         self._agent_post_order={}
         self._agent_memory={}
+        from app.delivery import DeliveryLedger
+        self.delivery=DeliveryLedger()
         self.memory=None
         if memory_enabled:
             from app.memory import RetailerMemory
@@ -253,7 +255,26 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
                 outcome={'kind':row['kind'],**json.loads(row['detail_json'])}
             return self._response(token,self._msg(token,'status'),'SESSION_STATUS',outcome=outcome)
 
-    def turn(self,token: str,text: str,*,input_id: str | None = None,critical_uncertain: bool = False,detected_language: str | None=None,language_probability: float | None=None) -> dict:
+    def turn(self,token: str,text: str,*,execution=None,**kwargs) -> dict:
+        from app.turn_execution import execution_scope,checkpoint,TurnCancelled,reconciliation
+        with execution_scope(execution):
+            try:
+                checkpoint()
+                return self._turn(token,text,**kwargs)
+            except TurnCancelled:
+                with reconciliation(), self._lock:
+                    response=self.snapshot(token)
+                    receipts=self.engine.mutation_receipts(token,source_input_id=kwargs.get('input_id')) if response['verified'] and response['permission'] else []
+                    if receipts: self.engine.record_mutation_status(token,'mutation_ack_recovered',receipts)
+                    response.update(reply='',code='TURN_CANCELLED',cancelled=True,
+                        mutation_receipts=receipts,
+                        dialogue={'model_called':bool(execution.requests),'requests':execution.requests,'wording':'cancelled'})
+                    with self.engine._transaction() as conn:
+                        conn.execute("UPDATE conversation_turns SET status='complete',response_json=? WHERE session_id=? AND input_id=? AND status='processing'",
+                            (json_text(response),response['session_id'],kwargs.get('input_id')))
+                    return response
+
+    def _turn(self,token: str,text: str,*,input_id: str | None = None,critical_uncertain: bool = False,detected_language: str | None=None,language_probability: float | None=None) -> dict:
         if not isinstance(text,str) or len(text)>1000 or type(critical_uncertain) is not bool:
             raise OrderError('INVALID_TURN','Text must be at most 1,000 characters with a boolean uncertainty flag')
         input_id=input_id or uuid4().hex
@@ -284,7 +305,8 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
                 response=self._dispatch(token,text,input_id,critical_uncertain)
             except OrderError as exc:
                 response=self._response(token,str(exc) if self._settings(token)['language'] in {'English','Hindi'} else self._msg(token,'unavailable'),exc.code)
-            with self.engine._transaction() as conn:
+            from app.turn_execution import reconciliation
+            with reconciliation(), self.engine._transaction() as conn:
                 conn.execute("UPDATE conversation_turns SET status='complete',response_json=? WHERE session_id=? AND input_id=?",(json_text(response),state['session_id'],input_id))
             return response
 

@@ -60,3 +60,56 @@ class OptOut(Control):
 
 
 CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | ReviewDisplayed | Stop | End | OptOut,Field(discriminator='type')])
+
+
+class DuplexStart(Start):
+    type: Literal['start']
+    v: Literal[1]
+
+class DuplexInbound(InboundStart):
+    v: Literal[1]
+
+class DuplexControl(Control):
+    v: Literal[1]
+
+class SpeechStart(DuplexControl):
+    type: Literal['speech_start']
+    utterance_id: str = Field(pattern=r'^[a-zA-Z0-9_-]{1,80}$')
+    pre_roll_ms: int = Field(default=300,ge=0,le=300)
+
+class SpeechEnd(DuplexControl):
+    type: Literal['speech_end']
+    utterance_id: str = Field(pattern=r'^[a-zA-Z0-9_-]{1,80}$')
+
+class AudioFrame(SpeechEnd):
+    type: Literal['frame']
+    seq: int = Field(ge=0)
+    nbytes: Literal[640,1280]
+
+class Interrupt(DuplexControl):
+    type: Literal['interrupt']
+    reason: Literal['manual','speech'] = 'manual'
+    response_id: str | None = Field(default=None,pattern=r'^[a-f0-9]{32}$')
+
+class Delivery(DuplexControl):
+    type: Literal['delivery']
+    response_id: str = Field(pattern=r'^[a-f0-9]{32}$')
+    generation: int = Field(ge=0)
+    status: Literal['displayed','started','completed','interrupted']
+    consumed_ms: int = Field(default=0,ge=0,le=600000)
+    summary: SummaryPlayback | None = None
+
+class Mute(DuplexControl):
+    type: Literal['mute']
+    muted: bool
+
+class DuplexEnd(DuplexControl):
+    type: Literal['end','opt_out']
+
+class Snapshot(DuplexControl):
+    type: Literal['snapshot']
+
+class RetrySTT(DuplexControl):
+    type: Literal['retry_stt']
+
+DUPLEX_CONTROL=TypeAdapter(Annotated[DuplexStart | DuplexInbound | SpeechStart | SpeechEnd | AudioFrame | Interrupt | Delivery | Mute | DuplexEnd | Snapshot | RetrySTT,Field(discriminator='type')])

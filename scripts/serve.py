@@ -13,9 +13,13 @@ def main():
     parser.add_argument('--port',type=int,default=8000)
     parser.add_argument('--temporary',action='store_true',help='Fresh disposable database; leave configured runtime stock and orders untouched')
     parser.add_argument('--model',help='AIRouter model alias: gemini, luna or oss')
+    parser.add_argument('--duplex',action='store_true',help='Enable experimental hands-free mode; STT charges start only when selected and a call starts')
+    parser.add_argument('--tts',action='store_true',help='Explicitly enable assistant speech for this instance; incurs TTS credits')
     args = parser.parse_args()
     import uvicorn
     settings,root = load_settings()
+    if args.duplex: settings.duplex.enabled=True
+    if args.tts: settings.tts_enabled=True
     if args.model:
         from app.airouter import model_id
         try:

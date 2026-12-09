@@ -16,14 +16,15 @@ from app.agent_verification import verify_approval, verify_reply, reply_evidence
 from app.semantic import approval_agrees
 from app.agent_ack import transaction_ack,cart_ack,catalogue_ack,catalogue_recovery
 from app.agent_confirmation import approval_context, confirmation_target, record_confirmation, proposal_wording, PROPOSALS
+from app.turn_execution import checkpoint,current_execution,TurnCancelled,reconciliation
 
 
-def diagnostic_text(text):
+def diagnostic_text(text,limit=1800):
     for name in ('AIROUTER_API_KEY','SARVAM_API_KEY','GEMINI_API_KEY','GROQ_API_KEY'):
         secret = os.environ.get(name)
         if secret:
             text = text.replace(secret, '[redacted]')
-    return re.sub(r'(?:sk-[a-zA-Z0-9_-]{12,}|AIza[a-zA-Z0-9_-]{20,})', '[redacted]', text)[:1800]
+    return re.sub(r'(?:sk-[a-zA-Z0-9_-]{12,}|AIza[a-zA-Z0-9_-]{20,})', '[redacted]', text)[:limit]
 
 
 def run_agent_turn(c, token, text, input_id, uncertain):
@@ -49,11 +50,14 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     used, tool_calls_used, verification_log = 0, 0, []
     starting_requests=c._agent_requests.get(token,0)
     mutations,unresolved,catalogue_unresolved=[],[],[]
+    generated=[]
+    if current_execution(): current_execution().requests=metrics
     conversation_evidence={
         'current_utterance':{'text':text,'source':'retailer','independently_verified':False},
         'previous_exchanges':[{'role':item['role'],'text':item.get('text','')[:650],
             'source':'retailer' if item['role']=='retailer' else 'prior_assistant_not_commercial_authority',
-            'independently_verified':False} for item in c._dialogue_history.get(token,[])[-6:]],
+            'independently_verified':False,
+            **({'delivery':c.delivery.get(item['response_id'])} if item.get('response_id') else {})} for item in c._dialogue_history.get(token,[])[-6:]],
         'confirmation':{key:value for key,value in c._agent_memory.get(token,{}).get('confirmation',{}).items()
                         if key in {'scope','prompt','intervened','last_exchange'}}}
     base_limit = agent.settings.max_requests_per_turn
@@ -63,6 +67,9 @@ def run_agent_turn(c, token, text, input_id, uncertain):
 
     def request(messages, tools, system, purpose='conversation'):
         nonlocal used, tool_calls_used
+        checkpoint()
+        if current_execution() and current_execution().on_phase:
+            current_execution().on_phase('verifying' if purpose!='conversation' else 'thinking')
         if used >= base_limit and not (repair_used and purpose=='reply_verification' and used<hard_limit):
             raise ProviderUnavailable('TURN_REQUEST_LIMIT')
         count = c._agent_requests.get(token,0)
@@ -76,6 +83,12 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 system += ' This turn has chosen '+language_decision['language']+'; keep that language decision for the remaining calls and reply.'
         content, usage = agent.generate(messages,tools,system)
         metrics.append({**usage,'purpose':purpose})
+        for part in content.get('parts',[]):
+            if part.get('functionCall',{}).get('name')=='respond':
+                generated.append(diagnostic_text(str(part['functionCall'].get('args',{}).get('text','')),limit=4000))
+            elif part.get('text') and not part.get('thought'):
+                generated.append(diagnostic_text(part['text'],limit=4000))
+        checkpoint()
         tool_calls_used += sum('functionCall' in part for part in content.get('parts',[]))
         if tool_calls_used > agent.settings.max_tools_per_turn:
             raise ProviderUnavailable('TURN_TOOL_LIMIT')
@@ -100,6 +113,11 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 'assessment':diagnostic_text(verdict['detail']),'violations':[]})
 
     def finish(response, wording=None, error=None):
+        checkpoint()
+        execution=current_execution()
+        if execution and execution.enforce_presentation:
+            response.update(response_id=execution.response_id,generation=execution.generation)
+            c.delivery.generated(execution.response_id,execution.generation)
         record_confirmation(c,token,response,text)
         result = c._agent_finish(token,text,response,trace,metrics,started,wording=wording,error=error)
         result['dialogue']['rejected_replies'] = rejected
@@ -112,6 +130,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         result['dialogue']['repair_extra_requests'] = max(0,used-base_limit)
         result['dialogue']['verification_triggered_by_context'] = commercial_turn
         result['dialogue']['verification'] = verification_log
+        result['dialogue']['generated_responses']=generated[-3:]
         result['dialogue']['language_decision']=language_decision
         result['dialogue']['model_called']=used>0
         result['mutation_receipts']=list(mutations)
@@ -234,6 +253,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             for call in calls:
                 name, args, replayed = call['name'], None, False
                 try:
+                    checkpoint()
                     args = TOOLS[name][0].model_validate(call.get('args',{}))
                     if language_decision and language_decision['language_only'] and name!='set_language':
                         response_only=True
@@ -272,6 +292,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                                 verification_log.append({'kind':'approval','result':'not_verified','reason':exc.code})
                                 raise
                             agreed = approval_agrees(args.model_dump(),proof)
+                            checkpoint()
                             verification_log.append({'kind':'approval','result':'agreed' if agreed else 'disagreed',
                                                      'decision':proof['decision'],'scope':proof['scope']})
                             if not agreed:
@@ -347,6 +368,17 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             if response_only:
                 messages.append({'role':'user','parts':[{'text':'The business action is complete or needs clarification. Respond naturally using verified results. No further business tools are permitted in this turn.'}]})
         raise ProviderUnavailable('TURN_REQUEST_LIMIT')
+    except TurnCancelled:
+        # Reconcile durable work only; never run a new business tool or verifier.
+        with reconciliation():
+            current=c.engine.session_state(token)
+            receipts=c.engine.mutation_receipts(token,source_input_id=input_id) if current['verified'] and current['permission'] else []
+            if receipts: c.engine.record_mutation_status(token,'mutation_ack_recovered',receipts)
+            response=c.snapshot(token)
+            response.update(reply='',code='TURN_CANCELLED',cancelled=True,mutation_receipts=receipts)
+            result=c._agent_finish(token,text,response,trace,metrics,started,wording='cancelled',error='TURN_CANCELLED')
+            result['dialogue'].update(generated_responses=generated[-3:],verification=verification_log,request_attempts=used)
+            return result
     except ProviderUnavailable as exc:
         if exc.details.get('request_usage'):
             metrics.append(exc.details['request_usage'])

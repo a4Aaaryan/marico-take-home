@@ -14,6 +14,18 @@ class Features(BaseModel):
     stock_updates: bool = False
 
 
+class DuplexSettings(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    enabled: bool = False
+    frame_ms: Literal[20,40] = 20
+    silence_ms: int = Field(default=600,ge=500,le=1200)
+    grace_ms: int = Field(default=180,ge=100,le=400)
+    min_speech_ms: int = Field(default=120,ge=80,le=250)
+    barge_ms: int = Field(default=240,ge=180,le=400)
+    max_utterance_ms: int = Field(default=30000,ge=5000,le=30000)
+    turn_queue: int = Field(default=4,ge=1,le=8)
+
+
 class Speech(BaseModel):
     model_config = ConfigDict(extra='forbid')
     cpu_threads: int = Field(default=4, strict=True, ge=1, le=16)
@@ -94,6 +106,7 @@ class Settings(BaseModel):
     llm_provider: Literal["local", "gemini", "groq", "airouter"] = "local"
     tts_provider: Literal["local", "sarvam"] = "local"
     tts_enabled: bool = True
+    duplex: DuplexSettings = Field(default_factory=DuplexSettings)
     order_review_mode: Literal['audio', 'display_or_audio'] = 'audio'
     llm_url: str = "http://127.0.0.1:8081/v1/chat/completions"
     llm_model: str = "qwen3-4b"

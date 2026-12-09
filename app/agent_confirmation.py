@@ -59,7 +59,8 @@ def record_confirmation(c, token, response, retailer_text):
     if scope:
         target=confirmation_target(c,token,scope)
         if target:
-            memory['confirmation']={**target,'intervened':False,'last_exchange':None}
+            memory['confirmation']={**target,'intervened':False,'last_exchange':None,
+                **({'response_id':response['response_id']} if response.get('response_id') else {})}
         return
     anchor=memory.get('confirmation')
     if anchor:
@@ -75,4 +76,11 @@ def approval_context(c, token, scope):
     anchor=c._agent_memory.get(token,{}).get('confirmation')
     if not current or not anchor or anchor['key']!=current['key'] or anchor['prompt']!=current['prompt']:
         raise OrderError('APPROVAL_CONTEXT_REQUIRED','Present a fresh confirmation question for the exact current target before requesting approval.')
+    from app.turn_execution import current_execution
+    execution=current_execution()
+    if execution and execution.enforce_presentation:
+        delivered=c.delivery.get(anchor.get('response_id'))
+        presented=delivered.get('completed_at') if scope=='current_order' and c.settings and c.settings.order_review_mode=='audio' else delivered.get('presented_at')
+        if presented is None or execution.speech_started_at <= presented:
+            raise OrderError('APPROVAL_STARTED_TOO_EARLY','This speech began before the exact review or confirmation question was presented. Present it and obtain a fresh answer.')
     return {**current,'intervened':anchor['intervened'],'last_exchange':anchor['last_exchange']}

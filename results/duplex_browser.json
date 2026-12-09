@@ -1,0 +1,19 @@
+{
+  "scope": "Actual Edge continuous AudioWorklet and WebSocket; synthetic microphone, fake realtime STT and scripted actor/verifier. Not human speech or live provider acceptance.",
+  "paid_api_requests": 0,
+  "human_voice_validated": false,
+  "checks": {
+    "hands_free_multi_item_correction_and_fresh_display_review": true,
+    "ticket_insight_hindi_switch_capture_and_receipt_once": true,
+    "microphone_stays_live_during_processing_and_cancelled_work_reconciles": true,
+    "mute_releases_tracks_and_unmute_reopens_microphone": true,
+    "partial_final_delivery_cancellation_and_usage_export": true,
+    "push_to_talk_fallback_still_available": true,
+    "actual_local_playback_barge_in_under_150ms": true,
+    "pause_resume_merges_once_and_low_energy_noise_does_not_interrupt": true,
+    "stateful_44100_and_48000_resampling_to_20ms_pcm16": true
+  },
+  "console_errors": [],
+  "local_playback_stop_ms": 0.9000000059604645,
+  "passed": true
+}

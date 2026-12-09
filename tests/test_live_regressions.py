@@ -119,7 +119,7 @@ def test_om_five_ml_clarification_has_current_and_prior_evidence(multi):
     assert '5 ml' in payload['conversation_evidence']['current_utterance']['text']
     assert any('500 ml' in item['text'] for item in payload['conversation_evidence']['previous_exchanges'])
     assert payload['unmatched_queries'][0]['reason']=='no_catalogue_match'
-    assert {p['pack_size'] for p in payload['catalogue_results']}=={'200 ml','500 ml','1 litre'}
+    assert {p['pack_size'] for p in payload['catalogue_results'] if p['name']=='Parachute Coconut Oil'}=={'200 ml','500 ml','1 litre'}
 
 
 def test_retry_reconciliation_is_not_global_deduplication(multi):

@@ -21,6 +21,7 @@ from app.order_schema import migrate_orders
 from app.rendering import summary_text
 from app.workbook import json_text
 from app.languages import pipeline_available
+from app.turn_execution import transaction_admission
 
 
 class OrderError(ValueError):
@@ -47,7 +48,7 @@ class OrderEngine:
 
     @contextmanager
     def _transaction(self):
-        with connection(self.database) as conn:
+        with transaction_admission(), connection(self.database) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 yield conn

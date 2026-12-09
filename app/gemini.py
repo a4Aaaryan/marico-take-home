@@ -21,6 +21,8 @@ class GeminiAgent(CloudAgent):
             raise ProviderUnavailable('INVALID_MODEL')
         started = perf_counter()
         try:
+            from app.turn_execution import checkpoint
+            checkpoint()
             response = self.client.post(
                 f'https://generativelanguage.googleapis.com/v1beta/models/{self.settings.model}:generateContent',
                 headers={'x-goog-api-key': key},
