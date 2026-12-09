@@ -19,7 +19,9 @@ export class CallReview {
       assistant:response.reply, language:response.language, state:response.state, code:response.code,
       provider:dialogue.provider || null, fallback:dialogue.wording === 'backend_fallback',
       error:dialogue.error || dialogue.fallback_reason || null,
-      tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code})),
+      tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code,
+        field:item.field || null,repairable:item.repairable ?? null,
+        replayed_without_execution:item.replayed_without_execution || false})),
       requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({model:item.model,tokens:item.tokens || {},seconds:item.seconds,reported_cost_usd:item.reported_cost_usd ?? null})),
       timings:{...(meta.timings || {})}, playback_completed:false, playback_acknowledged:false, interrupted:false});
   }

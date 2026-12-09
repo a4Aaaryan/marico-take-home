@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-09",
+  "scope": "offline controller tests with scripted model responses and actual Edge with fake speech; no live model or human speech validation",
+  "source_review_sha256": "6e43c87f96bedf8402267dd02cefe29b82134b2387d4acce3175df3b6869acb0",
+  "confirmed_review_errors": [
+    "INVALID_SOURCE_EVIDENCE",
+    "INVALID_SOURCE_EVIDENCE"
+  ],
+  "focused_tests": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "69",
+    "time": "40.771",
+    "timestamp": "2026-12-09T11:16:14.003543+05:30",
+    "hostname": "LAPTOP-R0NB0TE2"
+  },
+  "browser_checks": {
+    "language_gaps_visible": true,
+    "resampling_16_44_and_48khz_and_invalid_samples": true,
+    "reported_airouter_cost_is_retained_in_review": true,
+    "visible_unmuted_voice_player_replay_without_duplicate_ack": true,
+    "muted_non_order_reply_can_be_replayed_unmuted": true,
+    "natural_named_identity_confirmation": true,
+    "real_worklet_pcm_upload_and_grounded_draft": true,
+    "skipped_or_muted_readback_does_not_unlock_confirmation": true,
+    "hold_to_interrupt_stops_before_new_capture": true,
+    "natural_end_gates_fresh_confirmation_and_corrected_order": true,
+    "call_review_download_has_transcript_timings_without_capabilities": true,
+    "misheard_shop_gets_explicit_scoped_identity_clarification": true,
+    "balaji_screenshot_identity_then_separate_permission": true,
+    "phonetic_shop_name_leeway_without_account_switch": true,
+    "autoplay_block_requires_play_button": true,
+    "microphone_denial_fails_without_turn": true,
+    "mobile_layout_without_horizontal_overflow": true,
+    "no_page_errors_or_external_requests": true
+  },
+  "paid_api_requests": 0,
+  "new_api_cost_usd": 0,
+  "claims": [
+    "actual current-turn binding for non-cart actions",
+    "Unicode item-scoped source alignment, numeric conflicts preserved",
+    "model request status and original-language count expressions",
+    "one repair within existing request caps",
+    "successful writes not repeated during repair",
+    "pending quantity retained for next turn"
+  ],
+  "limitations": [
+    "Live model choices and unscripted human conversation require manual acceptance",
+    "Spelled-out count values rely on model interpretation and mandatory final readback; numeric-digit conflicts are independently checked",
+    "Full regional-language speech and financial readbacks remain unimplemented"
+  ],
+  "passed": true
+}

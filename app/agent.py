@@ -8,8 +8,9 @@ from time import perf_counter
 from pydantic import ValidationError
 
 from app.agent_tools import TOOLS, declarations
+from app.agent_evidence import aligned_excerpt
 from app.assent import identity_claim_name, identity_name_match
-from app.catalogue import normalise, quantity_and_unit, resolve_products
+from app.catalogue import normalise, packs, quantity_and_unit, resolve_products
 from app.contracts import CartEdit, ConfirmationEvidence, State
 from app.database import connection
 from app.dialogue_contracts import DialogueAction, DialogueDecision
@@ -33,6 +34,12 @@ Use tools for ALL business facts and actions. Only the bound account is availabl
 packs, quantities, delivery promises or completed writes. Tool errors are facts: explain and ask a targeted question.
 Get product/pack/quantity right, including contextual 'that one' and corrections. Never guess ambiguous variants.
 Combined requests may need multiple tools. Set is the NEW TOTAL; add means EXTRA. Do not edit conditional requests.
+Interpret request_status from the FULL current utterance, including conditions and negation in its language.
+Interpret quantity_status semantically: missing or vague counts need clarification; exact number expressions do not.
+For multiple items, give each edit its own original-language item excerpt and quantity_expression; never translate
+these source hints or use pack size as count. For other tools, the server binds source text automatically.
+Validation errors are recoverable tool results. Correct a formatting/schema error once; if information is missing
+or ambiguous, ask only for that detail. Do not repeat successful actions. Do not guess a count from history.
 Only offer supported in-stock suggestions, once; a declined offer preserves the main order. No pressure to buy.
 Respect an existing-stock or budget objection; ask what is actually needed instead of repeating a recommendation.
 If asked for a summary, proceed to the summary without inserting an offer. If busy, offer a callback without a sales pitch.
@@ -107,10 +114,12 @@ class ToolAgentDialogue:
         wrote = False
         sensitive_used = False
         account_supplied = False
+        completed_actions = {}
+        repair_used = False
         count = self._agent_requests.get(token, 0)
         started = perf_counter()
         try:
-            for _ in range(agent.settings.max_requests_per_turn):
+            for request_index in range(agent.settings.max_requests_per_turn):
                 if count >= agent.settings.max_requests_per_call:
                     raise ProviderUnavailable('CALL_REQUEST_LIMIT')
                 count += 1
@@ -128,6 +137,13 @@ class ToolAgentDialogue:
                 if not calls:
                     wording = ' '.join(p['text'] for p in content['parts'] if 'text' in p and not p.get('thought')).strip()
                     if not self._agent_wording_safe(wording, facts):
+                        if not repair_used:
+                            repair_used = True
+                            trace.append({'tool': 'reply', 'code': 'UNGROUNDED_REPLY', 'field': 'reply', 'repairable': True})
+                            messages.extend([content, {'role': 'user', 'parts': [{'text': json.dumps({
+                                'validation_error': 'UNGROUNDED_REPLY',
+                                'instruction': 'Rewrite using only supplied facts. No completed order, saved preference, reservation or delivery claim without a successful tool. Preserve the draft and ask a specific clarification when needed.'})}]}])
+                            continue
                         raise ProviderUnavailable('UNGROUNDED_REPLY')
                     response = latest or self._response(token, wording, 'CONVERSATION')
                     response['reply'] = wording
@@ -140,45 +156,84 @@ class ToolAgentDialogue:
                 for call in calls:
                     if call.get('name') not in TOOLS:
                         raise ProviderUnavailable('UNKNOWN_TOOL')
-                    args = TOOLS[call['name']][0].model_validate(call.get('args', {}))
-                    if hasattr(args, 'evidence') and args.evidence.casefold() not in text.casefold():
-                        raise ProviderUnavailable('INVALID_SOURCE_EVIDENCE')
-                    parsed.append((call['name'], args))
-                boundaries = [name for name, _ in parsed if name in BOUNDARY]
+                    try:
+                        args = TOOLS[call['name']][0].model_validate(call.get('args', {}))
+                        issue = None
+                    except ValidationError as exc:
+                        args = None
+                        issue = {'error': 'INVALID_TOOL_ARGUMENTS', 'field': '.'.join(map(str, exc.errors()[0]['loc'])),
+                                 'message': 'Correct this field using the declared schema and current retailer input; never invent a missing value.'}
+                    parsed.append((call['name'], args, issue))
+                boundaries = [name for name, _, _ in parsed if name in BOUNDARY]
                 if boundaries and (len(boundaries) > 1 or parsed[-1][0] != boundaries[0]):
                     raise ProviderUnavailable('MIXED_BOUNDARY_ACTIONS')
-                if any(name in SENSITIVE for name, _ in parsed) and (len(parsed) != 1 or wrote):
+                if any(name in SENSITIVE for name, _, _ in parsed) and (len(parsed) != 1 or wrote):
                     raise ProviderUnavailable('MIXED_APPROVAL_ACTIONS')
-                if any(name in SENSITIVE for name, _ in parsed):
+                if any(name in SENSITIVE and issue is None for name, _, issue in parsed):
                     if sensitive_used:
                         raise ProviderUnavailable('REPEATED_APPROVAL_ACTION')
                     sensitive_used = True
                 messages.append(content)  # Preserve signed model content verbatim.
                 results = []
                 corrected = False
+                protocol_error = None
                 read_jobs = {}
-                names = [name for name, _ in parsed]
+                names = [name for name, _, _ in parsed]
                 # Only independent account/product reads run concurrently. Cart
                 # context reads depend on references; all writes stay ordered.
-                if len(names) > 1 and len(names) == len(set(names)) and set(names) <= {'get_account_overview', 'get_products'}:
+                if not any(issue for _, _, issue in parsed) and len(names) > 1 and len(names) == len(set(names)) and set(names) <= {'get_account_overview', 'get_products'}:
                     with ThreadPoolExecutor(max_workers=2) as executor:
                         read_jobs = {name: executor.submit(self._agent_tool, token, text, input_id, name, args, target)
-                                     for name, args in parsed}
-                for name, args in parsed:
-                    wrote |= name not in READS
+                                     for name, args, _ in parsed}
+                for name, args, issue in parsed:
+                    replayed = False
                     try:
-                        data, result = read_jobs[name].result() if name in read_jobs else self._agent_tool(token, text, input_id, name, args, target)
+                        if issue:
+                            data, result = issue, None
+                            if name == 'edit_cart':
+                                self._cancel_if_needed(token)
+                        else:
+                            action_key = (name, json.dumps(args.model_dump(exclude={'evidence', 'quantity_expression'}), sort_keys=True))
+                            replayed = action_key in completed_actions and name not in READS
+                            if replayed:
+                                cached_data, _ = completed_actions[action_key]
+                                data, result = dict(cached_data), None
+                                if 'cart' in data:
+                                    data['cart'] = cart_facts(self.engine.cart(token))
+                            else:
+                                wrote |= name not in READS
+                                data, result = read_jobs[name].result() if name in read_jobs else self._agent_tool(token, text, input_id, name, args, target)
+                                if name not in READS:
+                                    completed_actions[action_key] = (data, result)
                         # Conservative: after any non-read tool, a provider failure
                         # must never re-run this input through the local controller.
                         if result is not None:
                             latest = result
                             corrected |= result['code'] == 'CORRECTED_SUMMARY'
-                        code = result['code'] if result else 'OK'
+                        code = data.get('error') or (result['code'] if result else 'OK')
                     except (OrderError, ValueError) as exc:
                         code = exc.code if isinstance(exc, OrderError) else 'INVALID_TOOL_ARGUMENTS'
                         data = {'error': code, 'message': str(exc) if isinstance(exc, OrderError) else 'Please clarify the requested fields.'}
+                        if name == 'edit_cart' and args is not None:
+                            current = self.engine.session_state(token)
+                            if current['verified'] and current['permission']:
+                                data['products'] = product_facts(resolve_products(args.product, self.engine.catalogue(token)))
+                                data['cart'] = cart_facts(self.engine.cart(token))
+                            data['field'] = 'quantity' if 'QUANTITY' in code else 'product' if 'PRODUCT' in code else 'request_status' if code == 'CONDITIONAL_REQUEST' else 'evidence'
                         result = None
-                    trace.append({'tool': name, 'code': code})
+                    entry = {'tool': name, 'code': code}
+                    if data.get('field'):
+                        entry['field'] = data['field']
+                    if replayed:
+                        entry['replayed_without_execution'] = True
+                    if code in {'SOURCE_SCOPE_REQUIRED', 'INVALID_TOOL_ARGUMENTS', 'INVALID_QUANTITY_SOURCE'}:
+                        if code == 'INVALID_QUANTITY_SOURCE':
+                            data['field'] = 'quantity_expression'
+                        data.setdefault('field', 'evidence')
+                        data['repairable'] = not repair_used
+                        entry.update(field=data['field'], repairable=data['repairable'])
+                        protocol_error = data
+                    trace.append(entry)
                     if code == 'OK' and (name == 'get_account_overview' or (name == 'update_call_access' and 'account' in data)):
                         account_supplied = True
                     facts.append(data)
@@ -193,9 +248,18 @@ class ToolAgentDialogue:
                     # Multi-item corrections may regenerate intermediate versions;
                     # only the final current readback can reach the audio client.
                     summary = self._summary(token)
-                    response = self._response(token, summary.text, 'CORRECTED_SUMMARY')
-                    return self._agent_finish(token, text, response, trace, metrics, started, wording='backend')
+                    if summary:
+                        response = self._response(token, summary.text, 'CORRECTED_SUMMARY')
+                        return self._agent_finish(token, text, response, trace, metrics, started, wording='backend')
                 messages.append({'role': 'user', 'parts': results})
+                if protocol_error:
+                    if repair_used or request_index + 1 >= agent.settings.max_requests_per_turn:
+                        self._cancel_if_needed(token)
+                        response = self._response(token, self._say(token,
+                            'Please give the product, pack and quantity for one item at a time so I can check the draft accurately.',
+                            'कृपया एक बार में एक उत्पाद, उसका पैक और संख्या बताइए, ताकि ड्राफ्ट सही रख सकूँ।'), 'CLARIFY_REQUEST')
+                        return self._agent_finish(token, text, response, trace, metrics, started, wording='backend_fallback', error=protocol_error['error'])
+                    repair_used = True
             raise ProviderUnavailable('TURN_REQUEST_LIMIT')
         except (ProviderUnavailable, ValidationError) as exc:
             code = exc.code if isinstance(exc, ProviderUnavailable) else 'INVALID_TOOL_ARGUMENTS'
@@ -297,7 +361,7 @@ class ToolAgentDialogue:
                 return False
         if re.search(r'\b(?:placed|booked|reserved|saved|delivered|guaranteed)\b|ऑर्डर दर्ज|बुक कर|आरक्षित|सहेज', text, re.I):
             return False  # Successful sensitive outcomes use backend wording.
-        if re.search(r'\bwill\b.{0,30}\b(?:deliver|arrive|reach)\w*\b|\b(?:deliver|arriv)\w*\b.{0,40}\b(?:tomorrow|today|within|by)\b|\b(?:give|apply|approve)\b.{0,30}\bdiscount|छूट दे|डिलीवरी.*(?:कल|आज|तक)', text, re.I):
+        if re.search(r'\bwill\b.{0,30}\b(?:deliver|arrive|reach)\w*\b|\b(?:deliver|arriv)\w*\b.{0,40}\b(?:tomorrow|today|within|by)\b|\b(?:I|we)\s+(?:will|can|shall)\s+(?:give|apply|approve)\b.{0,30}\bdiscount|छूट दे|डिलीवरी.*(?:कल|आज|तक)', text, re.I):
             return False
         return not re.search(r'\b(?:system prompt|function_call|tool_call)\b', text, re.I)
 
@@ -320,6 +384,10 @@ class ToolAgentDialogue:
 
     def _agent_tool(self, token, text, input_id, name, args, target):
         response = None
+        if hasattr(args, 'evidence') and name != 'edit_cart':
+            # Identity, permission, opt-out, callbacks and preferences use AI
+            # meaning of the actual turn, without a quotation/copying gate.
+            args = args.model_copy(update={'evidence': text})
         if name == 'update_call_access':
             state = self.engine.session_state(token)
             if args.identity == 'denied':
@@ -426,7 +494,18 @@ class ToolAgentDialogue:
             return {'cart': cart_facts(self.engine.cart(token)), 'session': self._agent_context(token)}, None
         if name == 'edit_cart':
             try:
-                return self._agent_edit(token, args)
+                products = self.engine.catalogue(token)
+                excerpt = aligned_excerpt(text, args.evidence)
+                if excerpt is None:
+                    excerpt = text
+                # A single-item utterance needs no model quote. Never feed a
+                # multi-product turn into a single-item quantity parser, even
+                # when the model copied the whole turn perfectly.
+                normalized = normalise(excerpt)
+                brands = {normalise(p['brand']) for p in products if normalise(p['brand']) in normalized}
+                if len(brands) > 1 or len(set(packs(excerpt))) > 1:
+                    raise OrderError('SOURCE_SCOPE_REQUIRED', 'Use a separate original-language item excerpt for this edit, including its own count. Formatting may vary; do not translate, swap counts or repeat successful edits. If count is absent, ask only for that count.')
+                return self._agent_edit(token, args.model_copy(update={'evidence': excerpt}), text)
             except OrderError:
                 # An unresolved attempted correction must not leave the old
                 # completed readback available for a later accidental approval.
@@ -521,9 +600,14 @@ class ToolAgentDialogue:
             account['restock_estimates'] = self.tools.replenishment(token)
         return account
 
-    def _agent_edit(self, token, args):
-        if re.search(r'\b(?:if|unless|provided that|only when|subject to)\b|अगर|शर्त', args.evidence, re.I):
-            raise OrderError('CONDITIONAL_REQUEST', 'Resolve the condition before changing the draft.')
+    def _agent_edit(self, token, args, full_text):
+        # Semantic classification is language-independent. The existing veto
+        # adds defence for visible conditions, and examines the FULL turn so an
+        # item excerpt cannot hide an earlier condition.
+        if args.request_status != 'requested' or re.search(r'\b(?:if|unless|provided that|only when|subject to)\b|अगर|शर्त', full_text, re.I):
+            raise OrderError('CONDITIONAL_REQUEST', 'This turn does not authorise an unconditional draft change. Answer the question or clarify intent or conditions; keep the draft unchanged.')
+        if re.search(r'(?<!\w)[−\-‐-―]\s*\d+|(?<!\w)\d*\.\d+|\d+\s*[/⁄]\s*\d+', normalise(args.evidence)):
+            raise OrderError('CLARIFY_QUANTITY', 'Please give whole positive sellable-unit counts and the exact catalogue pack; fractional or negative values need clarification.')
         products = self.engine.catalogue(token)
         chosen = resolve_products(args.product, products)
         if len(chosen) != 1:
@@ -548,18 +632,36 @@ class ToolAgentDialogue:
                 raise OrderError('CLARIFY_PRODUCT', 'Please identify the product and pack before adding it.')
         count_text = re.sub(r'\b(?:that|this|same) one\b(?!\s+(?:packs?|bottles?|units?|pieces?))', 'that product', args.evidence, flags=re.I)
         quantity, unit, _ = quantity_and_unit(count_text)
-        if quantity is not None and args.quantity is not None and quantity != args.quantity:
+        if args.operation != 'remove' and args.quantity_status != 'explicit':
+            self._update(token, pending={'kind': 'quantity', 'sku_id': product['sku_id']})
+            raise OrderError('CLARIFY_QUANTITY', 'Ask for an exact count of individual sellable units for this item, keeping the existing draft.')
+        # Numeric digits can be checked independently. Spelled-out counts are
+        # semantic model interpretations, bound to actual source words and
+        # verified by the required financial readback before final approval.
+        numeric_source = re.sub(r'\bp\d{3}\b|\b\d+\s*(?:ml|litre|kg|g)\b', '', normalise(args.evidence))
+        word_expression = bool(args.quantity_expression) and not any(char.isdecimal() for char in args.quantity_expression)
+        semantic_count = word_expression and not any(char.isdecimal() for char in numeric_source)
+        if not semantic_count and quantity is not None and args.quantity is not None and quantity != args.quantity:
             raise OrderError('QUANTITY_CONFLICT', 'The proposed quantity differs from the retailer wording.')
         if args.unit != 'sellable_unit' or unit != 'sellable_unit':
             raise OrderError('CLARIFY_UNIT', 'Ask for individual packs; no box or volume conversion is supplied.')
         if args.operation != 'remove' and args.quantity is None:
             self._update(token, pending={'kind': 'quantity', 'sku_id': product['sku_id']})
             raise OrderError('CLARIFY_QUANTITY', 'How many individual sellable packs are needed?')
-        if args.operation != 'remove' and quantity is None:
-            raise OrderError('CLARIFY_QUANTITY', 'Please clarify the exact quantity; no explicit count was resolved from this evidence.')
-        # Refuse fractional/vague counts even if the model confidently invents an integer.
-        if re.search(r'\d+\s*[./]\s*\d+|\b(?:few|some|several|half|quarter)\b|कुछ|थोड़ा', normalise(args.evidence)):
-            raise OrderError('CLARIFY_QUANTITY', 'Please give an exact whole number of individual packs.')
+        if args.quantity_expression:
+            expression = aligned_excerpt(args.evidence, args.quantity_expression)
+            if expression is None or packs(expression):
+                raise OrderError('INVALID_QUANTITY_SOURCE', 'Use only the original words for this item count, not pack size or a count from another item. If count was not stated, ask for it.')
+            interpreted, expression_unit, _ = quantity_and_unit(expression)
+            if expression_unit != 'sellable_unit' or (not semantic_count and (interpreted is None or interpreted != args.quantity)):
+                raise OrderError('QUANTITY_CONFLICT', 'The proposed quantity differs from the current count expression.')
+            if not semantic_count and quantity is None and interpreted is not None:
+                # The item contains additional/vague numbers; selecting just
+                # one of them does not resolve that ambiguity.
+                raise OrderError('CLARIFY_QUANTITY', 'Clarify which count is intended before changing this item.')
+        if args.operation != 'remove' and quantity is None and not args.quantity_expression:
+            self._update(token, pending={'kind': 'quantity', 'sku_id': product['sku_id']})
+            raise OrderError('CLARIFY_QUANTITY', 'How many individual sellable packs are needed? Use the stated count, or ask for it; do not infer one from the pack size or purchase history.')
         if args.operation == 'remove' and quantity is not None:
             raise OrderError('CLARIFY_REMOVAL', 'Remove the whole line, or change its total quantity?')
         before = self.engine.session_state(token)['state']
