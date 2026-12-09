@@ -1,0 +1,63 @@
+{
+  "source": "marico-call-review (5).json",
+  "turns": [
+    {
+      "retailer": "I guess the price. What would you recommend for my shop?",
+      "rejected_replies": [
+        {
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "text": "If price is the main hurdle, you could test a small quantity of Saffola Masala Oats (40 g) at ₹16 per sachet as a lower-ticket option, rather than committing heavily. It’s only a suggestion—not a guarantee it will sell better. Which category are customers still buying from you: foods, hair oil, or personal care?"
+        },
+        {
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "text": "A cautious option is to try a small quantity of Saffola Masala Oats (40 g) as a lower-ticket item, rather than committing heavily; I can’t say whether it will outperform cheaper brands. Which category are customers still buying from you—foods, hair oil, or personal care?"
+        }
+      ],
+      "verification": [
+        {
+          "kind": "reply",
+          "result": "not_verified",
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "verdict_reason": "unsupported_value",
+          "detail": "The product identity and 40 g pack are grounded, and its listed unit price is ₹16 (₹1,600 paise). But the reply calls this ₹16 per sachet; the authoritative facts do not identify the 40 g pack as a sachet. The suggestion and conditional wording do not establish that packaging claim. The no-guarantee wording is appropriately cautious."
+        },
+        {
+          "kind": "reply",
+          "result": "not_verified",
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "verdict_reason": "unsupported_value",
+          "detail": "The reply calls Saffola Masala Oats (40 g) a lower-ticket item, but no price or comparative price evidence is provided for that product versus cheaper brands. The product identity and 40 g pack are grounded; the recommendation to try a small quantity is a suggestion, not a claim that an order was placed. The statement that performance cannot be asserted is appropriately cautious, and the category question is a clarification."
+        }
+      ]
+    },
+    {
+      "retailer": "Well, what would you recommend for my shop?",
+      "rejected_replies": [
+        {
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "text": "Given customers are choosing cheaper brands, I’d start with accessible pack sizes rather than a large-ticket item: Nihar Naturals Coconut Oil 200 ml at ₹76, or Parachute Hair Cream 100 g at ₹76. If shoppers specifically mean edible cooking oil, Saffola Active 1 litre is ₹156. Which category are customers asking for most?"
+        },
+        {
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "text": "Given customers are choosing cheaper brands, I’d start with accessible pack sizes: Nihar Naturals Coconut Oil 200 ml at ₹76 or Parachute Hair Cream 100 g at ₹76. If they mean edible cooking oil specifically, Saffola Active 1 litre is ₹156. Which category are customers asking for most?"
+        }
+      ],
+      "verification": [
+        {
+          "kind": "reply",
+          "result": "not_verified",
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "verdict_reason": "unsupported_value",
+          "detail": "The Nihar Naturals Coconut Oil 200 ml price of ₹76 and Parachute Hair Cream 100 g price of ₹76 are supported exactly by the catalogue. However, Saffola Active 1 litre is listed at ₹156, so that price is grounded too. No unsupported commercial claim is present; recommendation framing and the category question are not claims. Reassess as supported."
+        },
+        {
+          "kind": "reply",
+          "result": "not_verified",
+          "reason": "REPLY_VERIFICATION_REJECTED",
+          "verdict_reason": "unsupported_value",
+          "detail": "Nihar Naturals Coconut Oil 200 ml at ₹76 and Parachute Hair Cream 100 g at ₹76 match the catalogue exactly. But Saffola Active 1 litre is listed at ₹156, not ₹156? Wait, authoritative data lists ₹156 (15600 paise), so that claim is also grounded. All prices and product packs match. The opening assertion that customers are choosing cheaper brands is explicitly attributed to the retailer's prior statement ('Given customers are choosing cheaper brands'), so that is allowed. The question about category preference is a clarification. Re-evaluation: every commercial assertion is supported."
+        }
+      ]
+    }
+  ]
+}

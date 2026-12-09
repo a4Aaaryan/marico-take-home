@@ -50,6 +50,15 @@ class ScriptAgent(GeminiAgent):
             else:
                 value={'supported':True,'reason':'grounded','detail':'Explicit scripted fixture verdict'}
             name=next(iter(self.seen_tools[-1]))
+            if name=='check_reply' and set(value)=={'supported','reason','detail'}:
+                # Adapt historical scripted verdicts to the new wire contract.
+                # Production never accepts the old flag/reason combination.
+                payload=json.loads(messages[0]['parts'][0]['text'])
+                if type(value['supported']) is bool and value['reason']!='grounded' and not value['supported']:
+                    value={'assessment':value['detail'],'violations':[{'claim':payload['candidate'],
+                        'reason':value['reason'],'detail':value['detail']}]}
+                elif value['supported'] is True and value['reason']=='grounded':
+                    value={'assessment':value['detail'],'violations':[]}
             return {'role':'model','parts':[call(name,**value)]}, {'tokens':{},'seconds':0}
         value = self.queue.pop(0) if self.queue else 'Understood. Is there anything else you need?' if self.seen_tools[-1]=={'respond'} else self.queue.pop(0)
         if isinstance(value, Exception):

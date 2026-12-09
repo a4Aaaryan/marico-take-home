@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-09",
+  "source": "marico-call-review (5).json",
+  "paid_api_requests": 0,
+  "tts_enabled": false,
+  "offline_checks_passed": 10,
+  "scope": "Recorded utterances, rejected recommendations and verifier explanations; scripted contracts and recovery, not live semantic acceptance.",
+  "changes": [
+    "Retain deduplicated product identity, selling unit, price and stock from discussed products, nested access context and current tool lookups",
+    "Derive reply acceptance from a list of concrete quoted violations, without independent boolean/reason flags; malformed replies fail closed and positive prose never overrides an actual blocker",
+    "Pass detailed violations and catalogue evidence into the one bounded repair",
+    "Recover persistent recommendation rejection using refreshed catalogue facts for queried products, without another model request",
+    "Use neutral verification messages in all ten candidate languages; preserve approval and transaction-specific handling"
+  ],
+  "tests": [
+    "tests/test_recommendation_verification.py: 4 cases",
+    "Existing malformed-approval refusal: 1 case",
+    "Existing multilingual correction/review renewal: 1 case",
+    "Existing multi-item and partial mutation recovery: 2 cases",
+    "Existing wrong-entity rejection and bounded verified repair: 2 cases"
+  ],
+  "additional_checks": ["Python compilation", "git diff --check"],
+  "api_changes": "No classifier, translation or additional retry calls. The existing bounded repair remains capped; catalogue fallback makes zero model requests. Consequential approval checks are unchanged.",
+  "migration_required": false,
+  "manual_retest": "Mahalaxmi Mart: confirm identity and permission; report customers choosing cheaper brands; ask what to recommend, then repeat the recommendation question. Check natural grounded replies or useful catalogue options, with no empty-draft/approval error. Export the call review.",
+  "limits": "Model judgement can still reject valid prose or miss unsupported claims. Concrete-violation formatting reduces contradictory output but is not a semantic proof. Catalogue recovery provides facts, not personalized demand forecasts. Native templates still need human review. No live API evaluation was run."
+}

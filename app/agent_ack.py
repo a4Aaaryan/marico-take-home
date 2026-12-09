@@ -61,3 +61,25 @@ def catalogue_ack(c,token,queries):
         options.extend(f"{p['name']} {p['pack_size']}" for p in item.get('catalogue_candidates',[]))
     if not options: return None
     return c._response(token,c._msg(token,'catalogue_clarify',items=', '.join(dict.fromkeys(options))),'CLARIFY_PRODUCT')
+
+
+def catalogue_recovery(c,token,facts):
+    """Read-only facts, not an unverified recommendation or promised outcome."""
+    from app.agent_verification import reply_evidence
+    from app.localization import money
+    state=c.engine.session_state(token)
+    if not (state['verified'] and state['permission'] and state['state']=='DISCOVERY'):
+        return None
+    # Pending callbacks/preferences must retain their own explicit question.
+    import json
+    if json.loads(c._settings(token)['pending_json'] or '{}'):
+        return None
+    from app.agent_reply import reply_facts
+    known=reply_evidence('',reply_facts(facts),facts,state,{})['catalogue_results']
+    queried=[p['sku_id'] for fact in facts for p in fact.get('products',[]) if p.get('sku_id')]
+    ids=list(dict.fromkeys(queried or [p['sku_id'] for p in known]))
+    current={p['sku_id']:p for p in c.engine.catalogue(token)}
+    products=[current[sku] for sku in ids if sku in current][:3]
+    if not products: return None
+    items='; '.join(f"{p['name']} {p['pack_size']}: {money(p['billing_price_paise'])} ({p['selling_unit']})" for p in products)
+    return c._response(token,c._msg(token,'catalogue_recovery',items=items),'CATALOGUE_RECOVERY')

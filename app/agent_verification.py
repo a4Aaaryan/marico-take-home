@@ -18,12 +18,15 @@ APPROVAL_TOOL = {
         'required':['decision','scope','matches_target','reason']}}
 
 REPLY_TOOL = {
-    'name':'check_reply', 'description':'Check every commercial assertion in prose against authoritative evidence.',
+    'name':'check_reply', 'description':'Inspect commercial assertions against evidence, then list only concrete violations. An empty list means supported.',
     'parameters':{'type':'object','properties':{
-        'supported':{'type':'boolean'},
-        'reason':{'type':'string','enum':['grounded','mismatched_entity','unsupported_value',
-            'unsupported_outcome','unsupported_commitment','privacy','uncertain']},
-        'detail':{'type':'string'}},'required':['supported','reason','detail']}}
+        'assessment':{'type':'string','description':'Brief final evidence assessment, before listing violations.'},
+        'violations':{'type':'array','maxItems':6,'items':{'type':'object','properties':{
+            'claim':{'type':'string','description':'Exact nonempty quote from the candidate containing the unsupported assertion.'},
+            'reason':{'type':'string','enum':['mismatched_entity','unsupported_value','unsupported_outcome',
+                'unsupported_commitment','privacy','uncertain']},
+            'detail':{'type':'string','description':'Specific missing or conflicting evidence and the supported correction, if known.'}},
+            'required':['claim','reason','detail']}}},'required':['assessment','violations']}}
 
 APPROVAL_SYSTEM = """You independently verify a consequential approval, not the sales conversation.
 Use only the exact retailer utterance, financial review or pending proposal, preceding question and proposed decision.
@@ -57,6 +60,12 @@ A no_catalogue_match result plus the matching catalogue alternatives supports sa
 This differs from an existing product with zero distributor availability. Questions about intended packs are clarifications,
 not claims that the pack exists or a change was made. Check negation and conditional/hypothetical wording semantically.
 Tickets and insights are non-terminal recorded events, not orders, approved discounts, deliveries or real human transfers.
+Inspect the matching evidence FIRST, then provide your final assessment and violations. If all commercial assertions
+are supported, violations MUST be empty. Do not create a violation merely to populate the list or because a reply
+contains recommendations. Qualitative suggestions such as trying a small pack are advice, not guarantees of demand
+or evidence of competitor prices. Actual comparative price/savings claims still require the stated comparison facts.
+Every violation must quote the actual problematic assertion and identify missing/conflicting evidence; do not list
+an issue whose own explanation concludes that the assertion is supported. Do not output a separate pass/fail flag.
 """
 
 
@@ -70,12 +79,15 @@ def checked_result(request, tool, system, payload, purpose):
     properties = tool['parameters']['properties']
     if set(result)!=set(properties):
         raise ProviderUnavailable('VERIFICATION_INCOMPLETE')
-    for key,spec in properties.items():
-        value = result[key]
-        if (spec['type']=='boolean' and type(value) is not bool) or (
-            spec['type']=='string' and (not isinstance(value,str) or len(value)>600)
-        ) or ('enum' in spec and value not in spec['enum']):
-            raise ProviderUnavailable('VERIFICATION_INCOMPLETE')
+    def valid(value,spec):
+        if spec['type']=='object':
+            return isinstance(value,dict) and set(value)==set(spec['properties']) and all(valid(value[k],s) for k,s in spec['properties'].items())
+        if spec['type']=='array':
+            return isinstance(value,list) and len(value)<=spec.get('maxItems',6) and all(valid(v,spec['items']) for v in value)
+        if spec['type']=='boolean': return type(value) is bool
+        return isinstance(value,str) and 0<len(value)<=600 and ('enum' not in spec or value in spec['enum'])
+    if not valid(result,tool['parameters']):
+        raise ProviderUnavailable('VERIFICATION_INCOMPLETE')
     return result
 
 
@@ -87,6 +99,11 @@ def reply_evidence(text,bank,facts,state,conversation):
     from app.agent_reply import model_facts
     operations,catalogue,negative=[],{},[]
     cart=None
+    product_fields=('sku_id','name','pack_size','selling_unit','category','billing_price_paise','moq_units','available_units')
+    def collect(products):
+        for product in products:
+            if isinstance(product,dict) and product.get('sku_id'):
+                catalogue[product['sku_id']]={key:product[key] for key in product_fields if key in product}
     # Tool facts are current-turn backend results. Never send full nested
     # sessions/accounts, duplicated fact banks or the entire transcript.
     for value in facts:
@@ -96,10 +113,16 @@ def reply_evidence(text,bank,facts,state,conversation):
         if value.get('reconciled_mutation'): operations.append({'status':'retry_reconciled','receipt':value['reconciled_mutation'],'no_new_mutation':True})
         if value.get('error'): operations.append({k:value[k] for k in ('error','field','message') if k in value})
         if value.get('outcome'): operations.append({'status':'recorded','outcome':value['outcome']})
-        for product in value.get('products',[]): catalogue[product['sku_id']]=product
+        # Context already refreshes discussed products from the bound catalogue.
+        # Include their units as well as current lookups; do not flatten them away.
+        collect(value.get('discussed_products',[]))
+        collect(value.get('products',[]))
+        collect([value['product']] if value.get('product') else [])
+        nested=value.get('session')
+        if isinstance(nested,dict): collect(nested.get('discussed_products',[]))
         for item in value.get('unresolved_queries',[]):
             negative.append({k:item[k] for k in ('query','reason')})
-            for product in item.get('catalogue_candidates',[]): catalogue[product['sku_id']]=product
+            collect(item.get('catalogue_candidates',[]))
     return {'candidate':text,'authoritative_facts':model_facts(bank),
         'current_cart':cart,'current_operations':operations[-12:],
         'catalogue_results':list(catalogue.values())[:20],'unmatched_queries':negative[:8],
@@ -110,6 +133,11 @@ def reply_evidence(text,bank,facts,state,conversation):
 def verify_reply(request,text,bank,facts,state,*,conversation=None):
     verdict = checked_result(request,REPLY_TOOL,REPLY_SYSTEM,
         reply_evidence(text,bank,facts,state,conversation or {}),'reply_verification')
-    if verdict['supported'] is not True or verdict['reason']!='grounded':
-        raise ProviderUnavailable('REPLY_VERIFICATION_REJECTED',{'reason':verdict['reason'],'detail':verdict['detail']})
-    return verdict
+    issues=verdict['violations']
+    if any(not issue['claim'].strip() or issue['claim'] not in text for issue in issues):
+        raise ProviderUnavailable('VERIFICATION_INCOMPLETE',{'detail':'A violation must quote the actual candidate assertion.'})
+    if issues:
+        raise ProviderUnavailable('REPLY_VERIFICATION_REJECTED',{
+            'reason':issues[0]['reason'],'detail':issues[0]['detail'],
+            'assessment':verdict['assessment'],'violations':issues})
+    return {'supported':True,'reason':'grounded','detail':verdict['assessment'],'violations':[]}

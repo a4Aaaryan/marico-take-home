@@ -12,9 +12,9 @@ from app.agent_reply import reply_facts, render_reply, model_facts
 from app.contracts import State
 from app.orders import OrderError
 from app.providers import ProviderUnavailable
-from app.agent_verification import verify_approval, verify_reply
+from app.agent_verification import verify_approval, verify_reply, reply_evidence
 from app.semantic import approval_agrees
-from app.agent_ack import transaction_ack,cart_ack,catalogue_ack
+from app.agent_ack import transaction_ack,cart_ack,catalogue_ack,catalogue_recovery
 from app.agent_confirmation import approval_context, confirmation_target, record_confirmation, proposal_wording, PROPOSALS
 
 
@@ -91,9 +91,13 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 verdict = verify_reply(request,wording,bank,facts,c.engine.session_state(token),conversation=conversation_evidence)
             except ProviderUnavailable as exc:
                 verification_log.append({'kind':'reply','result':'not_verified','reason':exc.code,
-                    'verdict_reason':exc.details.get('reason'),'detail':diagnostic_text(str(exc.details.get('detail') or ''))})
+                    'verdict_reason':exc.details.get('reason'),'detail':diagnostic_text(str(exc.details.get('detail') or '')),
+                    'assessment':diagnostic_text(str(exc.details.get('assessment') or '')),
+                    'violations':[{key:diagnostic_text(value) for key,value in issue.items()}
+                                  for issue in exc.details.get('violations',[])]})
                 raise
-            verification_log.append({'kind':'reply','result':'supported','reason':verdict['reason']})
+            verification_log.append({'kind':'reply','result':'supported','reason':verdict['reason'],
+                'assessment':diagnostic_text(verdict['detail']),'violations':[]})
 
     def finish(response, wording=None, error=None):
         record_confirmation(c,token,response,text)
@@ -180,6 +184,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     messages.extend([content,{'role':'user','parts':[{'functionResponse':{
                         **({'id':calls[0]['id']} if calls[0].get('id') else {}), 'name':'respond', 'response':{
                             'error':reason,'verification_reason':exc.details.get('reason') if isinstance(exc,ProviderUnavailable) else None,
+                            'verification_detail':exc.details if isinstance(exc,ProviderUnavailable) else {},
+                            'catalogue_evidence':reply_evidence('',bank,facts,c.engine.session_state(token),{})['catalogue_results'],
                             'reply_facts':model_facts(bank),'instruction':'Correct the unsupported assertion using the matching facts. Write naturally; product names, pack sizes and numbers are allowed. Do not ask the retailer to repeat understood input.'}}}]}])
                     continue
                 response = latest or c._response(token,'','CONVERSATION')
@@ -201,7 +207,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                         raise
                     repair_used=response_only=True
                     messages.extend([content,{'role':'user','parts':[{'text':json.dumps({
-                        'error':exc.code,'reason':exc.details.get('reason'),'reply_facts':model_facts(bank),
+                        'error':exc.code,'reason':exc.details.get('reason'),'verification_detail':exc.details,'reply_facts':model_facts(bank),
+                        'catalogue_evidence':reply_evidence('',bank,facts,c.engine.session_state(token),{})['catalogue_results'],
                         'instruction':'Correct the factual assertion. Respond without executing business actions or asking the retailer to repeat understood input.'})}]}])
                     continue
                 response = latest or c._response(token,'','CONVERSATION')
@@ -362,6 +369,13 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             result=finish(clarification,wording='backend_clarification')
             result['dialogue'].update(response_error=exc.code,backend_reason='grounded_clarification_recovery')
             return result
+        if exc.code in {'REPLY_VERIFICATION_REJECTED','VERIFICATION_INCOMPLETE'}:
+            grounded=catalogue_recovery(c,token,facts)
+            if grounded:
+                result=finish(grounded,wording='backend_catalogue_recovery')
+                result['dialogue'].update(response_error=exc.code,backend_reason='authoritative_catalogue_recovery')
+                if repair_used: result['dialogue']['repair_outcome']='backend_facts_delivered'
+                return result
         if (not wrote and not verification_log and target['state']!=State.AWAITING_CONFIRMATION
             and target['pending'].get('kind') not in {'callback','preference'}
             and c._settings(token)['language'] in {'English','Hindi'}

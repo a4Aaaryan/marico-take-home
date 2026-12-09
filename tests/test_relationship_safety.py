@@ -67,8 +67,9 @@ def test_matching_annotation_cannot_excuse_wrong_entity_prose(agent_call):
     result=say(c,m,token,'Compare the prices of the oil and gel.',[call('get_products',query='')],
         [call('respond',text='Set Wet Hair Gel 250 g costs INR 168.00.',claims=[],
               commercial_claims=[{'fact':'product.P006.unit_price_paise','value':16800}])])
-    assert result['code']=='AGENT_UNAVAILABLE' and '168.00' not in result['reply']
-    assert result['dialogue']['error']=='REPLY_VERIFICATION_REJECTED'
+    assert result['code']=='CATALOGUE_RECOVERY' and 'Set Wet Hair Gel 250 g costs INR 168.00' not in result['reply']
+    assert result['dialogue']['response_error']=='REPLY_VERIFICATION_REJECTED'
+    assert result['dialogue']['backend_reason']=='authoritative_catalogue_recovery'
     assert scalar(c,'SELECT COUNT(*) FROM orders')==0
     verifier_message=next(messages for messages,tools in zip(m.seen,m.seen_tools) if tools=={'check_reply'})
     payload=json.loads(verifier_message[0]['parts'][0]['text'])
