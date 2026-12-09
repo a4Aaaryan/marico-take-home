@@ -19,6 +19,7 @@ from app.conversation_schema import migrate_conversations
 from app.database import connection
 from app.interpreters import Interpreter,RuleInterpreter,is_assent
 from app.orders import OrderEngine,OrderError
+from app.languages import pipeline_available
 from app.workbook import json_text
 from app.dialogue import ModelDialogue
 from app.agent import ToolAgentDialogue
@@ -38,6 +39,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
         self._dialogue_history={}
         self._agent_references={}
         self._agent_requests={}
+        self._agent_post_order={}
         self.memory=None
         if memory_enabled:
             from app.memory import RetailerMemory
@@ -83,12 +85,14 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
 
     def _response(self,token,reply,code,*,outcome=None,recommendation=None,inquiry=None):
         state=self.engine.session_state(token)
+        if outcome is None and token in self._agent_post_order:
+            outcome={'kind':'order','receipt':self.engine.receipt(token,self._agent_post_order[token])}
         summary=self._summary(token)
         private=state['verified'] and state['permission'] and state['state']!=State.CLOSED
         memories=self.memory.read(token) if self.memory and private else []
         inbound=state['mode']=='inbound_assistance'
         if inbound and code=='PLAYBACK_CANCELLED': reply=self._say(token,'Playback stopped. Ask your next question.','पढ़ना रोक दिया। अगला सवाल पूछें।')
-        if not inbound and any(m['value']=='short' for m in memories):
+        if not inbound and not callable(getattr(self.interpreter,'generate',None)) and any(m['value']=='short' for m in memories):
             if code=='CLARIFY_ASSENT': reply=self._say(token,'Product and quantity, or a full readback?','उत्पाद और मात्रा बताएँ, या पूरा सारांश माँगें।')
             if code=='NO_CROSS_SELL': reply=self._say(token,'No further suggestion. Ready for the full readback?','और सुझाव नहीं है। पूरा सारांश पढ़ूँ?')
         return {
@@ -97,6 +101,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             'summary':summary.playback.model_dump() if summary else None,
             'outcome':outcome,'recommendation':recommendation,'interpreter':self.interpreter.name,
             'modality':'text','voice_validated':False,
+            'conversation_open':state['state']!=State.CLOSED or token in self._agent_post_order,
             'memory_enabled':self.memory is not None,'memories':memories,
             'preference_proposal':self.memory.pending(token) if self.memory and private else None,
             'inquiry':inquiry,
@@ -105,14 +110,14 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
 
     def start_inbound(self,account_token: str,*,language: str='English') -> dict:
         if self.inbound is None: raise OrderError('INBOUND_DISABLED','Inbound assistance is not enabled')
-        if language not in {'English','Hindi'}: raise OrderError('UNSUPPORTED_LANGUAGE','Choose an English/Hindi candidate voice')
+        if not pipeline_available(language): raise OrderError('UNSUPPORTED_LANGUAGE','Choose an available candidate pipeline')
         with self._lock:
             opened=self.inbound.open(account_token,language)
             reply=self._say(opened['token'],f"Welcome to Marico assistance. This is a read-only simulated call. Am I speaking with {opened['retailer_name']}?",f"Marico सहायता में स्वागत है। यह केवल जानकारी के लिए सिमुलेटेड कॉल है। क्या आप {opened['retailer_name']} से बोल रहे हैं?")
             return {**self._response(opened['token'],reply,'VERIFY_IDENTITY'),'token':opened['token']}
 
     def start_call(self,contact_id: str,*,language: str = 'English',callback_id: str | None = None) -> dict:
-        if language not in {'English','Hindi'}:
+        if not pipeline_available(language):
             raise OrderError('UNSUPPORTED_LANGUAGE','This diagnostic supports only English/Hindi text; voice is unverified')
         with self._lock:
             if callback_id and self.scheduler is None:
@@ -162,6 +167,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             self._dialogue_history.pop(token,None)
             self._agent_references.pop(token,None)
             self._agent_requests.pop(token,None)
+            self._agent_post_order.pop(token,None)
             self.cancel_preference(token)
             if self.engine.session_state(token)['state'] != State.CLOSED:
                 self.tools.close(token,reason,allow_unverified=True)
@@ -542,18 +548,22 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             return self._edit(token,text,proposal,was_summary,semantic=semantic,offer=offer)
         return self._clarify(token,'Please specify one product, pack and exact quantity, or ask about price, callback or a representative.','कृपया एक उत्पाद, पैक और सही मात्रा बताएं, या कीमत, कॉलबैक या प्रतिनिधि के बारे में पूछें।')
 
-    def _offer(self,token):
+    def _offer(self,token,*,wording=True):
         # One offer per call, even if declined; persists across controller restart.
         with connection(self.engine.database) as conn:
             s=self.engine._session(conn,token)
             used=conn.execute("SELECT 1 FROM audit_events WHERE session_id=? AND kind='cross_sell_offered'",(s['session_id'],)).fetchone()
         suggestion=None if used else self.tools.cross_sell(token)
         if not suggestion:
+            if not wording:
+                return self._response(token,'','NO_CROSS_SELL')
             return self._response(token,self._say(token,'No further relevant available suggestion. You can request your order summary.','अभी और उपयुक्त उपलब्ध सुझाव नहीं है। आप ऑर्डर का सारांश मांग सकते हैं।'),'NO_CROSS_SELL')
         self._update(token,offered_sku=suggestion['sku_id'])
         with self.engine._transaction() as conn:
             s=self.engine._session(conn,token)
             self.engine._audit(conn,s,'cross_sell_offered',{'sku_id':suggestion['sku_id'],'reason_codes':suggestion['reason_codes']})
+        if not wording:
+            return self._response(token,'','CROSS_SELL_OFFERED',recommendation=suggestion)
         own=suggestion['own_history']
         fact=self._say(token,'You have purchased this before. ','आपने इसे पहले खरीदा है। ') if own else ''
         reply=fact+self._say(token,f"Would {suggestion['name']} {suggestion['pack_size']} be useful? You can decline.",f"क्या {suggestion['name']} {suggestion['pack_size']} चाहिए? आप मना कर सकते हैं।")

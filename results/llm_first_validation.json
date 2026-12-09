@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "scope": "LLM-first dialogue, displayed financial review approval, immutable captured order with open follow-up conversation",
+  "source_call_review_sha256": "55d2c8917c61c1e99ba88ff41dbefa0b681aaa87a9a71175ab4f30e9d0537355",
+  "approval_policy": "User selected display_or_audio: fresh voice approval may follow the complete displayed current review while its audio is playing. Approval remains bound to that exact cart version; corrections invalidate it.",
+  "verification": {
+    "full_regression": {"passed": 499, "failed": 0, "errors": 0, "seconds": 220.818},
+    "final_targeted_after_receipt_persistence_change": {"passed": 5, "failed": 0, "errors": 0, "seconds": 8.669},
+    "displayed_review_browser": {"passed": 7, "failed": 0, "report": "results/displayed_review_browser.json"},
+    "strict_audio_browser_regression": {"passed": 18, "failed": 0, "order_review_mode": "audio", "report": "results/llm_first_audio_browser.json"}
+  },
+  "paid_api_requests": 0,
+  "new_api_cost_usd": 0,
+  "human_voice_validated": false,
+  "limitations": [
+    "Controller and browser checks use scripted LLM responses and fake speech; the new live respond contract and natural conversation quality still need manual acceptance.",
+    "Reply claim annotations are model interpretations, not an independent semantic entailment proof. Commercial slots and verified business outcomes remain backend controlled.",
+    "English and Hindi are candidate pipelines; broader multilingual quality is not verified.",
+    "Barge-in uses the existing push-to-talk microphone control, not automatic voice activity detection."
+  ]
+}

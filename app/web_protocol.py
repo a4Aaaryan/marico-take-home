@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from app.contracts import SummaryPlayback
+from app.languages import ActiveLanguage
 
 
 class Control(BaseModel):
@@ -12,7 +13,7 @@ class Control(BaseModel):
 class Start(Control):
     type: Literal['start']
     contact_id: str = Field(pattern=r'^TEST-\d{4}$')
-    language: Literal['English','Hindi']
+    language: ActiveLanguage
     callback_id: str | None = Field(default=None,pattern=r'^CB-[a-f0-9]{32}$')
 
 
@@ -30,7 +31,7 @@ class InboundAccount(Control):
 class InboundStart(Control):
     type: Literal['start_inbound']
     account_token: str = Field(pattern=r'^[A-Za-z0-9_-]{43}$')
-    language: Literal['English','Hindi']
+    language: ActiveLanguage
 
 
 class Played(Control):
@@ -42,10 +43,16 @@ class Played(Control):
 
 class Stop(Control):
     type: Literal['stop']
+    reason: Literal['stop','barge_in'] = 'stop'
+
+
+class ReviewDisplayed(Played):
+    type: Literal['review_displayed']
+    summary: SummaryPlayback
 
 
 class End(Control):
     type: Literal['end']
 
 
-CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | Stop | End,Field(discriminator='type')])
+CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | ReviewDisplayed | Stop | End,Field(discriminator='type')])

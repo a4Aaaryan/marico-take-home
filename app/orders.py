@@ -20,6 +20,7 @@ from app.database import connection
 from app.order_schema import migrate_orders
 from app.rendering import summary_text
 from app.workbook import json_text
+from app.languages import pipeline_available
 
 
 class OrderError(ValueError):
@@ -41,6 +42,8 @@ class OrderEngine:
         self.database = Path(database)
         self.clock = clock
         migrate_orders(self.database)
+        with connection(self.database) as conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS displayed_order_reviews (session_id TEXT PRIMARY KEY REFERENCES sessions(session_id), playback_json TEXT NOT NULL, acknowledged_at TEXT NOT NULL)')
 
     @contextmanager
     def _transaction(self):
@@ -80,6 +83,7 @@ class OrderEngine:
             raise OrderError('INBOUND_READ_ONLY','Inbound assistance cannot change orders, stock, callbacks or preferences')
 
     def _invalidate(self, conn, session, reason: str):
+        conn.execute('DELETE FROM displayed_order_reviews WHERE session_id=?', (session['session_id'],))
         if session["state"] != State.CLOSED:
             conn.execute("UPDATE sessions SET state=?, generation=generation+1, summary_json=NULL, summary_completed_at=NULL WHERE session_id=?", (State.DISCOVERY,session["session_id"]))
             self._audit(conn, session, "summary_invalidated", {"reason":reason})
@@ -183,7 +187,7 @@ class OrderEngine:
         return cart
 
     def prepare_summary(self, token: str, *, language: str = 'English') -> OrderSummary:
-        if language not in {'English','Hindi'}:
+        if not pipeline_available(language):
             raise OrderError('UNSUPPORTED_LANGUAGE','No verified summary template for this language')
         error = None
         summary = None
@@ -224,11 +228,30 @@ class OrderEngine:
         with self._transaction() as conn:
             s = self._session(conn,token)
             summary = OrderSummary.model_validate_json(s["summary_json"]) if s["summary_json"] else None
-            if s["state"] != State.SUMMARY_PLAYING or not summary or summary.playback != event or summary.cart.version != self._cart(conn,s["session_id"]).version:
+            displayed = conn.execute('SELECT 1 FROM displayed_order_reviews WHERE session_id=? AND playback_json=?', (s['session_id'], event.model_dump_json())).fetchone()
+            if s["state"] not in ({State.SUMMARY_PLAYING, State.AWAITING_CONFIRMATION} if displayed else {State.SUMMARY_PLAYING}) or not summary or summary.playback != event or summary.cart.version != self._cart(conn,s["session_id"]).version:
                 self._audit(conn,s,"playback_event_rejected")
                 return False
             conn.execute("UPDATE sessions SET state=?,summary_completed_at=? WHERE session_id=?", (State.AWAITING_CONFIRMATION,self.clock.now().isoformat(),s["session_id"]))
             self._audit(conn,s,"summary_playback_completed",event.model_dump())
+            return True
+
+    def review_displayed(self, token: str, event: SummaryPlayback) -> bool:
+        """Demo-client acknowledgement of the COMPLETE displayed financial review.
+
+        This is a separate review channel, not evidence that audio was heard.
+        Approval still needs a later input bound to this exact cart/version.
+        """
+        with self._transaction() as conn:
+            s = self._session(conn, token)
+            self._active(s)
+            summary = OrderSummary.model_validate_json(s['summary_json']) if s['summary_json'] else None
+            if s['state'] not in {State.SUMMARY_PLAYING, State.AWAITING_CONFIRMATION} or not summary or summary.playback != event or summary.cart != self._cart(conn, s['session_id']):
+                return False
+            now = self.clock.now().isoformat()
+            conn.execute('INSERT OR REPLACE INTO displayed_order_reviews VALUES (?,?,?)', (s['session_id'], event.model_dump_json(), now))
+            conn.execute('UPDATE sessions SET state=?,summary_completed_at=? WHERE session_id=?', (State.AWAITING_CONFIRMATION, now, s['session_id']))
+            self._audit(conn, s, 'complete_order_review_displayed', event.model_dump())
             return True
 
     def cancel_playback(self, token: str, *, reason: str = "interrupted") -> None:
@@ -237,6 +260,9 @@ class OrderEngine:
         with self._transaction() as conn:
             s = self._session(conn,token)
             self._active(s)
+            if reason == 'stopped' and s['state'] == State.AWAITING_CONFIRMATION and conn.execute('SELECT 1 FROM displayed_order_reviews WHERE session_id=?', (s['session_id'],)).fetchone():
+                self._audit(conn, s, 'audio_stopped_display_review_preserved')
+                return
             self._invalidate(conn,s,reason)
 
     def confirm(self, token: str, evidence: ConfirmationEvidence) -> dict:
@@ -287,7 +313,8 @@ class OrderEngine:
                     if updated.rowcount != 1:
                         raise RuntimeError("Conditional reservation failed inside locked transaction")
                 order_id = "ORD-" + uuid4().hex
-                conn.execute("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?)", (order_id,s["session_id"],cart.version,s["retailer_id"],s["distributor_id"],cart.total_paise,"reserved","confirmed",summary.model_dump_json(),json_text({**evidence.model_dump(),"summary_completed_at":s["summary_completed_at"],"received_at":self.clock.now().isoformat()}),self.clock.now().isoformat()))
+                review_channel = 'display' if conn.execute('SELECT 1 FROM displayed_order_reviews WHERE session_id=? AND playback_json=?',(s['session_id'],summary.playback.model_dump_json())).fetchone() else 'audio'
+                conn.execute("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?)", (order_id,s["session_id"],cart.version,s["retailer_id"],s["distributor_id"],cart.total_paise,"reserved","confirmed",summary.model_dump_json(),json_text({**evidence.model_dump(),"summary_completed_at":s["summary_completed_at"],"review_channel":review_channel,"received_at":self.clock.now().isoformat()}),self.clock.now().isoformat()))
                 for line in cart.lines:
                     conn.execute("INSERT INTO order_lines VALUES (?,?,?,?,?,?,?,?)", (order_id,line.sku_id,line.product_name,line.pack_size,line.selling_unit,line.quantity,line.unit_price_paise,line.line_total_paise))
                 conn.execute("UPDATE sessions SET state=?,closed_reason='order_reserved' WHERE session_id=?", (State.CLOSED,s["session_id"]))

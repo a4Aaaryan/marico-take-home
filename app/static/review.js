@@ -18,6 +18,16 @@ export class CallReview {
       transcription_uncertain:meta.transcript?.critical_uncertain ?? null,
       assistant:response.reply, language:response.language, state:response.state, code:response.code,
       provider:dialogue.provider || null, fallback:dialogue.wording === 'backend_fallback',
+      final_response_generated_by_llm:dialogue.final_response_generated_by_llm ?? false,
+      llm_called:dialogue.model_called ?? false,
+      backend_reason:dialogue.backend_reason || (!dialogue.model_called ? meta.transcript ? 'no_model_interpretation' : 'initial_greeting' : null),
+      response_only_pass:dialogue.response_only_pass || false,
+      rejected_replies:dialogue.rejected_replies || [],
+      repair_attempted:dialogue.repair_attempted || false,
+      repair_outcome:dialogue.repair_outcome || null,
+      spoken_reply:response.spoken_reply ?? response.reply,
+      displayed_spoken_discrepancy:(response.spoken_reply ?? response.reply) !== response.reply,
+      unnecessary_clarification:null,
       error:dialogue.error || dialogue.fallback_reason || null,
       tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code,
         field:item.field || null,repairable:item.repairable ?? null,
@@ -31,6 +41,7 @@ export class CallReview {
   }
   export() {
     const replies = this.entries.filter(item => item.kind === 'reply');
+    const retailerTurns = replies.filter(item => item.retailer !== null);
     const samples = replies.map(item => item.timings.first_audio_seconds).filter(Number.isFinite).sort((a,b) => a-b);
     const percentile = value => samples.length ? samples[Math.max(0,Math.ceil(samples.length*value)-1)] : null;
     const tokens = {input:0,output:0};
@@ -43,6 +54,9 @@ export class CallReview {
       else unpricedRequests++;
     }
     return {version:1,started_at:this.startedAt,exported_at:new Date().toISOString(),language:this.language,
+      response_generation:{llm:retailerTurns.filter(item => item.final_response_generated_by_llm).length,
+        backend:retailerTurns.filter(item => !item.final_response_generated_by_llm).length,
+        turns_bypassed_llm:retailerTurns.filter(item => !item.llm_called).length},
       human_voice_validated:false,history_truncated:this.truncated,
       latency_metric:'microphone release to first browser playing event; not hardware audibility',
       first_audio:{samples:samples.length,p50_seconds:percentile(.5),p95_seconds:percentile(.95)},

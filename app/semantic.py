@@ -26,12 +26,14 @@ def migrate_semantic(database):
             FOREIGN KEY(session_id,input_id) REFERENCES conversation_turns(session_id,input_id))''')
 
 
-def record_decision(engine, token, input_id, text, decision, target):
+def record_decision(engine, token, input_id, text, decision, target, *, qualifiers=None):
     digest=hashlib.sha256(json_text({'text':text,'critical_uncertain':False}).encode()).hexdigest()
     # Keep typed meaning and enum preferences, not raw user quotations or notes.
     meaning={'assent':decision.assent,'actions':[
         {'action':a.action,'preference_key':a.preference_key,'preference_value':a.preference_value}
         for a in decision.actions]}
+    if qualifiers is not None:
+        meaning['qualifiers'] = qualifiers
     with engine._transaction() as conn:
         s=engine._session(conn,token,private=False)
         row=conn.execute('SELECT request_hash,status FROM conversation_turns WHERE session_id=? AND input_id=?',(s['session_id'],input_id)).fetchone()
@@ -60,7 +62,12 @@ def validated_decision(conn, session, decision_id, text, *, scope, input_id=None
     if meaning['assent']!='affirmative': return False
     # Independent vetoes for visible conditions/corrections. This is a reject
     # guard, not an acceptance phrase list; semantic approval is still required.
-    if re.search(r"\b(?:if|unless|but|not yet)\b|\bprovided that\b|^(?:wait|hold on)\b|\b(?:do not|don.t)\s+(?:place|confirm|save|book|proceed)|subject to|only when|अगर|लेकिन|शर्त|मत करें|पुष्टि नहीं",text,re.I):
+    qualifiers = meaning.get('qualifiers')
+    if qualifiers is not None:
+        expected = {'order':'current_order','callback':'callback','preference':'preference'}.get(scope)
+        if qualifiers.get('unconditional') is not True or qualifiers.get('has_correction') is not False or qualifiers.get('scope') != expected:
+            return False
+    elif re.search(r"\b(?:if|unless|but|not yet)\b|\bprovided that\b|^(?:wait|hold on)\b|\b(?:do not|don.t)\s+(?:place|confirm|save|book|proceed)|subject to|only when|अगर|लेकिन|शर्त|मत करें|पुष्टि नहीं",text,re.I):
         return False
     if scope=='order':
         return (target['state']=='AWAITING_CONFIRMATION' and target.get('playback')==playback

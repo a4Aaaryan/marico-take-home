@@ -1,0 +1,16 @@
+{
+  "scope": "real Edge, scripted LLM, fake microphone/STT/TTS; displayed-review policy",
+  "paid_api_requests": 0,
+  "human_voice_validated": false,
+  "checks": {
+    "complete_financial_review_displayed_before_approval": true,
+    "barge_in_approval_captures_exact_displayed_version": true,
+    "microphone_remains_enabled_after_capture": true,
+    "post_order_receipt_question_gets_llm_reply": true,
+    "display_and_audio_completion_are_recorded_separately": true,
+    "spoken_displayed_match_and_llm_ack_are_reviewable": true,
+    "retailer_can_end_call_without_another_order": true
+  },
+  "console_errors": [],
+  "passed": true
+}

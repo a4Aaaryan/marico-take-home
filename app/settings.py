@@ -91,6 +91,7 @@ class Settings(BaseModel):
     stt_provider: Literal["local", "sarvam"] = "local"
     llm_provider: Literal["local", "gemini", "groq", "airouter"] = "local"
     tts_provider: Literal["local", "sarvam"] = "local"
+    order_review_mode: Literal['audio', 'display_or_audio'] = 'audio'
     llm_url: str = "http://127.0.0.1:8081/v1/chat/completions"
     llm_model: str = "qwen3-4b"
     gemini: GeminiSettings = Field(default_factory=GeminiSettings)

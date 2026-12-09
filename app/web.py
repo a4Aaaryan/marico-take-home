@@ -17,7 +17,7 @@ from app.orders import OrderError
 from app.settings import load_settings
 from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm, spoken_reply
 from app.speech_stream import SpeechStream
-from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, Stop, End
+from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, ReviewDisplayed, Stop, End
 from app.scheduling import DEMO_CONTACTS
 
 
@@ -37,6 +37,7 @@ class BrowserCall:
         self.outstanding = None
         self.connected = True
         self.ending = False
+        self.cancel_pending_preference = False
         self.send_lock = asyncio.Lock()
         self.initial_speech_usage = self.voice.usage() if callable(getattr(self.voice, 'usage', None)) else {}
 
@@ -61,14 +62,15 @@ class BrowserCall:
         await self.send({'type':'error','code':code,'message':message,'speech_usage':self.speech_usage()})
 
     def cancel_summary(self):
-        if self.token:
-            self.controller.cancel_preference(self.token)
         # Stopping an ordinary answer must not erase a previously completed
         # readback. An unfinished/replayed full readback remains cancellable.
         if self.token and self.controller.engine.session_state(self.token)['state'] == 'SUMMARY_PLAYING':
             self.controller.stop_playback(self.token)
 
     async def stopped(self):
+        if self.cancel_pending_preference and self.token:
+            await asyncio.to_thread(self.controller.cancel_preference,self.token)
+        self.cancel_pending_preference = False
         await asyncio.to_thread(self.cancel_summary)
         response = await asyncio.to_thread(self.controller.snapshot,self.token) if self.token else None
         await self.send({'type':'stopped','epoch':self.epoch,'ready':True,'response':response,'speech_usage':self.speech_usage()})
@@ -161,6 +163,7 @@ class BrowserCall:
             self.runtime.clear_streams()
             await self.send({'type':'ending'})
         elif isinstance(message,Stop):
+            self.cancel_pending_preference |= message.reason == 'stop'
             self.epoch += 1
             self.expected = self.outstanding = None
             self.runtime.clear_streams()
@@ -178,6 +181,12 @@ class BrowserCall:
                 self.runtime.clear_streams()
                 await asyncio.to_thread(self.cancel_summary)
             self.expected = message
+        elif isinstance(message,ReviewDisplayed):
+            if self.runtime.settings.order_review_mode != 'display_or_audio' or self.outstanding != message.model_dump(exclude={'type'}):
+                return await self.error('STALE_REVIEW','That displayed review is not current.')
+            accepted = await asyncio.to_thread(self.controller.engine.review_displayed, self.token, message.summary)
+            await self.send({'type':'review_accepted','audio_id':message.audio_id,'accepted':accepted,
+                             'state':self.controller.engine.session_state(self.token)['state']})
         elif isinstance(message,Played):
             if self.busy or self.outstanding != message.model_dump(exclude={'type'}):
                 return await self.error('STALE_PLAYBACK','That playback event is no longer current.')
@@ -268,6 +277,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
         from scripts.chat import make_controller
         controller = make_controller(settings,root,database or root/settings.database,settings.llm_provider,scheduled=True)
     runtime = Runtime(controller,voice or configured_voice(settings,root))
+    runtime.settings = settings
     app = FastAPI(title='Marico local call desk',docs_url=None,redoc_url=None,openapi_url=None)
     app.state.runtime = runtime
     app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','[::1]'])
@@ -328,6 +338,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                 'verified_languages':settings.verified_languages,'voice_validated':False,
                 'interpreter':controller.interpreter.name,'api_cost_inr':None if (settings.llm_provider!='local' or settings.stt_provider!='local' or settings.tts_provider!='local') else 0,'single_call':True,
                 'llm_model':getattr(getattr(controller.interpreter,'settings',None),'model',None),
+                'order_review_mode':settings.order_review_mode,
                 'speech':{'stt':settings.stt_provider,'tts':settings.tts_provider,
                           'streaming':bool(getattr(runtime.voice,'streaming',False))},
                 'database_mode':'disposable' if disposable else 'persistent',

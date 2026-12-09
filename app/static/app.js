@@ -28,7 +28,7 @@ function controls() {
   $('contact').disabled = state.call; $('language').disabled = state.call;
   $('call-mode').disabled = state.call;
   $('start').textContent = inboundMode() ? 'Start assistance call' : 'Start call ↗';
-  const unavailable = !state.call || !state.response || state.response.state === 'CLOSED' || state.busy || state.awaitingStop || state.ending;
+  const unavailable = !state.call || !state.response || (state.response.state === 'CLOSED' && !state.response.conversation_open) || state.busy || state.awaitingStop || state.ending;
   // Keep a held button live so release cannot be swallowed during async setup.
   $('record').disabled = unavailable && !state.wantRecord;
   $('record').classList.toggle('recording', state.recording);
@@ -59,6 +59,7 @@ function showResponse(response) {
   const labels = {IDENTITY:'Verify identity',PERMISSION:'Ask permission',DISCOVERY:'Conversation in progress',
     SUMMARY_PLAYING:'Readback in progress',AWAITING_CONFIRMATION:'Awaiting confirmation',CLOSED:'Call complete'};
   $('call-badge').textContent = inbound && response.state === 'DISCOVERY' ? 'Assistance in progress' : labels[response.state] || 'Conversation';
+  if (response.state === 'CLOSED' && response.conversation_open) $('call-badge').textContent = 'Order captured · call open';
   $('step-identity').classList.toggle('active', response.verified);
   $('step-permission').classList.toggle('active', response.permission);
   $('step-draft').classList.toggle('active', inbound ? response.permission : Boolean(response.cart?.lines?.length));
@@ -189,6 +190,14 @@ function receiveAudio(meta, bytes = null) {
   element.src = url; element.muted = false; element.volume = 1; element.playbackRate = 1;
   const current = {element,url,meta,review,blobUrl:!streamed,streamComplete:!streamed,blocked:false,acknowledged:false}; state.audio = state.lastAudio = current;
   const readback = ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code);
+  if (readback && state.bootstrap?.order_review_mode === 'display_or_audio') {
+    requestAnimationFrame(() => {
+      const reviewNode = document.querySelector('.bubble:last-child');
+      if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !reviewNode?.isConnected || !reviewNode.getClientRects().length) return;
+      try { send({type:'review_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id,summary:meta.response.summary}); }
+      catch (error) { notice(error.message,'error'); }
+    });
+  }
   $('voice-output').hidden = false;
   element.onplay = () => {
     if (state.lastAudio !== current) return;
@@ -208,7 +217,7 @@ function receiveAudio(meta, bytes = null) {
   };
   const invalidateSkippedSummary = () => {
     if (state.lastAudio !== current || current.acknowledged || !readback) return;
-    requestStop().then(() => notice('The order readback was skipped, sped up or muted. Request a fresh complete readback before confirming.','pending')).catch(error => notice(error.message,'error'));
+    requestStop().then(() => notice(current.review.displayed_review_acknowledged ? 'Audio stopped. The full displayed order review remains available for your approval or correction.' : 'The order readback was skipped, sped up or muted. Request a fresh complete readback before confirming.','pending')).catch(error => notice(error.message,'error'));
   };
   element.onseeking = () => { if (current.firstPlayed || element.currentTime > .05) invalidateSkippedSummary(); };
   element.onratechange = () => { if (element.playbackRate !== 1) invalidateSkippedSummary(); };
@@ -227,12 +236,12 @@ function receiveAudio(meta, bytes = null) {
         send({type:'playback_finished',audio_id:meta.audio_id,session_id:meta.response.session_id,
           summary:readback ? meta.response.summary : null});
       }
-      activity(meta.response.state === 'CLOSED' ? 'Call complete' : 'Your turn',true);
+      activity(meta.response.state === 'CLOSED' && !meta.response.conversation_open ? 'Call complete' : 'Your turn',true);
       controls();
     } catch (error) { notice(error.message,'error'); }
   };
   element.onerror = () => { notice('Playback failed. Please request a fresh readback.','error'); requestStop().catch(() => {}); };
-  notice(readback ? 'Listen to the full order. To change it, stop playback and speak your correction.' : 'Hold the microphone button to respond. Release when you have finished.');
+  notice(readback ? state.bootstrap?.order_review_mode === 'display_or_audio' ? 'Review all displayed order details. You may interrupt the voice to approve this review or make a correction.' : 'Listen to the full order. To change it, stop playback and speak your correction.' : 'Hold the microphone button to respond. Release when you have finished.');
   playCurrent(); controls();
 }
 function resolveStops(error) { for (const item of stopWaiters.splice(0)) { clearTimeout(item.timer); error ? item.reject(error) : item.resolve(); } }
@@ -248,7 +257,7 @@ function requestStop(preserveHold = false) {
     const item = {resolve,reject}; item.timer = setTimeout(() => { stopWaiters = stopWaiters.filter(other => other !== item); reject(new Error('Processing has not stopped yet. End the call and retry.')); },120000);
     stopWaiters.push(item);
   });
-  try { send({type:'stop'}); } catch (error) { resolveStops(error); }
+  try { send({type:'stop',reason:preserveHold ? 'barge_in' : 'stop'}); } catch (error) { resolveStops(error); }
   return result;
 }
 async function beginRecording() {
@@ -359,10 +368,15 @@ async function startCall() {
       state.minEpoch = event.epoch; state.awaitingStop = state.busy = false;
       if (event.response) showResponse(event.response);
       const committed = event.response?.outcome?.kind === 'order';
-      notice(committed ? 'Playback stopped. Your confirmed order remains captured; see the receipt.' : 'Stopped. If a readback was interrupted, request a fresh complete summary.');
-      activity(event.response?.state === 'CLOSED' ? 'Call complete' : 'Your turn',true); resolveStops();
+      notice(committed ? 'Playback stopped. Your confirmed order remains captured; you can ask follow-up questions.' : event.response?.state === 'AWAITING_CONFIRMATION' && state.bootstrap?.order_review_mode === 'display_or_audio' ? 'Audio stopped. Approve the displayed order review or speak a correction.' : 'Stopped. If a readback was interrupted, request a fresh complete summary.');
+      activity(event.response?.state === 'CLOSED' && !event.response?.conversation_open ? 'Call complete' : 'Your turn',true); resolveStops();
     }
     if (event.type === 'snapshot') showResponse(event.response);
+    if (event.type === 'review_accepted' && event.accepted) {
+      if (state.lastAudio?.meta.audio_id === event.audio_id) state.lastAudio.review.displayed_review_acknowledged = true;
+      if (state.response) showResponse({...state.response,state:event.state});
+      notice('The full current order review is displayed. You may approve it by voice while audio plays, or speak a correction.');
+    }
     if (event.type === 'playback_accepted' && event.accepted) {
       if (state.lastAudio?.meta.audio_id === event.audio_id) state.lastAudio.review.playback_acknowledged = true;
       if (state.response) showResponse({...state.response,state:event.state});

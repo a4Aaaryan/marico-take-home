@@ -13,6 +13,10 @@ from tests.conversation_helpers import make_controller, scalar
 
 
 def response(name=None, args=None, text=None, finish=None):
+    if name == 'edit_cart':
+        args = {**args,'request_status':'requested','quantity_status':'explicit','quantity_expression':'fifteen'}
+    if name == 'confirm_order':
+        args = {**args,'unconditional':True,'has_correction':False,'scope':'current_order'}
     message = {'role': 'assistant', 'content': text, 'reasoning': 'Not retailer-facing.'}
     if name:
         message['tool_calls'] = [{'id': 'call_1', 'type': 'function', 'function': {
@@ -44,10 +48,11 @@ def test_tool_ids_schema_usage_and_reasoning_are_handled(monkeypatch):
 def test_groq_native_order_uses_existing_approval_and_replay_guards(workbook, tmp_path, monkeypatch):
     monkeypatch.setenv('GROQ_API_KEY', 'test-only-key')
     queue = [response('update_call_access', {'identity': 'confirmed', 'permission': 'granted', 'evidence': 'I run this shop and can talk now.'}),
-             response(text='Thank you. What stock do you need?'),
+             response('respond', {'text':'Thank you. What stock do you need?','claims':[]}),
              response('edit_cart', {'operation': 'set', 'product': 'P001', 'quantity': 15, 'evidence': 'Send fifteen P001 bottles.'}),
-             response(text='Your draft is updated. Shall I read it back?'),
-             response('prepare_order_summary'), response('confirm_order', {'assent': 'affirmative'})]
+             response('respond', {'text':'Your draft is updated. Shall I read it back?','claims':[]}),
+             response('prepare_order_summary'), response('confirm_order', {'assent': 'affirmative'}),
+             response('respond',{'text':'Your order is captured. Is there anything else you need?','claims':['order_captured']})]
     model = GroqAgent(GroqSettings(local_fallback=False), client=httpx.Client(
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json=queue.pop(0)))))
     c = make_controller(workbook, tmp_path / 'groq.sqlite3', model)

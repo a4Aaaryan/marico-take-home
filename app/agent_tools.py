@@ -2,6 +2,7 @@
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from app.languages import ActiveLanguage
 
 
 class Arguments(BaseModel):
@@ -28,13 +29,21 @@ class Edit(Evidence):
     product: str = Field(min_length=1, max_length=120, description='Exact product AND pack, or the product unambiguously referenced in context. Never invent a pack.')
     quantity: int | None = Field(default=None, ge=1, le=100000)
     unit: Literal['sellable_unit', 'boxes', 'litre'] = 'sellable_unit'
-    request_status: Literal['requested', 'conditional', 'negated', 'question', 'unclear'] = Field(default='requested', description='Meaning of the FULL current utterance in any language. Questions, negation, conditions and uncertain requests must not be treated as unconditional requests.')
-    quantity_status: Literal['explicit', 'missing', 'ambiguous'] = Field(default='explicit', description='Whether the retailer stated an exact item count. Interpret original-language number words and exact expressions; vague amounts are ambiguous, pack sizes are not item counts.')
+    request_status: Literal['requested', 'conditional', 'negated', 'question', 'unclear'] = Field(default='unclear', description='Meaning of the FULL current utterance in any language, including polite requests. Questions, negation and conditions are not unconditional requests.')
+    quantity_status: Literal['explicit', 'missing', 'ambiguous'] = Field(default='ambiguous', description='Whether the retailer stated an exact item count. Interpret original-language number words and exact expressions; vague amounts are ambiguous, pack sizes are not item counts.')
     quantity_expression: str = Field(default='', max_length=120, description='Original words expressing the item count, especially number words in any language. Never use the product pack size. Empty when count is missing.')
 
 
 class Approval(Arguments):
     assent: Literal['affirmative', 'negative', 'conditional', 'unclear']
+    unconditional: bool = Field(default=False,description='The current utterance approves the exact pending target without an unresolved condition. Interpret meaning in its language.')
+    has_correction: bool = Field(default=False,description='This utterance requests a NEW change to the pending target. Mentioning an earlier completed correction is not a new change.')
+    scope: Literal['current_order', 'callback', 'preference', 'none'] = Field(default='none',description='What is actually being approved, based on the current question and conversation history.')
+
+
+class Reply(Arguments):
+    text: str = Field(min_length=1, max_length=1800, description='Natural response in the selected language. Insert commercial facts ONLY as {{slot_id}} from reply_facts; slots include the entity and value. No raw numeric commercial values.')
+    claims: list[Literal['order_captured','callback_booked','preference_saved','escalation_recorded','opted_out','insight_recorded','call_ended','delivery_confirmed','delivery_promised','discount_granted','discount_promised']] = Field(description='All affirmative outcome assertions and future commercial commitments in the response. Negations, questions and hypothetical explanations are not affirmative claims. Only verified_events may be asserted.')
 
 
 class Callback(Evidence):
@@ -50,7 +59,7 @@ class Escalation(Evidence):
 
 
 class Language(Evidence):
-    language: Literal['English', 'Hindi']
+    language: ActiveLanguage
 
 
 class End(Evidence):
@@ -58,13 +67,15 @@ class End(Evidence):
 
 
 TOOLS = {
+    'respond': (Reply, 'Generate the conversational reply. Use reply_facts slots for numeric facts, and declare affirmative outcome claims. This never executes a business write.'),
+    'get_order_receipt': (Arguments, 'Read the captured order for this session. After capture the call remains open for questions, but this order is immutable.'),
     'update_call_access': (Access, 'Interpret current identity and permission naturally. Identity alone is not permission. Never infer either from a question or a greeting.'),
     'get_account_overview': (Arguments, 'Own purchase history, historical restock estimates and preferences. Shop stock is UNKNOWN; ask the retailer. After permission, proactively use this before a relevant restock question.'),
     'get_products': (ProductQuery, 'Authoritative product packs, billing prices, MOQ and distributor availability; empty query lists the catalogue. Not shop stock.'),
     'get_cart': (Arguments, 'Current draft, total and full-readback status. A draft is not a confirmed order.'),
     'edit_cart': (Edit, 'Set total, add EXTRA units, or remove a whole product. Interpret meaning in the retailer language; use one action per item. For multiple items, evidence scopes ONLY this item and its count, in original wording. Resolve pronouns from context; ask about missing quantities. No boxes without conversion. Never execute conditional or negated requests.'),
     'prepare_order_summary': (Arguments, 'Read the FULL authoritative financial summary. Required before approval. Never approve on the same utterance as a new readback or correction.'),
-    'confirm_order': (Approval, 'Only fresh unconditional approval of the exact already-completed readback. Questions, changes or unresolved delivery/discount conditions are not approval.'),
+    'confirm_order': (Approval, 'Only fresh unconditional approval of the exact complete financial review, acknowledged as displayed OR fully played. Questions, new changes or unresolved conditions are not approval.'),
     'get_offer': (Arguments, 'One relevant optional cross-sell/trade-up suggestion; never add it automatically or repeat a declined offer.'),
     'decline_offer': (Evidence, 'Decline the pending suggestion while preserving the main draft and continuing the call.'),
     'propose_callback': (Callback, 'Propose a future appointment for separate confirmation; does not book it. Use when retailer is busy.'),
@@ -101,5 +112,7 @@ def declarations():
         else:
             # Required in new model calls; Python defaults retain old fixtures.
             schema['required'] = list(dict.fromkeys(schema.get('required', []) + ['request_status', 'quantity_status', 'quantity_expression']))
+        if name in {'confirm_order', 'confirm_proposal'}:
+            schema['required'] = list(schema['properties'])
         result.append({'name': name, 'description': description, 'parameters': schema})
     return result

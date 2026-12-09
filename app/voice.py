@@ -195,24 +195,7 @@ class VoiceReply:
 
 
 def spoken_reply(response: dict) -> str:
-    """Short routine speech; authoritative full summaries always pass through."""
-    if response.get('dialogue',{}).get('wording') in {'local_model','gemini','groq','airouter'}:
-        return response['reply']
-    hindi = response['language'] == 'Hindi'
-    if response['code'] == 'CLARIFY_PRODUCT':
-        return 'कृपया उत्पाद का पूरा नाम और पैक बताएं।' if hindi else 'Please give the full product name and pack size.'
-    if response['code'] == 'CLARIFY_QUANTITY':
-        return 'कितने अलग बिक्री पैक चाहिए?' if hindi else 'How many individual packs would you like?'
-    if response['code'] == 'CLARIFY_UNIT':
-        return 'कितने अलग पैक चाहिए? बॉक्स से पैक का हिसाब उपलब्ध नहीं है।' if hindi else 'How many individual packs? I do not have a box conversion.'
-    if response['code'] == 'CART_UPDATED':
-        recommendation = response.get('recommendation')
-        if recommendation and recommendation.get('kind')=='trade_up':
-            return response['reply']
-        if recommendation:
-            product = f"{recommendation['name']} {recommendation['pack_size']}"
-            return f'ड्राफ्ट बदल दिया। क्या {product} भी चाहिए? आप मना कर सकते हैं।' if hindi else f'Draft updated. Would {product} also be useful? You can decline.'
-        return 'ड्राफ्ट बदल दिया। और कुछ चाहिए?' if hindi else 'Draft updated. Anything else?'
+    """Speech never chooses dialogue; pronunciation normalization happens later."""
     return response['reply']
 
 

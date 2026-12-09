@@ -72,10 +72,11 @@ def test_errors_and_incomplete_billed_answers_never_retry(monkeypatch):
 def test_gateway_order_and_credit_failure_preserve_business_guards(workbook, tmp_path, monkeypatch):
     monkeypatch.setenv('AIROUTER_API_KEY','test-only-key')
     queue = [response('update_call_access',{'identity':'confirmed','permission':'granted','evidence':'I run this shop and can talk now.'}),
-        response(text='What do you need?'),
+        response('respond',{'text':'What do you need?','claims':[]}),
         response('edit_cart',{'operation':'set','product':'P001','quantity':15,'evidence':'Send fifteen P001 bottles.'}),
-        response(text='Your draft is updated. Shall I read it back?'),
-        response('prepare_order_summary'),response('confirm_order',{'assent':'affirmative'})]
+        response('respond',{'text':'Your draft is updated. Shall I read it back?','claims':[]}),
+        response('prepare_order_summary'),response('confirm_order',{'assent':'affirmative'}),
+        response('respond',{'text':'Your order is captured. Is there anything else you need?','claims':['order_captured']})]
     model = AIRouterAgent(AIRouterSettings(),client=httpx.Client(transport=httpx.MockTransport(
         lambda request:httpx.Response(200,json=queue.pop(0)))))
     c = make_controller(workbook,tmp_path/'gateway.sqlite3',model)

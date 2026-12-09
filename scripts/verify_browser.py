@@ -75,6 +75,9 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8')
     from playwright.sync_api import sync_playwright
     settings, root = load_settings()
+    # Preserve the historical strict-audio policy in this regression harness.
+    # The displayed-review policy is verified separately.
+    settings.order_review_mode = 'audio'
     results = root/(args.results_dir or Path('results')); results.mkdir(parents=True,exist_ok=True)
     report = {'stage':args.stage,'scope':'real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller, contact scheduling disabled for isolated transport regressions',
               'browser_channel':args.channel,'microphone':'browser synthetic device only; ambient microphone never opened',

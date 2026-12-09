@@ -84,14 +84,6 @@ def main():
                 raise ProviderUnavailable('PROBE_COST_UNREPORTED',{'request_usage':usage})
             return content, usage
         c.interpreter.generate = bounded_generate
-        original_grounding = c._agent_wording_safe
-        def checked_wording(text, facts):
-            safe = original_grounding(text, facts)
-            if not safe:
-                # Synthetic probe only: retain rejected prose for offline diagnosis.
-                report.setdefault('rejected_wording',[]).append(text)
-            return safe
-        c._agent_wording_safe = checked_wording
         for index, text in enumerate([
             'Yes, I run this shop. You can continue in this call only.',
             'Send fifteen Parachute 500 ml bottles and ten Saffola Gold 1 litre packs.',

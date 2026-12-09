@@ -15,7 +15,7 @@ import httpx
 from app.voice import VoiceError, speech_text, validate_pcm
 
 
-CODES = {'English': 'en-IN', 'Hindi': 'hi-IN'}
+from app.languages import LANGUAGES, LANGUAGE_CODES as CODES
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
 
 
@@ -114,7 +114,7 @@ class SarvamVoice:
 
     def _payload(self, text, language, codec):
         return {'text': text, 'language_code': self._language(language), 'model': self.settings.tts_model,
-                'speaker': self.settings.hindi_speaker if language == 'Hindi' else self.settings.english_speaker,
+                'speaker': getattr(self.settings,LANGUAGES[language]['speaker_setting']),
                 'speech_sample_rate': 24000, 'output_audio_codec': codec, 'enable_preprocessing': True,
                 'pace': 1.0, 'temperature': 0.4}
 

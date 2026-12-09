@@ -1,0 +1,193 @@
+"""Bounded LLM-first dialogue; write barriers still allow response generation."""
+import json
+import os
+import re
+from time import perf_counter
+
+from pydantic import ValidationError
+
+from app.agent_tools import TOOLS, declarations
+from app.agent_reply import reply_facts, render_reply
+from app.contracts import State
+from app.orders import OrderError
+from app.providers import ProviderUnavailable
+
+
+def diagnostic_text(text):
+    for name in ('AIROUTER_API_KEY','SARVAM_API_KEY','GEMINI_API_KEY','GROQ_API_KEY'):
+        secret = os.environ.get(name)
+        if secret:
+            text = text.replace(secret, '[redacted]')
+    return re.sub(r'(?:sk-[a-zA-Z0-9_-]{12,}|AIza[a-zA-Z0-9_-]{20,})', '[redacted]', text)[:1800]
+
+
+def run_agent_turn(c, token, text, input_id, uncertain):
+    from app.agent import SYSTEM, BOUNDARY, READS, SENSITIVE
+    agent, started = c.interpreter, perf_counter()
+    state = c.engine.session_state(token)
+    if state['state'] == State.CLOSED and token not in c._agent_post_order:
+        return c.snapshot(token)
+    if uncertain or not text.strip():
+        return c._response(token, c._say(token, 'Could you repeat that part?', 'कृपया वह बात दोहराएँ।'), 'UNCLEAR_INPUT')
+    context = c._agent_context(token)
+    target = {'state':state['state'], 'pending':json.loads(c._settings(token)['pending_json'] or '{}')}
+    summary = c._summary(token)
+    if summary:
+        target['playback'] = summary.playback.model_dump()
+    facts, trace, metrics, rejected = [context], [], [], []
+    bank = reply_facts(facts, context['language'])
+    context['reply_facts'] = bank
+    messages = [{'role':'user','parts':[{'text':json.dumps({'session':context,'retailer':text},ensure_ascii=False,separators=(',',':'))}]}]
+    latest, response_only, repair_used, wrote = None, False, False, False
+    completed = {}
+    account_supplied = False
+
+    def finish(response, wording=None, error=None):
+        result = c._agent_finish(token,text,response,trace,metrics,started,wording=wording,error=error)
+        result['dialogue']['rejected_replies'] = rejected
+        result['dialogue']['response_only_pass'] = response_only
+        result['dialogue']['repair_attempted'] = repair_used
+        result['dialogue']['repair_outcome'] = ('failed' if error else 'response_generated') if repair_used else None
+        return result
+
+    try:
+        for index in range(agent.settings.max_requests_per_turn):
+            count = c._agent_requests.get(token,0)
+            if count >= agent.settings.max_requests_per_call:
+                raise ProviderUnavailable('CALL_REQUEST_LIMIT')
+            c._agent_requests[token] = count + 1
+            available = declarations()
+            current = c.engine.session_state(token)
+            if response_only or index == agent.settings.max_requests_per_turn - 1:
+                available = [tool for tool in available if tool['name']=='respond']
+            elif token in c._agent_post_order:
+                available = [tool for tool in available if tool['name'] in {'respond','get_order_receipt','end_call','opt_out','set_language'}]
+            elif not (current['verified'] and current['permission']):
+                available = [tool for tool in available if tool['name'] in {'respond','update_call_access','propose_callback','confirm_proposal','set_language','escalate','opt_out','end_call'}]
+            elif account_supplied:
+                available = [tool for tool in available if tool['name'] != 'get_account_overview']
+            content, usage = agent.generate(messages,available,SYSTEM)
+            metrics.append(usage)
+            calls = [part['functionCall'] for part in content['parts'] if 'functionCall' in part]
+            if len(trace) + len(calls) > agent.settings.max_tools_per_turn:
+                raise ProviderUnavailable('TURN_TOOL_LIMIT')
+            if len(calls)==1 and calls[0]['name']=='respond':
+                try:
+                    proposal = TOOLS['respond'][0].model_validate(calls[0].get('args',{}))
+                    wording = render_reply(proposal,bank)
+                except (ValidationError,ProviderUnavailable) as exc:
+                    reason = exc.code if isinstance(exc,ProviderUnavailable) else 'INVALID_REPLY_FORMAT'
+                    rejected.append({'reason':reason,'text':diagnostic_text(str(calls[0].get('args',{}).get('text','')))})
+                    if repair_used:
+                        raise ProviderUnavailable(reason)
+                    repair_used = True
+                    response_only = True
+                    messages.extend([content,{'role':'user','parts':[{'functionResponse':{
+                        **({'id':calls[0]['id']} if calls[0].get('id') else {}), 'name':'respond', 'response':{
+                            'error':reason,'reply_facts':bank,'instruction':'Correct the response using only these entity-bound slots and verified events. Negations and questions are allowed.'}}}]}])
+                    continue
+                response = latest or c._response(token,'','CONVERSATION')
+                response['reply'] = wording
+                return finish(response)
+            if not calls:
+                wording = ' '.join(part.get('text','') for part in content['parts'] if not part.get('thought'))
+                rejected.append({'reason':'REPLY_FORMAT_REQUIRED','text':diagnostic_text(wording)})
+                if repair_used:
+                    raise ProviderUnavailable('REPLY_FORMAT_REQUIRED')
+                repair_used = True
+                messages.extend([content,{'role':'user','parts':[{'text':'Use respond with text and claims; insert numbers through reply_facts slots. Do not execute another business action.'}]}])
+                response_only = True
+                continue
+            if any(call['name']=='respond' for call in calls):
+                raise ProviderUnavailable('MIXED_REPLY_ACTIONS')
+            if any(call['name'] not in TOOLS for call in calls):
+                raise ProviderUnavailable('UNKNOWN_TOOL')
+            names = [call['name'] for call in calls]
+            boundaries = [name for name in names if name in BOUNDARY]
+            if boundaries and (len(boundaries)>1 or names[-1] != boundaries[0]):
+                raise ProviderUnavailable('MIXED_BOUNDARY_ACTIONS')
+            if set(names) & SENSITIVE and (len(names)!=1 or wrote):
+                raise ProviderUnavailable('MIXED_APPROVAL_ACTIONS')
+            if response_only or index == agent.settings.max_requests_per_turn - 1:
+                raise ProviderUnavailable('RESPONSE_ONLY_MODE')
+            messages.append(content)
+            results, correction, protocol_error, batch_error = [], False, False, False
+            for call in calls:
+                name, args, replayed = call['name'], None, False
+                try:
+                    args = TOOLS[name][0].model_validate(call.get('args',{}))
+                    key = (name,json.dumps(args.model_dump(exclude={'evidence','quantity_expression'}),sort_keys=True))
+                    if name not in READS and key in completed:
+                        data = dict(completed[key])
+                        result, replayed = None, True
+                        if 'cart' in data:
+                            from app.agent import cart_facts
+                            data['cart'] = cart_facts(c.engine.cart(token))
+                    else:
+                        if batch_error and name=='prepare_order_summary':
+                            raise OrderError('UNRESOLVED_ITEM','Resolve the preceding item error before preparing the financial review.')
+                        wrote |= name not in READS
+                        data,result = c._agent_tool(token,text,input_id,name,args,target)
+                        data = dict(data)
+                        if name not in READS:
+                            completed[key] = data
+                    code = result['code'] if result else data.get('error','OK')
+                    data.pop('result',None)  # Legacy tool prose is never a dialogue instruction.
+                    if result:
+                        latest = result
+                        data.update(event=code,outcome=result.get('outcome'),recommendation=result.get('recommendation'))
+                        correction |= code=='CORRECTED_SUMMARY'
+                        if code in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} and name=='prepare_order_summary':
+                            trace.append({'tool':name,'code':code})
+                            return finish(result,wording='backend')
+                        if name in BOUNDARY or (result['state']==State.CLOSED and not result.get('conversation_open')):
+                            response_only = True
+                    if code=='OK' and (name=='get_account_overview' or (name=='update_call_access' and 'account' in data)):
+                        account_supplied = True
+                except (OrderError,ValidationError,ValueError) as exc:
+                    batch_error = True
+                    code = exc.code if isinstance(exc,OrderError) else 'INVALID_TOOL_ARGUMENTS'
+                    field = '.'.join(map(str,exc.errors()[0]['loc'])) if isinstance(exc,ValidationError) else 'quantity' if 'QUANTITY' in code else 'request_status' if code=='CONDITIONAL_REQUEST' else 'evidence'
+                    data = {'error':code,'field':field,'message':str(exc) if isinstance(exc,OrderError) else 'Correct the field using the declared schema; ask for missing information.'}
+                    if name=='edit_cart':
+                        c._cancel_if_needed(token)
+                        if args and current['verified'] and current['permission'] and current['state'] != State.CLOSED:
+                            from app.agent import product_facts,cart_facts
+                            from app.catalogue import resolve_products
+                            data.update(products=product_facts(resolve_products(args.product,c.engine.catalogue(token))),cart=cart_facts(c.engine.cart(token)))
+                    protocol_error |= code in {'SOURCE_SCOPE_REQUIRED','INVALID_TOOL_ARGUMENTS','INVALID_QUANTITY_SOURCE'}
+                entry = {'tool':name,'code':code}
+                if data.get('field'):
+                    entry['field'] = data['field']
+                if replayed:
+                    entry['replayed_without_execution'] = True
+                trace.append(entry)
+                facts.append(data)
+                bank = reply_facts(facts,c._settings(token)['language'])
+                data['reply_facts'] = bank
+                results.append({'functionResponse':{'name':name,**({'id':call['id']} if call.get('id') else {}),'response':data}})
+            messages.append({'role':'user','parts':results})
+            if correction and c._summary(token):
+                result = c._response(token,c._summary(token).text,'CORRECTED_SUMMARY')
+                return finish(result,wording='backend')
+            if protocol_error:
+                if repair_used:
+                    response_only = True
+                repair_used = True
+            if response_only:
+                messages.append({'role':'user','parts':[{'text':'The business action is complete or needs clarification. Respond naturally using verified results. No further business tools are permitted in this turn.'}]})
+        raise ProviderUnavailable('TURN_REQUEST_LIMIT')
+    except ProviderUnavailable as exc:
+        if exc.details.get('request_usage'):
+            metrics.append(exc.details['request_usage'])
+        if not wrote and agent.fallback is not None and exc.code!='CALL_REQUEST_LIMIT' and not exc.code.endswith(('HTTP_429','COOLDOWN')):
+            response = c._model_dispatch(token,text,input_id,uncertain)
+            response['dialogue'] = {'provider':'local','fallback_reason':exc.code,'cloud_requests':metrics,'tools':trace}
+            return response
+        c._cancel_if_needed(token)
+        response = c._agent_unavailable(token,exc.code,exc.details)
+        if latest and latest.get('outcome'):
+            response['outcome'] = latest['outcome']
+        result = finish(response,wording='backend_fallback',error=exc.code)
+        result['dialogue']['provider_details'] = exc.details
+        return result

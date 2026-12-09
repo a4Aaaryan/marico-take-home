@@ -249,7 +249,8 @@ def test_failed_preference_speech_cancels_the_proposal(memory_controller):
     assert c.memory.read(token)==[]
 
 
-def test_websocket_stop_invalidates_preference_even_without_order_summary(memory_controller):
+@pytest.mark.parametrize('reason,confirmed',[('stop',False),('barge_in',True)])
+def test_websocket_stop_invalidates_preference_even_without_order_summary(memory_controller,reason,confirmed):
     c=memory_controller
     with client_for(c,ScriptVoice(['yes','yes','Keep replies short','yes'])) as client:
         with client.websocket_connect('/ws',headers=ORIGIN) as ws:
@@ -257,7 +258,7 @@ def test_websocket_stop_invalidates_preference_even_without_order_summary(memory
             for i in [1,2]: played(ws,turn(ws,i))
             proposed=turn(ws,3)
             assert proposed['response']['code']=='PREFERENCE_PROPOSED'
-            ws.send_json({'type':'stop'}); until(ws,'stopped')
+            ws.send_json({'type':'stop','reason':reason}); until(ws,'stopped')
             response=turn(ws,4)
-            assert response['response']['code']=='CLARIFY_ASSENT'
-            assert scalar(c,'SELECT COUNT(*) FROM retailer_memory')==0
+            assert response['response']['code']==('PREFERENCE_CONFIRMED' if confirmed else 'CLARIFY_ASSENT')
+            assert scalar(c,'SELECT COUNT(*) FROM retailer_memory')==int(confirmed)

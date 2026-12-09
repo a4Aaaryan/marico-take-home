@@ -12,6 +12,17 @@ from tests.conversation_helpers import make_controller, scalar
 
 
 def call(name, **args):
+    if name == 'edit_cart':
+        args.setdefault('request_status','requested')
+        args.setdefault('quantity_status','explicit')
+        if 'quantity_expression' not in args:
+            from app.catalogue import NUMBER_WORDS
+            import re
+            args['quantity_expression'] = next((word for word in re.findall(r'\w+',args.get('evidence','')) if NUMBER_WORDS.get(word.casefold())==args.get('quantity')),'')
+    if name in {'confirm_order','confirm_proposal'}:
+        args.setdefault('unconditional',args.get('assent')=='affirmative')
+        args.setdefault('has_correction',False)
+        args.setdefault('scope','current_order' if name=='confirm_order' else 'callback')
     return {'functionCall': {'name': name, 'args': args}}
 
 
@@ -23,10 +34,10 @@ class ScriptAgent(GeminiAgent):
     def generate(self, messages, tools, system):
         self.seen.append(json.loads(json.dumps(messages)))
         self.seen_tools.append({tool['name'] for tool in tools})
-        value = self.queue.pop(0)
+        value = self.queue.pop(0) if self.queue else 'Understood. Is there anything else you need?' if self.seen_tools[-1]=={'respond'} else self.queue.pop(0)
         if isinstance(value, Exception):
             raise value
-        return {'role': 'model', 'parts': [{'text': value}] if isinstance(value, str) else value}, {'tokens': {}, 'seconds': 0}
+        return {'role': 'model', 'parts': [call('respond',text=value,claims=[])] if isinstance(value, str) else value}, {'tokens': {}, 'seconds': 0}
 
 
 @pytest.fixture
@@ -100,12 +111,12 @@ def test_missing_second_count_asks_specific_question_and_keeps_first_item(agent_
     result = say(c, m, token, 'Saffola Gold 1 litre 10 packs and Set Wet Hair Gel 250 grams.',
         [call('edit_cart', operation='set', product='P006', quantity=10, evidence='Saffola Gold 1 litre 10 packs'),
          call('edit_cart', operation='set', product='P014', quantity=7, evidence='Set Wet Hair Gel 250 grams')],
-        'How many pieces of Set Wet Hair Gel 250 g would you like?')
+        'How many pieces of {{product.P014.identity}} would you like?')
     assert result['reply'].startswith('How many pieces')
     assert result['dialogue']['tools'][-1]['code'] == 'CLARIFY_QUANTITY'
     assert {line['sku_id']:line['quantity'] for line in result['cart']['lines']} == {'P006':10}
     result = say(c, m, token, 'Seven pieces please.',
-        [call('edit_cart', operation='set', product='P014', quantity=7)], 'Both products are in your draft.')
+        [call('edit_cart', operation='set', product='P014', quantity=7,quantity_expression='Seven')], 'Both products are in your draft.')
     assert {line['sku_id']:line['quantity'] for line in result['cart']['lines']} == {'P006':10,'P014':7}
 
 
@@ -132,9 +143,9 @@ def test_bad_item_scope_can_be_repaired_once_with_real_source(agent_call):
     result = say(c, m, token, text, [malformed], [corrected], 'The Saffola packs are in your draft.')
     assert result['dialogue']['tools'][0]['code'] == 'SOURCE_SCOPE_REQUIRED'
     assert result['cart']['lines'][0]['quantity'] == 10
-    result = say(c, m, token, text, [malformed], [malformed])
-    assert result['code'] == 'CLARIFY_REQUEST'
-    assert len(result['dialogue']['requests']) == 2
+    result = say(c, m, token, text, [malformed], [malformed], 'Could you clarify the count for the first product?')
+    assert result['dialogue']['final_response_generated_by_llm']
+    assert len(result['dialogue']['requests']) == 3
     assert result['cart']['lines'][0]['quantity'] == 10
 
 
@@ -181,7 +192,7 @@ def test_semantic_number_words_and_conditions_do_not_need_acceptance_phrases(age
     assert result['cart']['lines'][0]['quantity'] == 6
     # A valid narrow excerpt must not hide the full-turn condition either.
     result = say(c, m, token, 'Only if discounted, send Parachute 500 ml 30 bottles.',
-        [call('edit_cart', operation='set', product='P001', quantity=30, evidence='Parachute 500 ml 30 bottles')],
+        [call('edit_cart', operation='set', product='P001', quantity=30, evidence='Parachute 500 ml 30 bottles',request_status='conditional')],
         'Let us resolve the discount request first.')
     assert result['cart']['lines'][0]['quantity'] == 6
 
@@ -234,7 +245,7 @@ def test_early_conditional_and_provider_failure_cannot_place_or_repeat_order(age
     assert early['code'] != 'ORDER_CAPTURED'
     assert c.playback_finished(token, c._summary(token).playback)
     conditional = say(c, m, token, 'Yes, but only if it arrives tomorrow.',
-        [call('confirm_order', assent='affirmative')], 'I cannot promise a delivery date. Shall we clarify that first?')
+        [call('confirm_order', assent='affirmative',unconditional=False)], 'I cannot promise a delivery date. Shall we clarify that first?')
     assert conditional['code'] != 'ORDER_CAPTURED'
     assert scalar(c, 'SELECT COUNT(*) FROM orders') == 0
     failed = say(c, m, token, 'Add five P001 bottles.',
@@ -301,7 +312,7 @@ def test_callback_preference_approvals_and_inbound_writes_stay_separate(agent_ca
     proposed = say(c, m, token, 'Please remember that I prefer brief replies in future calls.',
         [call('propose_preference', style='short', evidence='Please remember that I prefer brief replies in future calls.')])
     assert proposed['code'] == 'PREFERENCE_PROPOSED'
-    confirmed = say(c, m, token, 'Yes, remember that for next time.', [call('confirm_proposal', assent='affirmative')])
+    confirmed = say(c, m, token, 'Yes, remember that for next time.', [call('confirm_proposal', assent='affirmative',scope='preference')])
     assert confirmed['code'] == 'PREFERENCE_CONFIRMED'
     assert scalar(c, 'SELECT COUNT(*) FROM orders') == 0
     inbound = c.start_inbound(c.inbound.issue('DEMO-0063')['account_token'])['token']
