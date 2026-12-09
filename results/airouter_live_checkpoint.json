@@ -1,0 +1,31 @@
+{
+  "scope": "AIRouter live typed journeys on 2026-12-09",
+  "attempts": [
+    {
+      "evidence": "airouter_gemini-3.8-flash_order.json",
+      "model": "google/gemini-3.8-flash",
+      "passed": false,
+      "requests": 8,
+      "reported_cost_usd": 0.03335625
+    },
+    {
+      "evidence": "airouter_gemini_low_order.json",
+      "model": "google/gemini-3.8-flash",
+      "passed": false,
+      "requests": 6,
+      "reported_cost_usd": 0.011496
+    },
+    {
+      "evidence": "airouter_gpt-6-luna_order.json",
+      "model": "openai/gpt-6-luna",
+      "passed": true,
+      "requests": 10,
+      "reported_cost_usd": 0.00179039
+    }
+  ],
+  "reported_total_usd": 0.04664264,
+  "speech_requests": 0,
+  "human_voice_validated": false,
+  "offline_tests_passed": 63,
+  "automatic_retries": 0
+}

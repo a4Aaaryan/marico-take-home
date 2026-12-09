@@ -1,5 +1,7 @@
 # Demo, recovery and acceptance runbook
 
+**Current cloud startup (9 December):** Run `.venv\Scripts\python.exe -m scripts.serve --temporary --model luna`, then open http://127.0.0.1:8000. AIRouter and Sarvam keys load from the ignored `.env`; no llama.cpp process is needed for this configuration. One typed Luna order passed; human voice acceptance remains open. Use one English call: confirm identity and permission naturally, request 15 Parachute 500 ml and 10 Saffola Gold 1 litre, decline any extra offer and request the summary, change Parachute to 20, listen to the entire new readback, then approve. Expect INR 5,200 and one captured order. Download the call review afterward. Starting a call uses Sarvam speech credit; replay uses cached audio. The startup/local-model instructions below describe the retained local checkpoint.
+
 Stage 9 prepares the implemented prototype for review. Initial user microphone review has begun; complete speech/pronunciation acceptance is **pending**, not passed. This document provides a sequence for continuing that review; it does not request additional testing now. Soft submission deadline: **10 December 2026, 15:30 IST**, with an intended **12:00 IST feature freeze**. The actual submission time is unconfirmed.
 
 ## Start the existing Windows laptop

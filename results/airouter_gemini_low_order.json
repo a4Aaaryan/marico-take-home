@@ -1,0 +1,159 @@
+{
+  "scope": "one synthetic typed native-tool order",
+  "provider": "airouter",
+  "model": "google/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "human_voice_validated": false,
+  "playback": "explicitly simulated completion; no audio",
+  "turns": [
+    {
+      "input": "Yes, I run this shop. You can continue in this call only.",
+      "reply": "Thank you. Based on your previous order history, it has been over a month since you ordered Saffola Gold 1 litre, where you usually take around 10 units. How is your current shop stock for Saffola Gold 1 litre?",
+      "code": "CONVERSATION",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "airouter",
+        "tools": [
+          {
+            "tool": "update_call_access",
+            "code": "OK"
+          }
+        ],
+        "requests": [
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 3.438,
+            "tokens": {
+              "prompt_tokens": 1190,
+              "completion_tokens": 44,
+              "total_tokens": 1234,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.0010575
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 2.507,
+            "tokens": {
+              "prompt_tokens": 2895,
+              "completion_tokens": 52,
+              "total_tokens": 2947,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.00236625
+          }
+        ],
+        "seconds": 6.051
+      }
+    },
+    {
+      "input": "Send fifteen Parachute 500 ml bottles and ten Saffola Gold 1 litre packs.",
+      "reply": "You have purchased this before. Would Saffola Masala Oats 40 g be useful? You can decline.",
+      "code": "CROSS_SELL_OFFERED",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "backend_fallback",
+        "tools": [
+          {
+            "tool": "get_products",
+            "code": "OK"
+          },
+          {
+            "tool": "get_products",
+            "code": "OK"
+          },
+          {
+            "tool": "edit_cart",
+            "code": "CART_UPDATED"
+          },
+          {
+            "tool": "edit_cart",
+            "code": "CART_UPDATED"
+          },
+          {
+            "tool": "get_offer",
+            "code": "CROSS_SELL_OFFERED"
+          }
+        ],
+        "requests": [
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 2.319,
+            "tokens": {
+              "prompt_tokens": 1886,
+              "completion_tokens": 44,
+              "total_tokens": 1930,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.0015795
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 3.708,
+            "tokens": {
+              "prompt_tokens": 2080,
+              "completion_tokens": 115,
+              "total_tokens": 2195,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.00199125
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 2.866,
+            "tokens": {
+              "prompt_tokens": 2632,
+              "completion_tokens": 10,
+              "total_tokens": 2642,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.0020115
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 3.482,
+            "tokens": {
+              "prompt_tokens": 2940,
+              "completion_tokens": 76,
+              "total_tokens": 3016,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.00249
+          }
+        ],
+        "seconds": 12.585,
+        "error": "UNGROUNDED_REPLY",
+        "provider_details": {}
+      }
+    }
+  ],
+  "request_cap": 12,
+  "automatic_retries": 0,
+  "reported_cost_usd": 0.011496,
+  "model_requests": 6,
+  "prices_usd_per_million_tokens": {
+    "prompt": 0.75,
+    "completion": 3.75
+  },
+  "budget_guard_usd": 0.06,
+  "budget_note": "Conservative UTF-8-byte input estimate plus output ceiling; provider key/account limit is authoritative. Timeouts may be billed without usage.",
+  "receipt": null,
+  "checks": {
+    "exact_lines": false,
+    "exact_total": false,
+    "stock_reserved_once": false,
+    "one_order": false,
+    "replayed_approval_is_idempotent_without_api": false
+  },
+  "passed": false
+}

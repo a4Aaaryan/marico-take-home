@@ -19,6 +19,8 @@ class AIRouterAgent(ChatCompletionsAgent):
     endpoint = 'https://api.airouter.in/v1/chat/completions'
 
     def parameters(self):
-        if self.settings.model.startswith('openai/') and self.settings.reasoning_effort:
+        # Gemini's compatibility endpoint also maps this to its thinking level.
+        # An output cap alone does not reduce reasoning and can leave no action.
+        if self.settings.reasoning_effort:
             return {'reasoning_effort': self.settings.reasoning_effort}
         return {}

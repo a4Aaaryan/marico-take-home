@@ -2,7 +2,9 @@
 
 **Decision date:** 8 December 2026 (IST)  
 **Working deadline:** 10 December, 15:30 IST (soft; actual submission time unconfirmed)  
-**Status:** Tool agent, cloud speech streaming and Stage 3 review instrumentation are implemented. Full cloud-order, human conversation/language quality and latency gates remain open. AIRouter integration is prepared; credentials and paid live tests are pending.
+**Status:** Tool agent, cloud speech streaming and Stage 3 review instrumentation are implemented. AIRouter credentials work; one complete live typed Luna order passed. Human conversation/language quality and latency gates remain open.
+
+**Live checkpoint (9 December):** [Luna's five-turn order](results/airouter_gpt-6-luna_order.json) passed all five receipt/stock/idempotency checks for a corrected INR 5,200 basket, costing $0.00179039 across ten model requests. Playback was simulated; no speech API was called. Luna is the provisional demo default. Two earlier Gemini attempts cost $0.04485225: default reasoning exhausted output; low reasoning avoided truncation but the next attempt hit a wording guard (cause unresolved). Total reported session cost: $0.04664264. No automatic retries. Failed interpretation now requires a new readback before approval. Next: one human voice journey; preserve credits rather than run all-model benchmarks. OSS remains untested live.
 
 **Latest provider decision (9 December):** Use AIRouter rather than direct OpenAI billing, with an initial $1 LLM-credit budget. Verified public model IDs: `google/gemini-3.8-flash`, `openai/gpt-6-luna` and `openai/gpt-oss-120b`. Reuse the shared chat-completions transport; select one model per test, with no app retries or automatic model substitutions. Defaults: 1,024 output tokens, four requests per turn, 40 per call, no local fallback during comparisons. Capture gateway-reported USD cost; set the key's spending limit in AIRouter for enforcement. Sarvam remains separate. Public catalogue verification is not paid connectivity or quality evidence. [Catalogue snapshot](results/airouter_catalogue.json), [API documentation](https://www.airouter.in/docs/api-reference/chat-completions).
 

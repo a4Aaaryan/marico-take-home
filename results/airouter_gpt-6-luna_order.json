@@ -1,0 +1,296 @@
+{
+  "scope": "one synthetic typed native-tool order",
+  "provider": "airouter",
+  "model": "openai/gpt-6-luna",
+  "reasoning_effort": "low",
+  "human_voice_validated": false,
+  "playback": "explicitly simulated completion; no audio",
+  "turns": [
+    {
+      "input": "Yes, I run this shop. You can continue in this call only.",
+      "reply": "Thanks. Based on your purchase history, Saffola Gold 1-litre packs may be due for a restock, but I don’t know your current shop stock—how many do you actually need, if any?",
+      "code": "CONVERSATION",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "airouter",
+        "tools": [
+          {
+            "tool": "update_call_access",
+            "code": "OK"
+          }
+        ],
+        "requests": [
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 7.661,
+            "tokens": {
+              "prompt_tokens": 1260,
+              "completion_tokens": 42,
+              "total_tokens": 1302,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.000178425
+          },
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 2.949,
+            "tokens": {
+              "prompt_tokens": 3117,
+              "completion_tokens": 94,
+              "total_tokens": 3211,
+              "reasoning_tokens": 43
+            },
+            "reported_cost_usd": 0.00043655
+          }
+        ],
+        "seconds": 10.712
+      }
+    },
+    {
+      "input": "Send fifteen Parachute 500 ml bottles and ten Saffola Gold 1 litre packs.",
+      "reply": "I’ve noted 15 Parachute Coconut Oil 500 ml bottles and 10 Saffola Gold 1-litre packs in the draft. Would Saffola Masala Oats 40 g be useful as well, or would you prefer to skip it?",
+      "code": "CROSS_SELL_OFFERED",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "airouter",
+        "tools": [
+          {
+            "tool": "get_products",
+            "code": "OK"
+          },
+          {
+            "tool": "edit_cart",
+            "code": "CART_UPDATED"
+          },
+          {
+            "tool": "edit_cart",
+            "code": "CART_UPDATED"
+          },
+          {
+            "tool": "get_offer",
+            "code": "CROSS_SELL_OFFERED"
+          }
+        ],
+        "requests": [
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.532,
+            "tokens": {
+              "prompt_tokens": 2029,
+              "completion_tokens": 31,
+              "total_tokens": 2060,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.00026905
+          },
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.843,
+            "tokens": {
+              "prompt_tokens": 3269,
+              "completion_tokens": 115,
+              "total_tokens": 3384,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.00023306
+          },
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.377,
+            "tokens": {
+              "prompt_tokens": 3834,
+              "completion_tokens": 14,
+              "total_tokens": 3848,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.000110585
+          },
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.871,
+            "tokens": {
+              "prompt_tokens": 4167,
+              "completion_tokens": 58,
+              "total_tokens": 4225,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.000109235
+          }
+        ],
+        "seconds": 6.827
+      }
+    },
+    {
+      "input": "That is all. Please read the whole order.",
+      "reply": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00; 10 sellable units of Saffola Gold, 1 litre, at INR 168.00 each, line total INR 1680.00. Total INR 4320.00. Shall I capture this order?",
+      "code": "SUMMARY_PLAYING",
+      "state": "SUMMARY_PLAYING",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "backend",
+        "tools": [
+          {
+            "tool": "get_cart",
+            "code": "OK"
+          },
+          {
+            "tool": "prepare_order_summary",
+            "code": "SUMMARY_PLAYING"
+          }
+        ],
+        "requests": [
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.875,
+            "tokens": {
+              "prompt_tokens": 2275,
+              "completion_tokens": 14,
+              "total_tokens": 2289,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 9.12e-05
+          },
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.81,
+            "tokens": {
+              "prompt_tokens": 2973,
+              "completion_tokens": 15,
+              "total_tokens": 2988,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.00011777
+          }
+        ],
+        "seconds": 3.758
+      }
+    },
+    {
+      "input": "Actually make the Parachute twenty bottles instead.",
+      "reply": "20 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 3520.00; 10 sellable units of Saffola Gold, 1 litre, at INR 168.00 each, line total INR 1680.00. Total INR 5200.00. Shall I capture this order?",
+      "code": "CORRECTED_SUMMARY",
+      "state": "SUMMARY_PLAYING",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "backend",
+        "tools": [
+          {
+            "tool": "edit_cart",
+            "code": "CORRECTED_SUMMARY"
+          }
+        ],
+        "requests": [
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.632,
+            "tokens": {
+              "prompt_tokens": 2384,
+              "completion_tokens": 52,
+              "total_tokens": 2436,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.000123825
+          }
+        ],
+        "seconds": 1.696
+      }
+    },
+    {
+      "input": "Everything sounds right; go ahead and place it.",
+      "reply": "Your simulated order is captured and stock reserved. This is not a delivery confirmation.",
+      "code": "ORDER_CAPTURED",
+      "state": "CLOSED",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "backend",
+        "tools": [
+          {
+            "tool": "confirm_order",
+            "code": "ORDER_CAPTURED"
+          }
+        ],
+        "requests": [
+          {
+            "model": "openai/gpt-6-luna",
+            "reported_model": "openai/gpt-6-luna",
+            "seconds": 1.664,
+            "tokens": {
+              "prompt_tokens": 2487,
+              "completion_tokens": 20,
+              "total_tokens": 2507,
+              "reasoning_tokens": 0
+            },
+            "reported_cost_usd": 0.0001207
+          }
+        ],
+        "seconds": 1.707
+      }
+    }
+  ],
+  "request_cap": 12,
+  "automatic_retries": 0,
+  "reported_cost_usd": 0.00179039,
+  "model_requests": 10,
+  "prices_usd_per_million_tokens": {
+    "prompt": 0.09999999999999999,
+    "completion": 0.5
+  },
+  "budget_guard_usd": 0.02,
+  "budget_note": "Conservative UTF-8-byte input estimate plus output ceiling; provider key/account limit is authoritative. Timeouts may be billed without usage.",
+  "receipt": {
+    "order_id": "ORD-8d235d071c1742b7a013abdba063ff46",
+    "retailer_id": "R063",
+    "distributor_id": "D007",
+    "status": "reserved",
+    "confirmation_status": "confirmed",
+    "total_paise": 520000,
+    "currency": "INR",
+    "created_at": "2026-11-20T17:00:00+05:30",
+    "draft_version": 3,
+    "lines": [
+      {
+        "sku_id": "P001",
+        "product_name": "Parachute Coconut Oil",
+        "pack_size": "500 ml",
+        "selling_unit": "piece",
+        "quantity": 20,
+        "unit_price_paise": 17600,
+        "line_total_paise": 352000
+      },
+      {
+        "sku_id": "P006",
+        "product_name": "Saffola Gold",
+        "pack_size": "1 litre",
+        "selling_unit": "1-litre pack",
+        "quantity": 10,
+        "unit_price_paise": 16800,
+        "line_total_paise": 168000
+      }
+    ],
+    "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
+  },
+  "checks": {
+    "exact_lines": true,
+    "exact_total": true,
+    "stock_reserved_once": true,
+    "one_order": true,
+    "replayed_approval_is_idempotent_without_api": true
+  },
+  "passed": true
+}

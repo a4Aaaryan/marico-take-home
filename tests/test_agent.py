@@ -62,6 +62,22 @@ def draft(c, m, token):
     return say(c, m, token, 'Tell me the order.', [call('prepare_order_summary')])
 
 
+def test_failed_interpretation_requires_new_readback_before_approval(agent_call):
+    c, m, token = agent_call
+    ready(c, m, token)
+    summary = draft(c, m, token)
+    playback = SummaryPlayback.model_validate(summary['summary'])
+    assert c.playback_finished(token, playback)
+    failed = say(c, m, token, 'Actually make the Parachute twenty bottles instead.',
+                 ProviderUnavailable('AIROUTER_INCOMPLETE_RESPONSE'))
+    assert failed['state'] == 'DISCOVERY' and failed['summary'] is None
+    assert not c.playback_finished(token, playback)
+    attempted = say(c, m, token, 'Go ahead.', [call('confirm_order', assent='affirmative')],
+                    'Let me read the draft again first.')
+    assert scalar(c, 'SELECT COUNT(*) FROM orders') == 0
+    assert attempted['state'] == 'DISCOVERY'
+
+
 def test_native_order_correction_question_and_natural_approval(agent_call):
     c, m, token = agent_call
     assert 'cart' not in c._agent_context(token)

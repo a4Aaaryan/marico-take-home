@@ -209,6 +209,11 @@ class ToolAgentDialogue:
                                         'fallback_reason': code, 'provider_details': getattr(exc, 'details', {}),
                                         'cloud_requests': metrics, 'tools': trace}
                 return response
+            # A failed interpretation may conceal a correction. Keep the draft,
+            # but require a fresh readback before a subsequent approval.
+            if self.engine.session_state(token)['state'] in {State.SUMMARY_PLAYING, State.AWAITING_CONFIRMATION}:
+                self._cancel_if_needed(token)
+                latest = None
             response = latest or self._agent_unavailable(token, code, getattr(exc, 'details', {}))
             response = self._agent_finish(token, text, response, trace, metrics, started,
                                            wording='backend_fallback', error=code)

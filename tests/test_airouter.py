@@ -35,7 +35,7 @@ def test_models_preserve_tool_signatures_and_report_cost(monkeypatch, slug):
     assert bodies[-1]['messages'][-1]['tool_call_id'] == 'call_1'
     assert bodies[0]['model'] == slug and bodies[0]['max_completion_tokens'] == 1024
     assert 'include_reasoning' not in bodies[0]
-    assert ('reasoning_effort' in bodies[0]) == slug.startswith('openai/')
+    assert bodies[0]['reasoning_effort'] == 'low'
     assert final['parts'] == [{'text':'Your draft is empty.'}]
     assert metrics['reported_cost_usd'] == 0.00042
 

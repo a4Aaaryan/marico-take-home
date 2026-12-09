@@ -1,0 +1,230 @@
+{
+  "scope": "one synthetic typed native-tool order",
+  "provider": "airouter",
+  "model": "google/gemini-3.8-flash",
+  "human_voice_validated": false,
+  "playback": "explicitly simulated completion; no audio",
+  "turns": [
+    {
+      "input": "Yes, I run this shop. You can continue in this call only.",
+      "reply": "Thank you. Based on your past purchase history, you last ordered Saffola Gold 1 litre about a month ago. How is your current shop stock for it, and would you like to restock around 10 units?",
+      "code": "CONVERSATION",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "airouter",
+        "tools": [
+          {
+            "tool": "update_call_access",
+            "code": "OK"
+          }
+        ],
+        "requests": [
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 6.885,
+            "tokens": {
+              "prompt_tokens": 1190,
+              "completion_tokens": 141,
+              "total_tokens": 1331,
+              "reasoning_tokens": 97
+            },
+            "reported_cost_usd": 0.00142125
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 5.027,
+            "tokens": {
+              "prompt_tokens": 2992,
+              "completion_tokens": 496,
+              "total_tokens": 3488,
+              "reasoning_tokens": 449
+            },
+            "reported_cost_usd": 0.004104
+          }
+        ],
+        "seconds": 12.016
+      }
+    },
+    {
+      "input": "Send fifteen Parachute 500 ml bottles and ten Saffola Gold 1 litre packs.",
+      "reply": "I have added 15 bottles of Parachute Coconut Oil 500 ml and 10 packs of Saffola Gold 1 litre. Would you also like to include 8 sachets of Saffola Masala Oats 40 g, or anything else today?",
+      "code": "CROSS_SELL_OFFERED",
+      "state": "DISCOVERY",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "airouter",
+        "tools": [
+          {
+            "tool": "get_products",
+            "code": "OK"
+          },
+          {
+            "tool": "edit_cart",
+            "code": "CART_UPDATED"
+          },
+          {
+            "tool": "edit_cart",
+            "code": "CART_UPDATED"
+          },
+          {
+            "tool": "get_offer",
+            "code": "CROSS_SELL_OFFERED"
+          }
+        ],
+        "requests": [
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 8.595,
+            "tokens": {
+              "prompt_tokens": 1876,
+              "completion_tokens": 687,
+              "total_tokens": 2563,
+              "reasoning_tokens": 672
+            },
+            "reported_cost_usd": 0.00398325
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 4.796,
+            "tokens": {
+              "prompt_tokens": 3763,
+              "completion_tokens": 328,
+              "total_tokens": 4091,
+              "reasoning_tokens": 213
+            },
+            "reported_cost_usd": 0.00405225
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 4.053,
+            "tokens": {
+              "prompt_tokens": 4528,
+              "completion_tokens": 154,
+              "total_tokens": 4682,
+              "reasoning_tokens": 144
+            },
+            "reported_cost_usd": 0.0039735
+          },
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 8.752,
+            "tokens": {
+              "prompt_tokens": 4980,
+              "completion_tokens": 812,
+              "total_tokens": 5792,
+              "reasoning_tokens": 754
+            },
+            "reported_cost_usd": 0.00678
+          }
+        ],
+        "seconds": 26.394
+      }
+    },
+    {
+      "input": "That is all. Please read the whole order.",
+      "reply": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00; 10 sellable units of Saffola Gold, 1 litre, at INR 168.00 each, line total INR 1680.00. Total INR 4320.00. Shall I capture this order?",
+      "code": "SUMMARY_PLAYING",
+      "state": "SUMMARY_PLAYING",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "backend",
+        "tools": [
+          {
+            "tool": "decline_offer",
+            "code": "OK"
+          },
+          {
+            "tool": "prepare_order_summary",
+            "code": "SUMMARY_PLAYING"
+          }
+        ],
+        "requests": [
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 7.918,
+            "tokens": {
+              "prompt_tokens": 2196,
+              "completion_tokens": 527,
+              "total_tokens": 2723,
+              "reasoning_tokens": 496
+            },
+            "reported_cost_usd": 0.00362325
+          }
+        ],
+        "seconds": 7.979
+      }
+    },
+    {
+      "input": "Actually make the Parachute twenty bottles instead.",
+      "reply": "I could not finish that reply. Please review your current draft before requesting further changes.",
+      "code": "AGENT_UNAVAILABLE",
+      "state": "AWAITING_CONFIRMATION",
+      "dialogue": {
+        "model_called": true,
+        "provider": "airouter",
+        "wording": "backend_fallback",
+        "tools": [],
+        "requests": [
+          {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 10.138,
+            "tokens": {
+              "prompt_tokens": 2330,
+              "completion_tokens": 979,
+              "total_tokens": 3309,
+              "reasoning_tokens": 979
+            },
+            "reported_cost_usd": 0.00541875
+          }
+        ],
+        "seconds": 10.161,
+        "error": "AIROUTER_INCOMPLETE_RESPONSE",
+        "provider_details": {
+          "request_usage": {
+            "model": "google/gemini-3.8-flash",
+            "reported_model": "google/gemini-3.8-flash",
+            "seconds": 10.138,
+            "tokens": {
+              "prompt_tokens": 2330,
+              "completion_tokens": 979,
+              "total_tokens": 3309,
+              "reasoning_tokens": 979
+            },
+            "reported_cost_usd": 0.00541875
+          }
+        }
+      }
+    }
+  ],
+  "request_cap": 12,
+  "automatic_retries": 0,
+  "reported_cost_usd": 0.03335625,
+  "model_requests": 8,
+  "prices_usd_per_million_tokens": {
+    "prompt": 0.75,
+    "completion": 3.75
+  },
+  "budget_guard_usd": 0.08,
+  "budget_note": "Conservative UTF-8-byte input estimate plus output ceiling; provider key/account limit is authoritative. Timeouts may be billed without usage.",
+  "receipt": null,
+  "checks": {
+    "exact_lines": false,
+    "exact_total": false,
+    "stock_reserved_once": false,
+    "one_order": false,
+    "replayed_approval_is_idempotent_without_api": false
+  },
+  "passed": false
+}

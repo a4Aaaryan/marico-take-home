@@ -9,7 +9,7 @@
   "llm_model": "qwen3-4b",
   "gemini": {"model": "gemini-3.6-flash", "local_fallback": true},
   "groq": {"model": "openai/gpt-oss-120b", "local_fallback": true},
-  "airouter": {"model": "google/gemini-3.8-flash", "local_fallback": false, "max_output_tokens": 1024, "max_requests_per_call": 40},
+  "airouter": {"model": "openai/gpt-6-luna", "local_fallback": false, "max_output_tokens": 1024, "max_requests_per_call": 40},
   "language_candidates": ["English", "Hindi"],
   "verified_languages": [],
   "language_coverage_status": "candidates_pending_microphone_review",
