@@ -79,6 +79,9 @@ class ChatCompletionsAgent(CloudAgent):
                     'max_completion_tokens': self.settings.max_output_tokens, 'stream': False,
                     **self.parameters()}
             from app.turn_execution import checkpoint
+            from app.latency import request_shape
+            metrics={'model':self.settings.model,'tokens':{},'status':'failed',
+                     **request_shape(body,system,contents,tools)}
             checkpoint()
             response = self.client.post(self.endpoint, headers={'Authorization': 'Bearer ' + key}, json=body)
             if response.status_code != 200:
@@ -103,8 +106,9 @@ class ChatCompletionsAgent(CloudAgent):
             reasoning = (usage.get('completion_tokens_details') or {}).get('reasoning_tokens')
             if type(reasoning) is int and reasoning >= 0:
                 tokens['reasoning_tokens'] = reasoning
-            metrics = {'model': self.settings.model, 'reported_model': result.get('model'),
-                       'seconds': round(perf_counter() - started, 3), 'tokens': tokens}
+            cached = (usage.get('prompt_tokens_details') or {}).get('cached_tokens')
+            if type(cached) is int and cached>=0: tokens['cached_tokens']=cached
+            metrics.update(reported_model=result.get('model'),tokens=tokens)
             cost = usage.get('total_cost')
             if self.provider == 'airouter' and isinstance(cost, (int, float, str)) and not isinstance(cost, bool):
                 try:
@@ -114,6 +118,7 @@ class ChatCompletionsAgent(CloudAgent):
                 except ValueError:
                     pass
             choice = result['choices'][0]
+            metrics['completion_status']=choice.get('finish_reason')
             if choice.get('finish_reason') not in {'stop', 'tool_calls'}:
                 raise ProviderUnavailable(prefix + '_INCOMPLETE_RESPONSE')
             message = choice['message']
@@ -135,11 +140,10 @@ class ChatCompletionsAgent(CloudAgent):
             native['role'] = 'assistant'
             self.last_failure = None
             self.unavailable_until = 0
+            metrics.update(status='completed',seconds=round(perf_counter()-started,6))
             return {'role': 'model', 'parts': parts, '_chat_message': native}, metrics
         except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, AttributeError, ProviderUnavailable) as exc:
             details = dict(exc.details) if isinstance(exc, ProviderUnavailable) else {}
-            if metrics is not None:
-                details['request_usage'] = metrics
             code = (exc.code if isinstance(exc, ProviderUnavailable) else
                     prefix + '_TIMEOUT' if isinstance(exc, httpx.TimeoutException) else
                     prefix + '_CONNECTION_ERROR' if isinstance(exc, httpx.HTTPError) else
@@ -155,4 +159,7 @@ class ChatCompletionsAgent(CloudAgent):
             if outage:
                 details['retry_after_seconds'] = math.ceil(self.unavailable_until - monotonic())
             details['cause_code'] = code
+            if metrics is not None:
+                metrics.update(status='failed',error=code,seconds=round(perf_counter()-started,6),possibly_billable=True)
+                details['request_usage']=metrics
             raise ProviderUnavailable(code, details) from None

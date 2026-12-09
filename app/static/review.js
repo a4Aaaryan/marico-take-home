@@ -57,8 +57,8 @@ export class CallReview {
       tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code,
         field:item.field || null,repairable:item.repairable ?? null,
         replayed_without_execution:item.replayed_without_execution || false})),
-      requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({model:item.model,purpose:item.purpose || 'conversation',tokens:item.tokens || {},seconds:item.seconds,reported_cost_usd:item.reported_cost_usd ?? null})),
-      timings:{...(meta.timings || {})}, playback_completed:false, playback_acknowledged:false, interrupted:false});
+      requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({...item,tokens:item.tokens || {},reported_cost_usd:item.reported_cost_usd ?? null})),
+      timings:{...(response.timings || {}),...(meta.timings || {})}, playback_completed:false, playback_acknowledged:false, interrupted:false});
   }
   error(event) {
     this.usage(event.speech_usage);
@@ -76,11 +76,16 @@ export class CallReview {
     const samples = replies.map(item => item.timings.first_audio_seconds).filter(Number.isFinite).sort((a,b) => a-b);
     const percentile = value => samples.length ? samples[Math.max(0,Math.ceil(samples.length*value)-1)] : null;
     const tokens = {input:0,output:0};
+    let meteredRequests=0,inputReports=0,outputReports=0;
     const costs = [];
     let unpricedRequests = 0;
     for (const reply of replies) for (const request of reply.requests) {
-      tokens.input += request.tokens.prompt_tokens ?? request.tokens.promptTokenCount ?? 0;
-      tokens.output += request.tokens.completion_tokens ?? ((request.tokens.candidatesTokenCount || 0) + (request.tokens.thoughtsTokenCount || 0));
+      if(request.status==='locally_blocked') continue;
+      meteredRequests++;
+      const input=request.tokens.prompt_tokens ?? request.tokens.promptTokenCount;
+      const output=request.tokens.completion_tokens ?? (Number.isFinite(request.tokens.candidatesTokenCount) || Number.isFinite(request.tokens.thoughtsTokenCount) ? (request.tokens.candidatesTokenCount || 0)+(request.tokens.thoughtsTokenCount || 0) : null);
+      if(Number.isFinite(input)) { tokens.input+=input; inputReports++; }
+      if(Number.isFinite(output)) { tokens.output+=output; outputReports++; }
       if (Number.isFinite(request.reported_cost_usd)) costs.push(request.reported_cost_usd);
       else unpricedRequests++;
     }
@@ -91,7 +96,8 @@ export class CallReview {
       human_voice_validated:false,history_truncated:this.truncated,
       latency_metric:'microphone release to first browser playing event; not hardware audibility',
       first_audio:{samples:samples.length,p50_seconds:percentile(.5),p95_seconds:percentile(.95)},
-      reported_llm_tokens:tokens,submitted_speech_usage:this.speechUsage,
+      reported_llm_tokens:{input:inputReports || !meteredRequests ? tokens.input : null,output:outputReports || !meteredRequests ? tokens.output : null},
+      token_reporting:{requests:meteredRequests,with_input_tokens:inputReports,with_output_tokens:outputReports},submitted_speech_usage:this.speechUsage,
       reported_llm_cost_usd:costs.length ? Number(costs.reduce((a,b) => a+b,0).toFixed(8)) : null,
       requests_without_reported_cost:unpricedRequests,
       metering_note:'Submitted/reported units, not an invoice. Interrupted requests may still incur charges. Truncated history excludes earlier LLM totals.',

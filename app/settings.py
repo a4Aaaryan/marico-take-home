@@ -26,6 +26,16 @@ class DuplexSettings(BaseModel):
     turn_queue: int = Field(default=4,ge=1,le=8)
 
 
+class LatencySettings(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    instrumentation: bool = True
+    compact_context: bool = False
+    tool_subsets: bool = False
+    cart_batch: bool = False
+    cart_ack: bool = False
+    soft_target_seconds: float = Field(default=8,ge=1,le=60)
+
+
 class Speech(BaseModel):
     model_config = ConfigDict(extra='forbid')
     cpu_threads: int = Field(default=4, strict=True, ge=1, le=16)
@@ -107,6 +117,7 @@ class Settings(BaseModel):
     tts_provider: Literal["local", "sarvam"] = "local"
     tts_enabled: bool = True
     duplex: DuplexSettings = Field(default_factory=DuplexSettings)
+    latency: LatencySettings = Field(default_factory=LatencySettings)
     order_review_mode: Literal['audio', 'display_or_audio'] = 'audio'
     llm_url: str = "http://127.0.0.1:8081/v1/chat/completions"
     llm_model: str = "qwen3-4b"

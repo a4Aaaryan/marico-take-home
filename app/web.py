@@ -17,7 +17,7 @@ from app.orders import OrderError
 from app.settings import load_settings
 from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm, spoken_reply
 from app.speech_stream import SpeechStream
-from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, ReviewDisplayed, Stop, End, OptOut
+from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, ReviewDisplayed, ReplyDisplayed, Stop, End, OptOut
 
 
 STATIC = Path(__file__).parent/'static'
@@ -31,6 +31,7 @@ class BrowserCall:
         self.token = None
         self.job = None
         self.execution = None
+        self.pending_delivery={}; self.recovered_receipts=set()
         self.epoch = 0
         self.expected = None
         self.outstanding = None
@@ -61,6 +62,20 @@ class BrowserCall:
     async def error(self, code, message):
         await self.send({'type':'error','code':code,'message':message,'speech_usage':self.speech_usage()})
 
+    async def recover_undelivered(self,response):
+        receipts=[r for r in response.get('mutation_receipts',[]) if r['mutation_id'] not in self.recovered_receipts]
+        if receipts and not self.controller.delivery.get(response.get('response_id')).get('presented_at'):
+            await asyncio.to_thread(self.controller.engine.record_mutation_status,self.token,'mutation_ack_recovered',receipts)
+            self.recovered_receipts.update(r['mutation_id'] for r in receipts)
+
+    def register_delivery(self,response,epoch):
+        response={**response,'response_id':response.get('response_id') or uuid4().hex,'generation':epoch}
+        key=response['response_id']
+        if not self.controller.delivery.get(key): self.controller.delivery.generated(key,epoch)
+        self.pending_delivery[key]=response
+        while len(self.pending_delivery)>40: self.pending_delivery.pop(next(iter(self.pending_delivery)))
+        return response
+
     def cancel_summary(self):
         # Stopping an ordinary answer must not erase a previously completed
         # readback. An unfinished/replayed full readback remains cancellable.
@@ -78,7 +93,7 @@ class BrowserCall:
     async def publish(self, reply, epoch):
         if epoch != self.epoch or self.ending:
             return
-        audio_id = uuid4().hex
+        audio_id = reply.response['response_id']
         # Only a full summary response may offer a completion event.
         summary = reply.response.get('summary') if reply.response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} else None
         self.outstanding = {'audio_id':audio_id,'summary':summary,'session_id':reply.response['session_id']}
@@ -90,7 +105,7 @@ class BrowserCall:
         if epoch != self.epoch or self.ending:
             return
         self.runtime.clear_streams()
-        audio_id = uuid4().hex
+        audio_id = response['response_id']
         response = {**response, 'spoken_reply': spoken_reply(response), 'modality': 'voice', 'voice_validated': False}
         stream = SpeechStream(self, audio_id, response, epoch)
         self.runtime.streams[audio_id] = stream
@@ -101,6 +116,7 @@ class BrowserCall:
                          'transcript': transcript, 'timings': timings})
 
     async def work(self, epoch, *, start=None, pcm=None, input_id=None):
+        execution=None
         try:
             if start:
                 if isinstance(start,InboundStart):
@@ -120,18 +136,21 @@ class BrowserCall:
                     return
                 from app.turn_execution import TurnExecution
                 self.execution=TurnExecution(input_id,epoch,enforce_presentation=False)
+                execution=self.execution
                 loop=asyncio.get_running_loop()
                 self.execution.on_phase=lambda phase:asyncio.run_coroutine_threadsafe(
                     self.send({'type':'processing','phase':phase,'epoch':epoch}),loop)
                 response = await asyncio.to_thread(self.controller.turn,self.token,transcript['text'],execution=self.execution,
                                                    input_id=input_id,critical_uncertain=transcript['critical_uncertain'],
                                                    detected_language=transcript.get('language'),language_probability=transcript.get('language_probability'))
-                self.execution=None
                 timings = {'stt_seconds':transcribed-began,'controller_seconds':perf_counter()-transcribed}
             if epoch != self.epoch or self.ending:
+                await self.recover_undelivered(response)
+                await self.cancelled_reply(response,transcript,timings,execution,input_id)
                 return
+            response=self.register_delivery(response,epoch)
             if not self.runtime.settings.tts_enabled:
-                audio_id = uuid4().hex
+                audio_id = response['response_id']
                 summary = response.get('summary') if response['code'] in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} else None
                 self.outstanding = {'audio_id':audio_id,'summary':summary,'session_id':response['session_id']}
                 await self.send({'type':'text_reply','epoch':epoch,'audio_id':audio_id,
@@ -144,6 +163,10 @@ class BrowserCall:
             reply = await asyncio.to_thread(self.service.render,self.token,response,transcript=transcript,timings=timings)
             if not start:
                 reply.timings['total_seconds'] = perf_counter()-began
+            if epoch != self.epoch or self.ending:
+                await self.recover_undelivered(response)
+                await self.cancelled_reply(response,transcript,reply.timings,execution,input_id)
+                return
             await self.publish(reply,epoch)
         except OrderError as exc:
             if epoch == self.epoch and not self.ending:
@@ -160,6 +183,13 @@ class BrowserCall:
                 await self.stopped()
             elif not self.ending:
                 await self.send({'type':'ready','epoch':self.epoch})
+
+    async def cancelled_reply(self,response,transcript,timings,execution,input_id):
+        for request in response.get('dialogue',{}).get('requests',[]):
+            if request.get('status')!='locally_blocked': request['superseded']=True
+        await self.send({'type':'turn_cancelled','input_id':input_id,'response':{**response,'reply':'','cancelled':True},
+                         'transcript':transcript,'timings':{**timings,**(execution.cancellation_timings() if execution else {})},
+                         'speech_usage':self.speech_usage()})
 
     async def control(self, message):
         if isinstance(message,(Start,InboundStart)):
@@ -200,11 +230,17 @@ class BrowserCall:
         elif isinstance(message,Audio):
             if self.busy or self.expected:
                 return await self.error('TURN_BUSY','Wait for the current turn before recording again.')
+            for response in list(self.pending_delivery.values()): await self.recover_undelivered(response)
             if self.outstanding:
                 self.outstanding = None
                 self.runtime.clear_streams()
                 await asyncio.to_thread(self.cancel_summary)
             self.expected = message
+        elif isinstance(message,ReplyDisplayed):
+            if not self.outstanding or message.audio_id!=self.outstanding['audio_id'] or message.session_id!=self.outstanding['session_id']:
+                return await self.error('STALE_PRESENTATION','That reply is no longer current.')
+            self.controller.delivery.update(message.audio_id,displayed=True)
+            await self.send({'type':'reply_presented','audio_id':message.audio_id})
         elif isinstance(message,ReviewDisplayed):
             if self.runtime.settings.order_review_mode != 'display_or_audio' or self.outstanding != message.model_dump(exclude={'type'}):
                 return await self.error('STALE_REVIEW','That displayed review is not current.')
@@ -409,7 +445,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
     def health():
         status = getattr(controller.interpreter,'status',None)
         return {'status':'ok','mode':settings.llm_provider,'model_readiness':'not_probed','voice_validated':False,
-                'provider_status':status() if callable(status) else None}
+                'provider_status':status() if callable(status) else None,'latency':settings.latency.model_dump()}
 
     @app.websocket('/ws')
     async def websocket(ws: WebSocket):

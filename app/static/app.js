@@ -215,6 +215,13 @@ function receiveAudio(meta, bytes = null) {
   const timing = streamed ? `Preparing streamed voice · ${processing}` : meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
   const review = state.review.reply(meta);
+  const endedAt=state.speechEndedAt;
+  requestAnimationFrame(() => {
+    if(state.response?.response_id!==meta.audio_id || state.ending || !state.call) return;
+    if(endedAt!==null) review.timings.end_of_speech_to_text_display_seconds=(performance.now()-endedAt)/1000;
+    try { send({type:'reply_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id}); }
+    catch(error) { notice(error.message,'error'); }
+  });
   replyNotice(meta.response);
   if (state.uploadAckSeconds !== null) review.timings.release_to_server_ack_seconds = state.uploadAckSeconds;
   if (textOnly) {
@@ -321,7 +328,9 @@ async function beginRecording() {
     await recorder.open();
     if (!state.wantRecord || generation !== state.captureGeneration || !state.call) { recorder.close(); if (state.recorder === recorder) state.recorder = null; return; }
     state.recording = true;
-    recordingTimer = setTimeout(() => finishRecording(false).catch(error => notice(error.message,'error')),28000);
+    recordingTimer = setTimeout(() => {
+      finishRecording(true).then(() => {activity('Your turn',true); notice('Recording reached its length limit and was discarded. Please repeat a shorter complete request.','error');}).catch(error => notice(error.message,'error'));
+    },28000);
     notice('Listening… release the microphone button to send. Maximum 28 seconds.'); activity('Recording',true);
   } catch (error) {
     state.recorder?.close(); state.recorder = null; state.wantRecord = false;
@@ -423,6 +432,7 @@ async function startCall() {
       activity(event.response?.state === 'CLOSED' && !event.response?.conversation_open ? 'Call complete' : 'Your turn',true); resolveStops();
     }
     if (event.type === 'snapshot') showResponse(event.response);
+    if (event.type === 'turn_cancelled') state.review.reply(event);
     if (event.type === 'review_accepted' && event.accepted) {
       if (state.lastAudio?.meta.audio_id === event.audio_id) state.lastAudio.review.displayed_review_acknowledged = true;
       if (!state.lastAudio) {
