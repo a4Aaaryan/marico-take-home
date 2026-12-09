@@ -33,7 +33,7 @@ def test_independent_approval_can_overrule_actor(agent_call,utterance,decision):
     verifier_message=next(messages for messages,tools in zip(m.seen,m.seen_tools) if tools=={'check_approval'})
     payload=json.loads(verifier_message[0]['parts'][0]['text'])
     assert payload['utterance']==utterance and 'review' in payload and 'preceding_question' in payload
-    assert set(payload)=={'utterance','review','preceding_question','proposed_decision','confirmation_context'}
+    assert set(payload)=={'utterance','review','preceding_question','proposed_decision','confirmation_context','languages'}
     assert payload['preceding_question']==summary['reply']
     if decision!='approve':
         assert scalar(c,'SELECT SUM(available_units) FROM inventory')==before
@@ -53,7 +53,7 @@ def test_missing_approval_verification_never_commits(agent_call,monkeypatch,fail
     elif failure=='malformed':
         m.verifier_queue=[{'decision':'approve','scope':'current_order','matches_target':'yes','reason':'Malformed verdict'}]
     else:
-        m.settings.max_requests_per_turn=2
+        m.settings.max_requests_per_call=c._agent_requests[token]+1
     result=say(c,m,token,'Looks right; proceed.',[call('confirm_order',assent='affirmative')])
     assert scalar(c,'SELECT COUNT(*) FROM orders')==0
     assert result['dialogue']['request_attempts']<=m.settings.max_requests_per_turn

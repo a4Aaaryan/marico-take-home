@@ -80,7 +80,7 @@ class GroqSettings(AgentSettings):
 class AIRouterSettings(AgentSettings):
     model: Literal['google/gemini-3.8-flash','openai/gpt-6-luna','openai/gpt-oss-120b'] = 'google/gemini-3.8-flash'
     timeout_seconds: int = Field(default=20, ge=3, le=60)
-    max_requests_per_call: int = Field(default=40, ge=1, le=200)
+    max_requests_per_call: int = Field(default=100, ge=1, le=200)
     local_fallback: bool = False
     reasoning_effort: Literal['low','medium','high'] | None = 'low'
 

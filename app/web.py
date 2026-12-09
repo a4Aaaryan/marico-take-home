@@ -17,7 +17,7 @@ from app.orders import OrderError
 from app.settings import load_settings
 from app.voice import configured_voice, VoiceConversation, VoiceError, validate_pcm, spoken_reply
 from app.speech_stream import SpeechStream
-from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, ReviewDisplayed, Stop, End
+from app.web_protocol import CONTROL, Start, InboundStart, InboundAccount, Audio, Played, ReviewDisplayed, Stop, End, OptOut
 
 
 STATIC = Path(__file__).parent/'static'
@@ -35,6 +35,7 @@ class BrowserCall:
         self.outstanding = None
         self.connected = True
         self.ending = False
+        self.opt_out_requested = False
         self.cancel_pending_preference = False
         self.send_lock = asyncio.Lock()
         self.initial_speech_usage = self.voice.usage() if callable(getattr(self.voice, 'usage', None)) else {}
@@ -166,7 +167,10 @@ class BrowserCall:
             self.runtime.owner = self
             self.job = asyncio.create_task(self.work(self.epoch,start=message))
             await self.send({'type':'processing','phase':'starting'})
-        elif isinstance(message,End):
+        elif isinstance(message,(End,OptOut)):
+            if isinstance(message,OptOut) and not self.token:
+                return await self.error('START_REQUIRED','Start a call first.')
+            self.opt_out_requested = isinstance(message,OptOut)
             self.ending = True
             self.epoch += 1
             self.expected = self.outstanding = None
@@ -258,7 +262,10 @@ class BrowserCall:
                     with suppress(Exception):
                         await asyncio.shield(self.job)
                 if self.token:
-                    response = await asyncio.to_thread(self.controller.end_call,self.token,reason=reason)
+                    if self.opt_out_requested:
+                        response = await asyncio.to_thread(self.controller.opt_out,self.token)
+                    else:
+                        response = await asyncio.to_thread(self.controller.end_call,self.token,reason=reason)
                     with suppress(WebSocketDisconnect,RuntimeError):
                         await self.send({'type':'ended','response':response,'speech_usage':self.speech_usage()})
                 if self.runtime.owner is self:

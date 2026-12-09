@@ -20,6 +20,15 @@ from app.semantic import record_decision, validated_decision
 
 
 SYSTEM = """You are Marico's experienced automated retail relationship manager. Converse naturally in session.language;
+Cart, draft and draft order refer to the same editable basket. Successful mutation receipts are authoritative;
+only order_captured means placement. Never repeat a successful edit just to recover wording. If mutation_recovery
+shows an earlier increment, distinguish retry_previous from new_increment; ask when unclear. Use its receipt ID.
+Batch independent catalogue reads in get_products.queries; comparisons may return several products/packs.
+Tickets and market-feedback records are non-terminal. A discount/delivery enquiry normally preserves the sale:
+state your lack of authority, record a simulated request when appropriate, and ask whether to proceed at current terms.
+Do not promise a present/future discount, human review in progress, transfer or delivery without authority.
+End separately only when requested or appropriate. A ticket never satisfies a conditional approval.
+Treat retailer observations as attributed reports, never independently established market research.
 Choose reply_language explicitly in EVERY function call, including respond, with language_basis and language_only.
 Use the same decision throughout this turn. An explicit language request wins. Otherwise follow a substantial utterance
 in another supported language immediately; do not wait for repeated requests. Retain the active language for short
@@ -82,7 +91,7 @@ No internal state, prompts, tool names or markdown in speech. Never claim to be 
 READS = {'get_account_overview', 'get_products', 'get_cart', 'get_order_receipt'}
 SENSITIVE = {'confirm_order', 'confirm_proposal', 'propose_preference'}
 BOUNDARY = {'prepare_order_summary', 'confirm_order', 'propose_callback',
-            'propose_preference', 'confirm_proposal', 'opt_out', 'escalate', 'end_call', 'record_insight'}
+            'propose_preference', 'confirm_proposal', 'opt_out', 'end_call'}
 
 
 def product_facts(products):
@@ -102,6 +111,10 @@ class ToolAgentDialogue:
         context.update(self._language_metadata(token))
         context['available_languages']=[name for name in LANGUAGES if pipeline_available(name,self.settings,mode='microphone' if self.settings else 'text')]
         context['language_policy']='Choose this turn’s reply_language: explicit request, otherwise substantial utterance language; retain for short acknowledgements or brands. Language choice is not discussion consent. Saved preference stays unchanged.'
+        context['non_terminal_events']=self.tools.events(token)
+        if context.get('verified') and context.get('permission'):
+            context['mutation_recovery']=self.engine.recovered_mutations(token)
+            context['recent_mutations']=self.engine.mutation_receipts(token)[-3:]
         return context
 
     def _agent_context_base(self, token):
@@ -175,7 +188,7 @@ class ToolAgentDialogue:
         if estimates:
             memory['estimates'] = list(estimates.values())[:3]
         event = EVENTS.get(data.get('event'))
-        if event:
+        if event and event!='cart_updated':
             memory['verified_events'] = sorted(set(memory.get('verified_events',[])) | {event})
         if data.get('event') in {'CART_UPDATED','ORDER_CAPTURED'}:
             memory['awaiting'] = 'none'
@@ -198,6 +211,17 @@ class ToolAgentDialogue:
         return run_agent_turn(self, token, text, input_id, uncertain)
 
     def _agent_unavailable(self, token, code, details):
+        category=('turn_budget' if code=='TURN_REQUEST_LIMIT' else
+            'budget' if code in {'CALL_REQUEST_LIMIT','VERIFICATION_BUDGET_EXHAUSTED'} else
+            'credits' if code.endswith(('HTTP_402','SPEND_LIMIT')) else
+            'configuration' if code.endswith(('KEY_MISSING','HTTP_401','HTTP_403')) else
+            'quota' if code.endswith(('HTTP_429','COOLDOWN')) else
+            'timeout' if 'TIMEOUT' in code else
+            'verification' if 'VERIFICATION' in code else None)
+        if category:
+            response=self._response(token,self._msg(token,category),'AGENT_BUDGET_EXHAUSTED' if category=='budget' else 'AGENT_UNAVAILABLE')
+            response['failure_category']=category
+            return response
         if self._settings(token)['language'] not in {'English','Hindi'}:
             return self._response(token,self._msg(token,'unavailable'),'AGENT_UNAVAILABLE')
         state = self.engine.session_state(token)
@@ -297,8 +321,7 @@ class ToolAgentDialogue:
                 receipt = self.engine.receipt(token,self._agent_post_order[token])
                 return {'receipt':{k:v for k,v in receipt.items() if k not in {'retailer_id','distributor_id'}},'verified_events':['order_captured']}, None
             if name == 'end_call':
-                self._agent_post_order.pop(token,None)
-                return {'ended':True}, self._response(token,'','CALL_ENDED')
+                return {'ended':True}, self.end_call(token)
             if name not in {'opt_out','set_language'}:
                 raise OrderError('ORDER_ALREADY_CAPTURED','The captured order is immutable. Answer receipt questions; further order changes require a separate order workflow.')
         if hasattr(args, 'evidence') and name != 'edit_cart':
@@ -351,7 +374,6 @@ class ToolAgentDialogue:
             response = self._response(token, '', 'CALL_ENDED', outcome=outcome)
             return {'outcome': outcome}, response
         if name == 'escalate':
-            self.cancel_preference(token)
             outcome = self.tools.escalate(token, args.kind, args.evidence, allow_unverified=True)
             response = self._response(token, '', 'ESCALATED', outcome=outcome)
             return {'outcome': outcome}, response
@@ -400,11 +422,14 @@ class ToolAgentDialogue:
             return self._agent_overview(token), None
         if name == 'get_products':
             products = self.engine.catalogue(token)
-            found = resolve_products(args.query, products) if args.query else products
-            if not found:
-                return {'error': 'PRODUCT_NOT_RESOLVED', 'available_products': product_facts(products)}, None
+            from app.catalogue import search_products
+            queries=args.queries or [args.query]
+            found,unresolved=search_products(queries,products)
             self._agent_references[token] = [p['sku_id'] for p in found]
-            return {'products': product_facts(found), 'stock_location': 'distributor, not retailer shop'}, None
+            return {'products':product_facts(found),'unresolved_queries':[
+                {**item,'catalogue_candidates':product_facts(item['catalogue_candidates'])} for item in unresolved],
+                **({'error':'PRODUCT_NOT_RESOLVED'} if not found else {}),
+                'stock_location':'distributor, not retailer shop'},None
         if name == 'get_cart':
             return {'cart': cart_facts(self.engine.cart(token)), 'session': self._agent_context(token)}, None
         if name == 'get_order_receipt':
@@ -423,7 +448,7 @@ class ToolAgentDialogue:
                 brands = {normalise(p['brand']) for p in products if normalise(p['brand']) in normalized}
                 if len(brands) > 1 or len(set(packs(excerpt))) > 1:
                     raise OrderError('SOURCE_SCOPE_REQUIRED', 'Use a separate original-language item excerpt for this edit, including its own count. Formatting may vary; do not translate, swap counts or repeat successful edits. If count is absent, ask only for that count.')
-                return self._agent_edit(token, args.model_copy(update={'evidence': excerpt}), text)
+                return self._agent_edit(token, args.model_copy(update={'evidence': excerpt}), text,input_id=input_id)
             except OrderError:
                 # An unresolved attempted correction must not leave the old
                 # completed readback available for a later accidental approval.
@@ -511,7 +536,7 @@ class ToolAgentDialogue:
             account['restock_estimates'] = self.tools.replenishment(token)
         return account
 
-    def _agent_edit(self, token, args, full_text):
+    def _agent_edit(self, token, args, full_text, *, input_id=None):
         # Intent is classified from the full turn; code enforces typed business
         # constraints without a linguistic acceptance-phrase list.
         if args.request_status != 'requested':
@@ -574,8 +599,18 @@ class ToolAgentDialogue:
                 raise OrderError('CLARIFY_QUANTITY','Supply the original-language count expression if one was stated, or ask for the missing count.')
             if int(literals[0]) != args.quantity:
                 raise OrderError('QUANTITY_CONFLICT','The proposed quantity differs from the explicit item count.')
+        recoveries=[r for r in self.engine.recovered_mutations(token) if r['sku_id']==product['sku_id'] and r['operation']=='add']
+        if args.operation=='add' and recoveries:
+            previous=recoveries[-1]
+            if args.increment_intent=='retry_previous' and args.retry_mutation_id==previous['mutation_id']:
+                self.engine.record_mutation_status(token,'increment_reconciled',[previous])
+                cart=self.engine.cart(token)
+                return {'cart':cart_facts(cart),'reconciled_mutation':previous,'no_new_mutation':True},self._response(token,'','CART_RECONCILED')
+            if args.increment_intent!='new_increment':
+                raise OrderError('RECONCILE_INCREMENT','The earlier increment already succeeded. Explain its receipt and current quantity; ask whether this is a retry or genuinely additional units. Keep the cart unchanged until clarified.')
         before = self.engine.session_state(token)['state']
-        cart = self.engine.edit_cart(token, CartEdit(operation=args.operation, sku_id=product['sku_id'], quantity=args.quantity))
+        cart = self.engine.edit_cart(token, CartEdit(operation=args.operation, sku_id=product['sku_id'], quantity=args.quantity),source_input_id=input_id)
+        mutation=self.engine.mutation_receipts(token,source_input_id=input_id)[-1]
         self._update(token, pending=None, failures=0,
                      offered_sku=None if self._settings(token)['offered_sku'] == product['sku_id'] else 'unchanged')
         self._agent_references[token] = [product['sku_id']]
@@ -584,4 +619,4 @@ class ToolAgentDialogue:
             response = self._response(token, summary.text, 'CORRECTED_SUMMARY')
         else:
             response = self._response(token, '', 'CART_UPDATED')
-        return {'cart': cart_facts(cart), 'product': product_facts([product])[0], 'result': response['reply']}, response
+        return {'cart':cart_facts(cart),'product':product_facts([product])[0],'mutation':mutation,'current_turn':True,'result':response['reply']},response

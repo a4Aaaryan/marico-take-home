@@ -35,6 +35,7 @@ function controls() {
   $('record-label').textContent = state.recording ? 'Recording… release to send' : state.opening ? 'Opening microphone…' : state.wantRecord && state.awaitingStop ? 'Stopping reply…' : 'Hold to speak';
   $('stop').disabled = !state.call || state.ending;
   $('end').disabled = !state.call || state.ending;
+  $('opt-out').disabled = !state.call || !state.response || state.ending;
   $('play').hidden = !(state.audio?.blocked || (!state.audio && state.lastAudio)) || state.awaitingStop || state.ending || state.busy || state.recording || state.opening;
   $('play').textContent = state.audio?.blocked ? 'Play reply' : 'Replay reply';
   $('download-review').disabled = state.review.entries.length === 0;
@@ -141,6 +142,18 @@ function showResponse(response) {
       paragraph(detail,outcome.kind === 'do_not_call' ? 'Future outbound calls are disabled for this retailer.' : 'Recorded in the local simulator. No actual call or human handoff has been placed.');
     }
   }
+  if (response.events?.length) {
+    $('outcome-card').hidden=false;
+    if (!response.outcome) {
+      $('outcome-title').textContent='Recorded requests · call open';
+      $('outcome-detail').replaceChildren();
+    }
+    for (const event of response.events) {
+      if (event.ticket_id && event.ticket_id!==response.outcome?.ticket_id)
+        paragraph($('outcome-detail'),`Request ${event.ticket_id} · ${event.reason} · simulated; no discount or delivery approval`,'small');
+      if (event.insight_id) paragraph($('outcome-detail'),`Market feedback ${event.insight_id} · retailer reported`,'small');
+    }
+  } else if (!response.outcome) $('outcome-card').hidden=true;
   controls();
 }
 function silence() {
@@ -313,12 +326,12 @@ async function finishRecording(discard = false) {
     activity('Understanding your request',true); notice('The assistant is processing your request. Stop remains available.');
   } finally { controls(); }
 }
-function endCall() {
+function endCall(action = 'end') {
   state.wantRecord = false; state.captureGeneration++; silence(); state.pending = null; state.speechEndedAt = null;
   finishRecording(true).catch(() => {}); state.ending = true;
   activity('Ending call'); notice('Ending the call and saving its final outcome…'); controls();
   if (state.startingAccount) return;
-  try { send({type:'end'}); } catch (error) { state.socket?.close(); notice(error.message,'error'); }
+  try { send({type:action}); } catch (error) { state.socket?.close(); notice(error.message,'error'); }
 }
 async function startCall() {
   state.review.begin($('language').value);
@@ -402,6 +415,7 @@ async function startCall() {
     if (event.type === 'error') { state.review.error(event); notice(event.message,'error'); if (event.code !== 'TURN_BUSY') state.busy = false; activity('Needs attention'); }
     if (event.type === 'ended') {
       state.review.usage(event.speech_usage);
+      state.review.end(event.response);
       if (event.response) showResponse(event.response);
       state.call = state.ending = state.busy = state.awaitingStop = false;
       resolveStops(new Error('Call ended.')); activity('Call ended'); notice('Call ended. Choose a retailer to begin another conversation.');
@@ -503,7 +517,8 @@ async function loadSchedule() {
 }
 
 $('start').addEventListener('click',startCall);
-$('end').addEventListener('click',endCall);
+$('end').addEventListener('click',() => endCall());
+$('opt-out').addEventListener('click',() => endCall('opt_out'));
 $('stop').addEventListener('click',() => requestStop().catch(error => notice(error.message,'error')));
 $('play').addEventListener('click',playCurrent);
 $('download-review').addEventListener('click',() => {

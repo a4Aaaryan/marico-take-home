@@ -32,6 +32,7 @@ class Access(Evidence):
 
 class ProductQuery(TurnArguments):
     query: str = Field(default='', max_length=120)
+    queries: list[str] = Field(default_factory=list,max_length=8,description='Independent product/pack/category searches for a comparison or multi-product question; batch in one call.')
 
 
 class Edit(Evidence):
@@ -42,6 +43,8 @@ class Edit(Evidence):
     request_status: Literal['requested', 'conditional', 'negated', 'question', 'unclear'] = Field(default='unclear', description='Meaning of the FULL current utterance in any language. Polite question-form instructions can be requested; information-seeking questions, negation and unresolved conditions do not authorise changes.')
     quantity_status: Literal['explicit', 'missing', 'ambiguous'] = Field(default='ambiguous', description='Whether the retailer stated an exact item count. Interpret original-language number words and exact expressions; vague amounts are ambiguous, pack sizes are not item counts.')
     quantity_expression: str = Field(default='', max_length=120, description='Original words expressing the item count, especially number words in any language. Never use the product pack size. Empty when count is missing.')
+    increment_intent: Literal['new_increment','retry_previous','unclear'] = Field(default='unclear',description='When recovering an earlier incremental edit, distinguish a genuinely additional purchase from retrying the already successful edit. Ask if unclear.')
+    retry_mutation_id: str | None = Field(default=None,max_length=40,description='Own-session recovery receipt being retried; required for retry_previous. Never invent one.')
 
 
 class Approval(TurnArguments):
@@ -58,7 +61,7 @@ class CommercialClaim(Arguments):
 
 class Reply(TurnArguments):
     text: str = Field(min_length=1, max_length=1800, description='Natural customer-facing prose. Numbers, product names and pack sizes are allowed directly; no placeholders required.')
-    claims: list[Literal['order_captured','callback_booked','preference_saved','escalation_recorded','opted_out','insight_recorded','call_ended','delivery_confirmed','delivery_promised','discount_granted','discount_promised']] = Field(description='All affirmative outcome assertions and future commercial commitments in the response. Negations, questions and hypothetical explanations are not affirmative claims. Only verified_events may be asserted.')
+    claims: list[Literal['cart_updated','order_captured','callback_booked','preference_saved','escalation_recorded','opted_out','insight_recorded','call_ended','delivery_confirmed','delivery_promised','discount_granted','discount_promised']] = Field(description='All affirmative outcome assertions and future commercial commitments in the response. Negations, questions and hypothetical explanations are not affirmative claims. Only verified_events may be asserted.')
     commercial_claims: list[CommercialClaim] = Field(default_factory=list, max_length=16, description='Declare asserted unit prices, availability, draft quantities and totals using reply_facts.values. Product mentions, pack-size questions and asking a desired quantity need no claim.')
     focus_products: list[str] = Field(default_factory=list, max_length=8, description='Catalogue SKU IDs currently being discussed, if useful for follow-up references. Not an order instruction.')
     awaiting: Literal['none','product','pack','quantity'] = Field(default='none', description='The specific detail requested from the retailer, if any. Keep product/pack choice distinct from desired order quantity.')
@@ -100,8 +103,8 @@ TOOLS = {
     'propose_preference': (Preference, 'Propose saving brief/normal replies for FUTURE calls. Needs separate confirmation. Do not save a temporary instruction.'),
     'confirm_proposal': (Approval, 'Approve ONLY the callback/preference proposed in an earlier turn, never an order. Reject conditional agreement.'),
     'set_language': (Language, 'Switch the active session language to an available candidate in session.available_languages. Does not save retailer preference or approve anything. Use on an explicit switch request or clear sustained language preference, not short acknowledgements or brand names.'),
-    'escalate': (Escalation, 'Record a simulated representative ticket for a complaint, human request or an unauthorised discount/delivery request.'),
-    'record_insight': (Evidence, 'Record retailer-provided market information and close a no-order call. This never updates shop or distributor inventory.'),
+    'escalate': (Escalation, 'Record a non-terminal simulated representative ticket for a complaint, human request or unauthorised discount/delivery request. Preserve the draft and continue the call; this is not a human transfer or approval.'),
+    'record_insight': (Evidence, 'Record attributed retailer market feedback and continue the call. This does not update inventory or establish independently verified market research.'),
     'opt_out': (Evidence, 'Immediately honour do-not-call and cancel callbacks, even before identity/permission.'),
     'end_call': (End, 'Close on an explicit request to end, wrong retailer, or refusal of this call. Declining an optional product is decline_offer instead.'),
 }
@@ -139,7 +142,7 @@ def declarations():
             schema['properties'].pop('evidence', None)
         else:
             # Required in new model calls; Python defaults retain old fixtures.
-            schema['required'] = list(dict.fromkeys(schema.get('required', []) + ['request_status', 'quantity_status', 'quantity_expression']))
+            schema['required'] = list(dict.fromkeys(schema.get('required', []) + ['request_status', 'quantity_status', 'quantity_expression','increment_intent']))
         if name in {'confirm_order', 'confirm_proposal'}:
             schema['required'] = list(schema['properties'])
         result.append({'name': name, 'description': description, 'parameters': schema})

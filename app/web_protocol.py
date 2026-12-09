@@ -55,4 +55,8 @@ class End(Control):
     type: Literal['end']
 
 
-CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | ReviewDisplayed | Stop | End,Field(discriminator='type')])
+class OptOut(Control):
+    type: Literal['opt_out']
+
+
+CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | ReviewDisplayed | Stop | End | OptOut,Field(discriminator='type')])

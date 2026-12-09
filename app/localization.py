@@ -140,6 +140,10 @@ for language,text in zip(_TEXT,('Of course, we can continue in English.','जी
     MESSAGES[language]['language_ack']=text
 
 
+from app.recovery_messages import MESSAGES as RECOVERY_MESSAGES
+for language,values in RECOVERY_MESSAGES.items(): MESSAGES[language].update(values)
+
+
 def message(language,key,**values):
     return MESSAGES[language][key].format(**values)
 

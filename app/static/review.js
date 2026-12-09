@@ -23,6 +23,9 @@ export class CallReview {
       active_language:response.active_language,detected_language:response.detected_language,
       language_probability:response.language_probability,language_switches:response.language_switches,
       language_decision:dialogue.language_decision || null,
+      mutation_receipts:response.mutation_receipts || [],unresolved_operations:response.unresolved_operations || [],
+      request_budget:response.request_budget || null,non_terminal_events:response.events || [],
+      termination_reason:response.termination_reason || null,failure_category:response.failure_category || null,
       provider:dialogue.provider || null, fallback:dialogue.wording === 'backend_fallback',
       final_response_generated_by_llm:dialogue.final_response_generated_by_llm ?? false,
       llm_called:dialogue.model_called ?? false,
@@ -52,6 +55,12 @@ export class CallReview {
   error(event) {
     this.usage(event.speech_usage);
     this.append({kind:'error',at:new Date().toISOString(),code:event.code,message:event.message});
+  }
+  end(response) {
+    if (!response) return;
+    this.append({kind:'call_end',at:new Date().toISOString(),code:response.code,state:response.state,
+      termination_reason:response.termination_reason,non_terminal_events:response.events || [],
+      order_reference:response.outcome?.receipt?.order_id || null});
   }
   export() {
     const replies = this.entries.filter(item => item.kind === 'reply');

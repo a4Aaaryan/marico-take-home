@@ -151,7 +151,8 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             **self._language_metadata(token),
             **state,'cart':self.engine.cart(token).model_dump() if state['verified'] and not inbound else None,
             'summary':summary.playback.model_dump() if summary else None,
-            'outcome':outcome,'recommendation':recommendation,'interpreter':self.interpreter.name,
+            'outcome':outcome,'events':self.tools.events(token),'recommendation':recommendation,'interpreter':self.interpreter.name,
+            'termination_reason':state.get('closed_reason') if state['state']==State.CLOSED and token not in self._agent_post_order else None,
             'modality':'text','voice_validated':False,
             'conversation_open':state['state']!=State.CLOSED or token in self._agent_post_order,
             'memory_enabled':self.memory is not None,'memories':memories,
@@ -229,7 +230,14 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             if self.engine.session_state(token)['state'] != State.CLOSED:
                 self.tools.close(token,reason,allow_unverified=True)
                 self._update(token,pending=None)
-            return {**self.snapshot(token),'reply':self._msg(token,'ended'),'code':'CALL_ENDED'}
+            return {**self.snapshot(token),'reply':self._msg(token,'ended'),'code':'CALL_ENDED','termination_reason':reason}
+
+    def opt_out(self,token: str) -> dict:
+        """Explicit own-call control; no model request or interpretation needed."""
+        with self._lock:
+            self.tools.do_not_call(token)
+            response=self.end_call(token)
+            return {**response,'reply':self._msg(token,'optout_ack'),'code':'DO_NOT_CALL','termination_reason':'do_not_call'}
 
     def snapshot(self,token: str) -> dict:
         """Authoritative own-session state, including a committed late outcome."""

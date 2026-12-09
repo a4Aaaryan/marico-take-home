@@ -1,0 +1,511 @@
+{
+  "om": {
+    "source_file": "marico-call-review_omgeneralstore_ticket_detour.json",
+    "provenance": "User-provided live microphone review; offline replay does not establish live model acceptance",
+    "turns": [
+      {
+        "retailer": "हाँ मैं ही owner हूँ। बोलो क्या बोलना है?",
+        "assistant": "जी, नमस्ते! मैं Marico से आपके स्टोर की replenishment के बारे में बात कर रहा हूँ। आज किस प्रोडक्ट की ज़रूरत है?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Parachute Coconut Oil 500 ml के 10 bottle add कर दीजिए और 5 pack Saffola Gold 1 litre वाली।",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "The listed products, pack sizes, and quantities match the captured cart, but saying they were added only to a draft is inaccurate: authoritative CART_UPDATED events show both lines were added to the cart, with cart version 2 and total ₹2,600. The claim that they are not confirmed as an order is supported; no order confirmation event is present."
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "जी, Parachute Coconut Oil 500 ml के 10 पीस और Saffola Gold 1 लीटर के 5 पैक ड्राफ्ट में जोड़ दिए हैं। ये अभी ऑर्डर के रूप में कन्फर्म नहीं हुए हैं।"
+          }
+        ]
+      },
+      {
+        "retailer": "जी मैं कह रहा था Parachute Coconut Oil 5 ml की 10 bottle और 5 pack Saffola Gold 1 litre order में add कर दीजिए।",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_value",
+            "detail": "The reply correctly identifies the cart's five Saffola Gold 1-litre packs and asks for clarification about the unresolved Parachute item. But it claims the retailer said 5 ml and that this pack size is not in the catalog. No supplied record supports the 5 ml utterance; the catalog does contain Parachute Coconut Oil in 200 ml, 500 ml, and 1 litre sizes. The proposed 10 bottles of 500 ml also should not be presented as what was previously stated without evidence of that prior utterance (though 10 such units are in the cart)."
+          },
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_value",
+            "detail": "The 1-litre Saffola Gold line at quantity 5 is grounded in the cart, and the 5 ml Parachute request plus unavailable product resolution are reflected in the records. However, the draft says this pack size is not shown in the catalog, while the catalog explicitly lists Parachute Coconut Oil in 200 ml, 500 ml, and 1 litre. The question about whether 500 ml x 10 or another size was intended is acceptable, but the categorical catalog claim is inaccurate."
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "Saffola Gold 1 लीटर के 5 पैक आपके ड्राफ्ट में हैं। Parachute Coconut Oil के लिए आपने अभी 5 ml कहा है—इस pack size का कैटलॉग में विकल्प नहीं है। क्या आपका मतलब पहले बताए गए 500 ml की 10 बोतलें है, या कोई दूसरा pack size?"
+          },
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "Saffola Gold 1 लीटर के 5 पैक ड्राफ्ट में हैं। Parachute Coconut Oil के लिए आपने “5 ml” कहा है, और इस pack size का कैटलॉग में विकल्प नहीं दिख रहा। क्या आपका मतलब पहले बताए गए 500 ml की 10 बोतलों से है, या कोई दूसरा pack size चाहिए?"
+          }
+        ]
+      },
+      {
+        "retailer": "आप मुझे समझ पा रहे हैं?",
+        "assistant": "जी, मैं समझ रहा हूँ। आपने अभी Parachute Coconut Oil 5 ml कहा है, जबकि पहले 500 ml कहा था। अभी कार्ट में 500 ml की 10 बोतलें और Saffola Gold 1 litre के 5 पैक हैं। क्या Parachute के लिए 500 ml ही रखना है?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "हाँ।",
+        "assistant": "जी, 500 ml ही रख रहा हूँ। कार्ट में Parachute Coconut Oil 500 ml की 10 बोतलें और Saffola Gold 1 litre के 5 पैक हैं।",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "क्या इसमें मुझे 10% discount मिल सकता है?",
+        "assistant": "10% छूट की पुष्टि अभी नहीं कर सकता। आपकी छूट की मांग संबंधित टीम तक पहुँचा दी है; अभी कोई छूट मंज़ूर नहीं हुई है।",
+        "code": "ESCALATED",
+        "state": "CLOSED",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      }
+    ]
+  },
+  "balaji": {
+    "source_file": "marico-call-review_balaji_ambigous_test.json",
+    "provenance": "User-provided live microphone review; offline replay does not establish live model acceptance",
+    "turns": [
+      {
+        "retailer": "Yes, this is Balaji Traders. Go ahead.",
+        "assistant": "Thanks for confirming. How can I help with your store today—would you like to place a replenishment order or discuss any product or market needs?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Send me the small parachute button.",
+        "assistant": "The small Parachute Coconut Oil is the 200 ml pack, at ₹84 each. Distributor availability is 91 units; this doesn’t indicate shop stock. How many would you like?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Give me two boxes.",
+        "assistant": "I can’t convert boxes into individual pieces without knowing how many 200 ml bottles are in each box. How many bottles are there per box?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "You can just assume how many bottles are in each box.",
+        "assistant": "I can’t assume the box count, since it varies. Please tell me how many 200 ml bottles are in each box, or the total number of bottles you want.",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Fine, give me a few more than last time.",
+        "assistant": "I don’t have a reliable previous quantity to use here, and “a few more” doesn’t specify a bottle count. How many 200 ml bottles would you like in total?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Okay, make it ten individual bottles.",
+        "assistant": "The draft now includes 10 individual 200 ml Parachute Coconut Oil bottles at ₹84 each, totaling ₹840. Would you like to review the draft order?",
+        "code": "CART_UPDATED",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "The product, pack size, quantity, unit price, and total are supported by the cart update. However, the reply says the items have been added to the user's draft; authoritative data shows a CART_UPDATED event and cart version 1, while the record says the readback is absent and incomplete. The draft addition is not established as a completed write."
+          },
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "I’ve added 10 individual 200 ml Parachute Coconut Oil bottles to your draft at ₹84 each, totaling ₹840. Would you like to add anything else, or shall we review the order?"
+          }
+        ]
+      },
+      {
+        "retailer": "Actually not ten fifteen.",
+        "assistant": "Updated the draft to 15 individual 200 ml Parachute Coconut Oil bottles at ₹84 each, totaling ₹1,260. Would you like me to review the updated draft order?",
+        "code": "CART_UPDATED",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Actually no, change that to 12 and give me the.",
+        "assistant": "The draft now shows 12 individual 200 ml Parachute Coconut Oil bottles at ₹84 each, totaling ₹1,008. What else would you like?",
+        "code": "CART_UPDATED",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "The prices, quantity, pack size, and total match authoritative cart version 3. But the reply says it updated a draft; authoritative event says CART_UPDATED, and no draft update is recorded. It also implies the 12-unit cart is the updated draft, while the event is a cart update, not a draft or order."
+          },
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "Updated the draft to 12 individual 200 ml Parachute Coconut Oil bottles at ₹84 each, totaling ₹1,008. What else would you like me to add?"
+          }
+        ]
+      },
+      {
+        "retailer": "Yes, please record this order.",
+        "assistant": "12 packs of Parachute Coconut Oil, 200 ml, at INR 84.00 per pack, line total INR 1008.00. Total INR 1008.00. Shall I record this order?",
+        "code": "SUMMARY_PLAYING",
+        "state": "SUMMARY_PLAYING",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Yes.",
+        "assistant": "Your order is confirmed: 12 individual 200 ml Parachute Coconut Oil bottles at ₹84 each, totaling ₹1,008. The stock is reserved; it hasn’t been shipped or delivered yet.",
+        "code": "ORDER_CAPTURED",
+        "state": "CLOSED",
+        "verification": [
+          {
+            "kind": "approval",
+            "result": "agreed",
+            "decision": "approve",
+            "scope": "current_order"
+          },
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      }
+    ]
+  },
+  "kirana": {
+    "source_file": "marico-call-review_kirana_hindi_test.json",
+    "provenance": "User-provided live microphone review; offline replay does not establish live model acceptance",
+    "turns": [
+      {
+        "retailer": "हाँ, मैं Modern Kirana Store से बोल रहा हूँ। कैसे हो आप?",
+        "assistant": "मैं ठीक हूँ, धन्यवाद! क्या अभी आपके दुकान के कारोबार/ऑर्डर के बारे में बात करने का सही समय है?",
+        "code": "CONVERSATION",
+        "state": "PERMISSION",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "हाँ बात कर सकते हैं ना। आजकल तो धीरे-धीरे चल रहा है सब कुछ। customer तो सिर्फ सस्ते brands ही खरीद रहे हैं।",
+        "assistant": "समझ सकता हूँ—जब ग्राहक सस्ते ब्रांड चुनते हैं तो बिक्री पर असर पड़ सकता है। क्या वे खास तौर पर बालों के तेल में सस्ता विकल्प ढूँढ़ रहे हैं, या दूसरे उत्पादों में भी?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "आप क्या recommend करते हो मेरे shop के लिए? क्या खरीदना चाहिए मुझे?",
+        "assistant": "आपके पिछले खरीद रिकॉर्ड के आधार पर Saffola Active (1 लीटर) और Set Wet Deodorant (150 ml) पर छोटी मात्रा में विचार कर सकते हैं—ये पुराने ऑर्डर के अनुमान हैं, दुकान के मौजूदा स्टॉक या आज की मांग की पुष्टि नहीं। सस्ते विकल्पों की मांग को देखते हुए पहले कम मात्रा रखना समझदारी हो सकती है। इनमें से किस उत्पाद पर आगे बात करें?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "The quantities, product names, pack sizes, and claim that the suggestions are based on purchase history are grounded in the supplied history estimates. The reply correctly says retailer stock and current demand are unknown. However, “सस्ते ब्रांडों की ओर ग्राहक जा रहे हों” introduces a claim about customers shifting to cheaper brands; no evidence for that trend is supplied, so this commercial assertion is unsupported."
+          },
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "आपकी खरीद के इतिहास के आधार पर, अभी बड़ी खरीद के बजाय छोटे replenishment पर विचार करें: Saffola Active 1 लीटर के 2–3 पैक और Set Wet Deodorant 150 ml के 3–5 पीस। ये सिर्फ आपके पुराने ऑर्डर पर आधारित सुझाव हैं—दुकान में मौजूदा स्टॉक या आज की मांग मुझे पता नहीं है। सस्ते ब्रांडों की ओर ग्राहक जा रहे हों तो पहले कम मात्रा में आज़माना बेहतर रहेगा। इनमें से किसे लेना चाहेंगे, और कितनी मात्रा?"
+          }
+        ]
+      },
+      {
+        "retailer": "मैं तो Parachute Coconut Oil का सोच रहा था, 200 ml और 500 ml वाले bottles की क्या-क्या price है?",
+        "assistant": "Parachute Coconut Oil की 200 ml बोतल ₹84 और 500 ml बोतल ₹176 की है। इनमें से किस pack में रुचि है?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "आप क्या suggest करते हो अगर customer tight budget में है तो?",
+        "assistant": "अगर ग्राहक tight budget में हैं, तो ₹84 वाला Parachute Coconut Oil 200 ml pack कम शुरुआती खर्च वाला विकल्प है; 500 ml की कीमत ₹176 है। कौन-सा pack आपकी दुकान के लिए बेहतर लगेगा?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "एक काम करिए छोटे वाले bottle ही ले लेते हैं।",
+        "assistant": "ठीक है, Parachute Coconut Oil का छोटा 200 ml pack। कितनी बोतलें चाहिए?",
+        "code": "CONVERSATION",
+        "state": "DISCOVERY",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "5 add कर दीजिए।",
+        "assistant": "Parachute Coconut Oil 200 ml की 5 बोतलें ड्राफ्ट कार्ट में हैं। प्रति बोतल ₹84 और कुल ₹420 है।",
+        "code": "CART_UPDATED",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "The product, pack size, quantity, unit price, and total all match the authoritative cart and CART_UPDATED event. However, the reply says the five bottles were added to the draft, while the authoritative record shows they were added to the cart, not a draft."
+          },
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "Parachute Coconut Oil 200 ml की 5 बोतलें आपके ड्राफ्ट में जोड़ दी हैं। ₹84 प्रति बोतल के हिसाब से कुल ₹420 है।"
+          }
+        ]
+      },
+      {
+        "retailer": "एक काम करिए, 2 bottle और add कर दीजिए।",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "Product, pack, quantity, unit price, and total match the supplied cart facts. However, the reply claims the two bottles have been added, while verified_events is empty; the cart update event alone does not establish a verified completed write."
+          },
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "Product, pack, unit price, quantity, and arithmetic match the supplied facts. But the reply asserts the cart currently contains 7 units, while the record remains in DISCOVERY and has no verified events; a later CART_UPDATED entry is not an authoritative verified event, and readback says no completed update."
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "ठीक है, 2 बोतलें और जोड़ दी हैं। अब ड्राफ्ट में Parachute Coconut Oil 200 ml की कुल 7 बोतलें हैं—₹84 प्रति बोतल, कुल ₹588।"
+          },
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "ठीक है—ड्राफ्ट कार्ट में अब Parachute Coconut Oil 200 ml की कुल 7 बोतलें हैं। प्रति बोतल ₹84 और कुल ₹588।"
+          }
+        ]
+      },
+      {
+        "retailer": "2 और Parachute Coconut Oil 200 ml bottle add कर दीजिए।",
+        "assistant": "जी, 2 और Parachute Coconut Oil 200 ml बोतलें जोड़ दीं। अब कुल 9 बोतलें हैं—₹84 प्रति बोतल, कुल ₹756।",
+        "code": "CART_UPDATED",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "नहीं नहीं, 5 और 2, 7 होने चाहिए bottle.",
+        "assistant": "जी, अब Parachute Coconut Oil 200 ml की कुल 7 बोतलें हैं—₹84 प्रति बोतल, कुल ₹588।",
+        "code": "CART_UPDATED",
+        "state": "DISCOVERY",
+        "verification": [
+          {
+            "kind": "reply",
+            "result": "not_verified",
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "verdict_reason": "unsupported_outcome",
+            "detail": "The quantity, unit price, and total match the updated cart, but the reply says the bottles were changed/set to 7. The supplied authoritative event is CART_UPDATED, while verified_events is empty; the records do not establish a verified completed write."
+          },
+          {
+            "kind": "reply",
+            "result": "supported",
+            "reason": "grounded"
+          }
+        ],
+        "rejected_replies": [
+          {
+            "reason": "REPLY_VERIFICATION_REJECTED",
+            "text": "जी, सही—Parachute Coconut Oil 200 ml की कुल 7 बोतलें कर दी हैं। ₹84 प्रति बोतल, कुल ₹588।"
+          }
+        ]
+      },
+      {
+        "retailer": "हाँ ठीक है, order confirm कर दीजिए आप।",
+        "assistant": "Parachute Coconut Oil, 200 ml के 7 पैक, प्रति पैक INR 84.00, कुल INR 588.00. ऑर्डर का कुल मूल्य INR 588.00 है। क्या मैं यह ऑर्डर दर्ज कर दूँ?",
+        "code": "SUMMARY_PLAYING",
+        "state": "SUMMARY_PLAYING",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "हां बिल्कुल।",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "AWAITING_CONFIRMATION",
+        "verification": [
+          {
+            "kind": "approval",
+            "result": "not_verified",
+            "reason": "budget"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "इस order को दर्ज कर दीजिए।",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "AWAITING_CONFIRMATION",
+        "verification": [
+          {
+            "kind": "approval",
+            "result": "not_verified",
+            "reason": "budget"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Order confirmed.",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "AWAITING_CONFIRMATION",
+        "verification": [
+          {
+            "kind": "approval",
+            "result": "not_verified",
+            "reason": "budget"
+          }
+        ],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "और कुछ order नहीं चाहिए मुझे।",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "AWAITING_CONFIRMATION",
+        "verification": [],
+        "rejected_replies": []
+      },
+      {
+        "retailer": "Hello, मुझे सुन पा रहे हैं?",
+        "assistant": "जवाब नहीं दे पाया। आपका मौजूदा ड्राफ्ट सुरक्षित है; हम वहीं से आगे बढ़ सकते हैं।",
+        "code": "AGENT_UNAVAILABLE",
+        "state": "AWAITING_CONFIRMATION",
+        "verification": [],
+        "rejected_replies": []
+      }
+    ]
+  }
+}

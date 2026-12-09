@@ -60,9 +60,15 @@ class BusinessTools:
             s=self.engine._session(conn,token,private=not allow_unverified)
             if s['state']=='CLOSED':
                 raise OrderError('SESSION_CLOSED','Session is closed')
-            ticket='TKT-'+uuid4().hex
-            conn.execute('INSERT INTO escalations VALUES (?,?,?,?,?,?,?)',(ticket,s['session_id'],s['retailer_id'],kind,detail[:300],'simulated_open',self.engine.clock.now().isoformat()))
-            return self._finish(conn,s,'escalated',{'ticket_id':ticket,'reason':kind,'status':'simulated_open'})
+            existing=conn.execute('SELECT ticket_id,detail FROM escalations WHERE session_id=? AND kind=? AND status=? ORDER BY created_at LIMIT 1',(s['session_id'],kind,'simulated_open')).fetchone()
+            ticket=existing['ticket_id'] if existing else 'TKT-'+uuid4().hex
+            if not existing:
+                conn.execute('INSERT INTO escalations VALUES (?,?,?,?,?,?,?)',(ticket,s['session_id'],s['retailer_id'],kind,detail[:300],'simulated_open',self.engine.clock.now().isoformat()))
+            elif detail[:300]!=existing['detail']:
+                conn.execute('UPDATE escalations SET detail=? WHERE ticket_id=?',((existing['detail']+'; '+detail)[:300],ticket))
+            payload={'kind':'escalated','ticket_id':ticket,'reason':kind,'status':'simulated_open','terminal':False}
+            self.engine._audit(conn,s,'ticket_recorded',{**payload,'retailer_statement':detail[:300],'reused':bool(existing)})
+            return payload
 
     def callback(self,token: str,at: datetime,source_input_id: str) -> dict:
         if at.utcoffset()!=timedelta(hours=5,minutes=30) or at<=self.engine.clock.now():
@@ -87,9 +93,22 @@ class BusinessTools:
             self.engine._outbound(s)
             if s['state']=='CLOSED':
                 raise OrderError('SESSION_CLOSED','Session is closed')
-            insight='INS-'+uuid4().hex
-            conn.execute('INSERT INTO insights VALUES (?,?,?,?,?)',(insight,s['session_id'],s['retailer_id'],detail[:300],self.engine.clock.now().isoformat()))
-            return self._finish(conn,s,'insight',{'insight_id':insight})
+            existing=conn.execute('SELECT insight_id FROM insights WHERE session_id=? AND detail=?',(s['session_id'],detail[:300])).fetchone()
+            insight=existing[0] if existing else 'INS-'+uuid4().hex
+            if not existing:
+                conn.execute('INSERT INTO insights VALUES (?,?,?,?,?)',(insight,s['session_id'],s['retailer_id'],detail[:300],self.engine.clock.now().isoformat()))
+            payload={'kind':'insight','insight_id':insight,'source':'retailer','independently_verified':False,'terminal':False}
+            self.engine._audit(conn,s,'insight_recorded',payload)
+            return payload
+
+    def events(self,token):
+        with connection(self.engine.database) as conn:
+            s=self.engine._session(conn,token,private=False)
+            tickets=[{'kind':'escalated',**dict(row),'terminal':False} for row in conn.execute(
+                'SELECT ticket_id,kind AS reason,status FROM escalations WHERE session_id=? ORDER BY created_at',(s['session_id'],))]
+            insights=[{'kind':'insight',**dict(row),'source':'retailer','independently_verified':False,'terminal':False} for row in conn.execute(
+                'SELECT insight_id,detail FROM insights WHERE session_id=? ORDER BY created_at',(s['session_id'],))]
+            return tickets+insights
 
     def cross_sell(self,token: str) -> dict | None:
         return self.statistics.cross_sell(token)

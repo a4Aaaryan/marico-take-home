@@ -1,4 +1,4 @@
-"""One Edge journey: native Tamil, language switching and a captured order.
+"""One Edge journey: Tamil, ticket/insight detours, order and budget-safe opt-out.
 
 Entirely offline: fake microphone/STT, scripted LLM/verifier, TTS forbidden.
 This checks integration, not model understanding or pronunciation.
@@ -64,9 +64,29 @@ def main():
                 page.wait_for_function("() => document.querySelector('#language-badge').textContent === 'English'"); ready(page)
                 assert 'Shall I record this order?' in page.locator('#conversation').inner_text()
                 report['checks']['new_displayed_financial_review_after_switch']=True
+                m.queue=[[call('escalate',kind='commercial_request')],'A simulated discount request is recorded. We can continue at the current prices.']
+                record(page,voice,'Please ask a representative about a discount.'); ready(page)
+                assert 'TKT-' in page.locator('#outcome-detail').inner_text()
+                assert page.locator('#call-badge').inner_text()=='Awaiting confirmation'
+                m.queue=[[call('record_insight')],'Your reported feedback is recorded. The order remains available for review.']
+                record(page,voice,'Customers here say competing oil is cheaper.'); ready(page)
+                assert 'INS-' in page.locator('#outcome-detail').inner_text()
+                # A fresh review removes any ambiguity about the detour question.
+                m.queue=[[call('prepare_order_summary')]]
+                record(page,voice,'Please show the final order review again.'); ready(page)
                 m.queue=[[call('confirm_order',assent='affirmative')],'Your order is recorded.']
                 record(page,voice,'Yes, record this exact reviewed order.'); ready(page)
                 assert scalar(c,'SELECT COUNT(*) FROM orders')==1
+                assert 'TKT-' in page.locator('#outcome-detail').inner_text() and 'INS-' in page.locator('#outcome-detail').inner_text()
+                report['checks']['non_terminal_ticket_and_insight_survive_capture']=True
+                before=len(m.seen)
+                for token in c._agent_requests: c._agent_requests[token]=m.settings.max_requests_per_call
+                page.locator('#opt-out').click()
+                page.wait_for_function("() => document.querySelector('#activity').textContent === 'Call ended'")
+                assert scalar(c,'SELECT COUNT(*) FROM orders')==1
+                assert scalar(c,"SELECT COUNT(*) FROM audit_events WHERE kind='do_not_call_updated'")==1
+                assert len(m.seen)==before
+                report['checks']['budget_exhausted_optout_without_llm_or_duplicate_write']=True
                 page.locator('details').filter(has=page.locator('#download-review')).evaluate('(node)=>{node.open=true;}')
                 with page.expect_download() as download:
                     page.locator('#download-review').click()
@@ -74,16 +94,17 @@ def main():
                 assert data['language']=='Tamil'
                 assert any(entry.get('detected_language')=='Tamil' and entry.get('language_probability')==0.91 for entry in data['entries'])
                 assert any(entry.get('language')=='English' and entry.get('preferred_language')=='Tamil' for entry in data['entries'])
+                assert data['entries'][-1]['termination_reason']=='do_not_call'
                 report['checks']['unicode_transcript_detection_and_switch_export']=True
                 report['checks']['order_once_with_no_tts']=True
-                page.locator('#end').click(); context.close(); browser.close()
+                context.close(); browser.close()
             m.client.close()
         assert not report['console_errors']
         report['passed']=True
     except Exception as exc:
         report.update(passed=False,error=f'{type(exc).__name__}: {exc}'); raise
     finally:
-        (root/'results'/'multilingual_browser.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        (root/'results'/'live_call_recovery_browser.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
         print(json.dumps(report,indent=2))
 
 

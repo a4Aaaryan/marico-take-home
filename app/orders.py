@@ -136,7 +136,9 @@ class OrderEngine:
         with connection(self.database) as conn:
             s = self._session(conn, token)
             self._active(s)
-            return [dict(r) for r in conn.execute("SELECT p.sku_id,p.brand,p.name,p.pack_size,p.selling_unit,p.billing_price_paise,p.moq_units,i.available_units FROM products p JOIN inventory i USING(sku_id) WHERE i.distributor_id=? ORDER BY p.sku_id", (s["distributor_id"],))]
+            rows=[dict(r) for r in conn.execute("SELECT p.sku_id,p.brand,p.name,p.pack_size,p.selling_unit,p.billing_price_paise,p.moq_units,p.data_json,i.available_units FROM products p JOIN inventory i USING(sku_id) WHERE i.distributor_id=? ORDER BY p.sku_id", (s["distributor_id"],))]
+            for row in rows: row['category']=json.loads(row.pop('data_json')).get('Category','')
+            return rows
 
     def _cart(self, conn, session_id: str) -> Cart:
         version = conn.execute("SELECT version FROM drafts WHERE session_id=?", (session_id,)).fetchone()[0]
@@ -148,7 +150,7 @@ class OrderEngine:
             conn.execute("BEGIN")
             return self._cart(conn, self._session(conn, token)["session_id"])
 
-    def edit_cart(self, token: str, edit: CartEdit) -> Cart:
+    def edit_cart(self, token: str, edit: CartEdit, *, source_input_id=None) -> Cart:
         if not isinstance(edit, CartEdit):
             raise TypeError("Use a validated CartEdit")
         error = None
@@ -165,6 +167,7 @@ class OrderEngine:
                 if edit.unit not in {"sellable_unit",product["selling_unit"]}:
                     raise OrderError("UNIT_CLARIFICATION_REQUIRED", "Confirm quantity in the selected SKU's sellable units; box/litre conversions are not inferred")
                 old = conn.execute("SELECT quantity FROM draft_lines WHERE session_id=? AND sku_id=?", (s["session_id"],edit.sku_id)).fetchone()
+                before_version=self._cart(conn,s['session_id']).version
                 if edit.operation == "remove":
                     if not old:
                         raise OrderError("ITEM_NOT_IN_CART", "This SKU is not in the draft")
@@ -177,7 +180,15 @@ class OrderEngine:
                         raise OrderError("INSUFFICIENT_STOCK", f"Only {product['available_units']} sellable units are available")
                     conn.execute("INSERT INTO draft_lines VALUES (?,?,?,?) ON CONFLICT(session_id,sku_id) DO UPDATE SET quantity=excluded.quantity,unit_price_paise=excluded.unit_price_paise", (s["session_id"],edit.sku_id,quantity,product["billing_price_paise"]))
                 conn.execute("UPDATE drafts SET version=version+1 WHERE session_id=?", (s["session_id"],))
-                self._audit(conn, s, "cart_edited", edit.model_dump())
+                updated=self._cart(conn,s['session_id'])
+                self._audit(conn,s,'cart_edited',{
+                    'mutation_id':uuid4().hex,'event':'CART_UPDATED','source_input_id':source_input_id,
+                    **edit.model_dump(),'product_name':product['name'],'pack_size':product['pack_size'],
+                    'previous_quantity':old['quantity'] if old else 0,'requested_quantity':edit.quantity,
+                    'new_quantity':0 if edit.operation=='remove' else quantity,
+                    'unit_price_paise':product['billing_price_paise'],
+                    'cart_version_before':before_version,'cart_version':updated.version,
+                    'cart_total_paise':updated.total_paise,'order_committed':False})
             except OrderError as exc:
                 error = exc
                 self._audit(conn, s, "cart_edit_rejected", {"code":exc.code})
@@ -354,4 +365,28 @@ class OrderEngine:
     def session_state(self, token: str) -> dict:
         with connection(self.database) as conn:
             s = self._session(conn,token,private=False)
-            return {"session_id":s["session_id"],"state":s["state"],"verified":bool(s["verified"]),"permission":bool(s["permission"]),'mode':s['mode'] if 'mode' in s.keys() else 'outbound'}
+            return {"session_id":s["session_id"],"state":s["state"],"verified":bool(s["verified"]),"permission":bool(s["permission"]),'closed_reason':s['closed_reason'],'mode':s['mode'] if 'mode' in s.keys() else 'outbound'}
+
+    def mutation_receipts(self,token,*,source_input_id=None):
+        """Durable own-session receipts, committed atomically with each edit."""
+        with connection(self.database) as conn:
+            s=self._session(conn,token)
+            values=[json.loads(row[0]) for row in conn.execute(
+                "SELECT payload_json FROM audit_events WHERE session_id=? AND kind='cart_edited' ORDER BY event_id",(s['session_id'],))]
+        return [value for value in values if value.get('mutation_id') and (source_input_id is None or value.get('source_input_id')==source_input_id)]
+
+    def recovered_mutations(self,token):
+        with connection(self.database) as conn:
+            s=self._session(conn,token)
+            recovered,resolved=set(),set()
+            for row in conn.execute("SELECT kind,payload_json FROM audit_events WHERE session_id=? AND kind IN ('mutation_ack_recovered','increment_reconciled')",(s['session_id'],)):
+                payload=json.loads(row['payload_json'])
+                (recovered if row['kind']=='mutation_ack_recovered' else resolved).update(payload['mutation_ids'])
+        latest={value['sku_id']:value for value in self.mutation_receipts(token)}
+        return [value for value in latest.values() if value['mutation_id'] in recovered-resolved]
+
+    def record_mutation_status(self,token,kind,receipts):
+        if kind not in {'mutation_ack_recovered','increment_reconciled'}: raise ValueError('Unknown mutation status')
+        with self._transaction() as conn:
+            s=self._session(conn,token)
+            self._audit(conn,s,kind,{'mutation_ids':[value['mutation_id'] for value in receipts]})

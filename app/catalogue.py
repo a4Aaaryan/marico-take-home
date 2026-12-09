@@ -74,6 +74,37 @@ def resolve_products(hint: str, products: list[dict]) -> list[dict]:
     return candidates
 
 
+def search_products(queries,products):
+    """Read-only unions; exact mutation resolution above remains restrictive."""
+    found,unresolved={},[]
+    for query in queries or ['']:
+        n=normalise(query)
+        sizes=set(packs(query))
+        # Remove only read-query pack constraints; reapply them as a union.
+        base=re.sub(r'\b\d+\s*(?:ml|litre|kg|g)\b','',n)
+        brands=[brand for brand in ('parachute','saffola','livon','nihar','set wet') if brand in n]
+        ids=re.findall(r'\bp\d{3}\b',n)
+        if ids:
+            matches=[p for p in products if p['sku_id'].lower() in ids]
+        elif len(brands)>1:
+            matches=[p for p in products if normalise(p['brand']) in brands]
+            if sizes: matches=[p for p in matches if any(size in sizes for size in packs(p['pack_size']))]
+        else:
+            matches=resolve_products(base,products) if base.strip() else products
+            if not matches and not n: matches=products
+            if not matches and not brands and not sizes:
+                words=set(re.findall(r'\w+',n))
+                matches=[p for p in products if words & set(re.findall(r'\w+',normalise(p.get('category',''))))]
+            base_matches=matches
+            if sizes: matches=[p for p in matches if any(size in sizes for size in packs(p['pack_size']))]
+        candidates=matches
+        if not matches:
+            candidates=(base_matches if len(brands)<=1 and not ids else []) or [p for p in products if normalise(p['brand']) in brands][:6]
+            unresolved.append({'query':query,'reason':'no_catalogue_match','catalogue_candidates':candidates})
+        found.update((p['sku_id'],p) for p in matches)
+    return list(found.values()),unresolved
+
+
 def quantity_and_unit(text: str) -> tuple[int | None,str,str]:
     """Return quantity, unit, and product hint with quantity-volume removed.
 

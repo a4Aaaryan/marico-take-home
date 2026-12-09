@@ -1,0 +1,52 @@
+{
+  "checkpoint_date": "2026-12-09",
+  "scope": "Offline only: original uploaded utterances and rejected replies/verdicts, scripted actor/verifier; integration and recovery contracts, not live semantic accuracy.",
+  "paid_api_requests": 0,
+  "api_spend_usd": 0,
+  "tts_enabled": false,
+  "implementation_files": [
+    "app/orders.py", "app/agent.py", "app/agent_loop.py", "app/agent_ack.py",
+    "app/agent_reply.py", "app/agent_tools.py", "app/agent_verification.py",
+    "app/business_tools.py", "app/catalogue.py", "app/conversation.py",
+    "app/localization.py", "app/recovery_messages.py", "app/settings.py", "config.json",
+    "app/web.py", "app/web_protocol.py", "app/static/app.js", "app/static/index.html", "app/static/review.js"
+  ],
+  "focused_checks": {
+    "original_call_regressions_passed": 10,
+    "existing_approval_language_and_privacy_checks_passed": 13,
+    "total_passed": 23,
+    "final_failures": 0,
+    "files": ["tests/test_live_regressions.py", "tests/test_relationship_safety.py", "tests/test_multilingual.py", "tests/test_inbound.py"],
+    "coverage": ["16-turn Kirana replay and 5+2=7", "retry versus genuine increment", "multi-item and partial acknowledgement", "draft is not an order", "5 ml versus 500 ml evidence", "retailer attribution and comparisons", "non-terminal ticket and insight through capture", "conditional and detour approval refusal", "two-request approval and zero-request budget recovery", "Hindi and Tamil integration", "stock rejection", "language/proposal renewal", "identity/privacy and inbound read-only"]
+  },
+  "browser": {
+    "evidence": "results/live_call_recovery_browser.json",
+    "journeys": 1,
+    "checks_passed": 6,
+    "scope": "Actual Edge; scripted model/verifier, fake microphone and Tamil STT, TTS forbidden; ticket/insight survive order and opt-out works after budget exhaustion."
+  },
+  "additional_checks": ["Python compilation", "git diff --check"],
+  "api_request_changes": {
+    "normal_successful_approval": "2 requests instead of 4: actor plus mandatory independent approval check; backend acknowledges the durable write",
+    "cart_or_catalogue_rejection_recovery": "No model repair when authoritative mutation recovery or known catalogue clarification is available",
+    "verification_context": "Compact current facts, current utterance and last six exchanges; no full nested account/session dump",
+    "reads": "Batch product queries in one tool result; no per-utterance classifier or translation call added",
+    "call_limit": "AIRouter 100 requests, configurable upper bound 200; normal turn cap 4 plus one bounded repair-verification request",
+    "safe_controls": "Stop, End, explicit opt-out and own-session status require no LLM request"
+  },
+  "database": {
+    "migration_required": false,
+    "reset_performed": false,
+    "storage": "Enriched existing cart_edited audit JSON; existing escalation/insight tables; legacy audit entries without receipts skipped safely"
+  },
+  "remaining_limits": [
+    "No live API or human language/pronunciation acceptance at this checkpoint",
+    "Same-model isolated semantic verification can make correlated mistakes",
+    "Selective mode can miss unannotated commercial claims in otherwise ordinary replies without commercial context",
+    "Increment intent and native number words still require model interpretation; uncertain recovered increments need clarification",
+    "Unresolved tickets are grouped per session and request kind; records and handoffs remain simulated",
+    "No forecast, discount or delivery authority was added",
+    "Request counts bound calls, not dollar spend; gateway-reported costs and account credit controls remain necessary"
+  ],
+  "manual_retest": "DEMO_RUNBOOK.md: Live-test recovery retest, 9 December"
+}

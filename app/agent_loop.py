@@ -14,7 +14,7 @@ from app.orders import OrderError
 from app.providers import ProviderUnavailable
 from app.agent_verification import verify_approval, verify_reply
 from app.semantic import approval_agrees
-from app.agent_ack import transaction_ack
+from app.agent_ack import transaction_ack,cart_ack,catalogue_ack
 from app.agent_confirmation import approval_context, confirmation_target, record_confirmation, proposal_wording, PROPOSALS
 
 
@@ -47,6 +47,15 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     completed = {}
     account_supplied = False
     used, tool_calls_used, verification_log = 0, 0, []
+    starting_requests=c._agent_requests.get(token,0)
+    mutations,unresolved,catalogue_unresolved=[],[],[]
+    conversation_evidence={
+        'current_utterance':{'text':text,'source':'retailer','independently_verified':False},
+        'previous_exchanges':[{'role':item['role'],'text':item.get('text','')[:650],
+            'source':'retailer' if item['role']=='retailer' else 'prior_assistant_not_commercial_authority',
+            'independently_verified':False} for item in c._dialogue_history.get(token,[])[-6:]],
+        'confirmation':{key:value for key,value in c._agent_memory.get(token,{}).get('confirmation',{}).items()
+                        if key in {'scope','prompt','intervened','last_exchange'}}}
     base_limit = agent.settings.max_requests_per_turn
     hard_limit = min(5,base_limit + agent.settings.max_repair_requests_per_turn)
     commercial_turn = state['state']==State.AWAITING_CONFIRMATION or token in c._agent_post_order
@@ -79,7 +88,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                        'DO_NOT_CALL','ESCALATED'} for item in trace)
         if commercial_turn or critical or (proposal and (proposal.claims or proposal.commercial_claims)):
             try:
-                verdict = verify_reply(request,wording,bank,facts,c.engine.session_state(token))
+                verdict = verify_reply(request,wording,bank,facts,c.engine.session_state(token),conversation=conversation_evidence)
             except ProviderUnavailable as exc:
                 verification_log.append({'kind':'reply','result':'not_verified','reason':exc.code,
                     'verdict_reason':exc.details.get('reason'),'detail':diagnostic_text(str(exc.details.get('detail') or ''))})
@@ -100,6 +109,11 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         result['dialogue']['verification_triggered_by_context'] = commercial_turn
         result['dialogue']['verification'] = verification_log
         result['dialogue']['language_decision']=language_decision
+        result['dialogue']['model_called']=used>0
+        result['mutation_receipts']=list(mutations)
+        result['unresolved_operations']=list(unresolved)
+        result['request_budget']={'used':starting_requests+used,'limit':agent.settings.max_requests_per_call,
+            'remaining':max(0,agent.settings.max_requests_per_call-starting_requests-used),'approval_requests_required':2}
         result['dialogue']['unannotated_claims_independently_checked'] = any(
             item['kind']=='reply' and item['result']=='supported' for item in verification_log)
         return result
@@ -110,6 +124,9 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         return result
 
     try:
+        remaining=agent.settings.max_requests_per_call-starting_requests
+        if remaining<=0 or (remaining<2 and (target['state']==State.AWAITING_CONFIRMATION or target['pending'].get('kind') in {'callback','preference'})):
+            raise ProviderUnavailable('CALL_REQUEST_LIMIT' if remaining<=0 else 'VERIFICATION_BUDGET_EXHAUSTED')
         for index in range(hard_limit):
             available = declarations()
             current = c.engine.session_state(token)
@@ -154,6 +171,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                                     'INVALID_REPLY_LENGTH','INVALID_REPLY_FORMAT','REPLY_VERIFICATION_REJECTED'}
                     if reason not in local_errors:
                         raise
+                    if mutations or unresolved or catalogue_unresolved:
+                        raise ProviderUnavailable(reason)
                     if repair_used or used + 2 > hard_limit:
                         raise ProviderUnavailable(reason)
                     repair_used = True
@@ -176,6 +195,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     audit_wording(wording)
                 except ProviderUnavailable as exc:
                     rejected.append({'reason':exc.code,'text':diagnostic_text(wording)})
+                    if mutations or unresolved or catalogue_unresolved:
+                        raise
                     if exc.code!='REPLY_VERIFICATION_REJECTED' or repair_used or used+2>hard_limit:
                         raise
                     repair_used=response_only=True
@@ -226,7 +247,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                                         if name=='confirm_order' else pending.get('kind') in {'callback','preference'})
                         if name in {'confirm_order','confirm_proposal'} and args.assent=='affirmative' and valid_target:
                             call_remaining = agent.settings.max_requests_per_call-c._agent_requests.get(token,0)
-                            if min(base_limit-used,call_remaining,agent.settings.max_tools_per_turn-tool_calls_used) < 3:
+                            if min(base_limit-used,call_remaining,agent.settings.max_tools_per_turn-tool_calls_used) < 1:
                                 verification_log.append({'kind':'approval','result':'not_verified','reason':'budget'})
                                 raise ProviderUnavailable('VERIFICATION_BUDGET_EXHAUSTED')
                             try:
@@ -256,6 +277,9 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                         if name not in READS:
                             completed[key] = data
                     code = result['code'] if result else data.get('error','OK')
+                    if data.get('mutation') and not any(item['mutation_id']==data['mutation']['mutation_id'] for item in mutations):
+                        mutations.append(data['mutation'])
+                    catalogue_unresolved.extend(data.get('unresolved_queries',[]))
                     commercial_turn |= name in {'get_products','get_account_overview','get_cart','get_order_receipt',
                                                 'edit_cart','get_offer','propose_callback','propose_preference'} or 'account' in data or code in {'CALLBACK_PROPOSED','PREFERENCE_PROPOSED'}
                     data.pop('result',None)  # Legacy tool prose is never a dialogue instruction.
@@ -270,6 +294,12 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                         if code in {'SUMMARY_PLAYING','CORRECTED_SUMMARY'} and name=='prepare_order_summary':
                             trace.append({'tool':name,'code':code})
                             return finish(result,wording='backend')
+                        if code in {'ORDER_CAPTURED','CALLBACK_CONFIRMED','PREFERENCE_CONFIRMED','DO_NOT_CALL','CALL_ENDED'}:
+                            trace.append({'tool':name,'code':code})
+                            acknowledged=transaction_ack(c,token,result)
+                            acknowledged=finish(acknowledged,wording='backend_transaction_acknowledgement')
+                            acknowledged['dialogue'].update(authoritative_acknowledgement=True,backend_reason='successful_transaction_acknowledgement')
+                            return acknowledged
                         if name in BOUNDARY or (result['state']==State.CLOSED and not result.get('conversation_open')):
                             response_only = True
                     if code=='OK' and (name=='get_account_overview' or (name=='update_call_access' and 'account' in data)):
@@ -280,6 +310,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     field = '.'.join(map(str,exc.errors()[0]['loc'])) if isinstance(exc,ValidationError) else 'quantity' if 'QUANTITY' in code else 'request_status' if code=='CONDITIONAL_REQUEST' else 'evidence'
                     data = {'error':code,'field':field,'message':str(exc) if isinstance(exc,OrderError) else 'Correct the field using the declared schema; ask for missing information.'}
                     if name=='edit_cart':
+                        commercial_turn=True
+                        unresolved.append({'code':code,'product':args.product if args else text[:100],'status':'rejected_or_unresolved'})
                         c._cancel_if_needed(token)
                         if args and current['verified'] and current['permission'] and current['state'] != State.CLOSED:
                             from app.agent import product_facts,cart_facts
@@ -313,13 +345,22 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             metrics.append(exc.details['request_usage'])
         if language_decision and language_decision['language_only']:
             return recover_language(exc.code)
-        acknowledgement=transaction_ack(c,token,latest)
+        current=c.engine.session_state(token)
+        if current['verified'] and current['permission']:
+            mutations[:]=c.engine.mutation_receipts(token,source_input_id=input_id)
+        acknowledgement=transaction_ack(c,token,latest,mutations=mutations,unresolved=unresolved)
         if acknowledgement:
+            if mutations: c.engine.record_mutation_status(token,'mutation_ack_recovered',mutations)
             result=finish(acknowledgement,wording='backend_acknowledgement')
             result['dialogue'].update(authoritative_acknowledgement=True,response_error=exc.code,
                                      backend_reason='successful_transaction_acknowledgement')
             if repair_used:
                 result['dialogue']['repair_outcome']='backend_acknowledged'
+            return result
+        clarification=catalogue_ack(c,token,catalogue_unresolved) if catalogue_unresolved else cart_ack(c,token,[],unresolved) if unresolved else None
+        if clarification:
+            result=finish(clarification,wording='backend_clarification')
+            result['dialogue'].update(response_error=exc.code,backend_reason='grounded_clarification_recovery')
             return result
         if (not wrote and not verification_log and target['state']!=State.AWAITING_CONFIRMATION
             and target['pending'].get('kind') not in {'callback','preference'}
@@ -341,9 +382,13 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         # error occurs. Never expose the exception or attempt the write again.
         if language_decision and language_decision['language_only']:
             return recover_language('RESPONSE_GENERATION_FAILED')
-        acknowledgement=transaction_ack(c,token,latest)
+        current=c.engine.session_state(token)
+        if current['verified'] and current['permission']:
+            mutations[:]=c.engine.mutation_receipts(token,source_input_id=input_id)
+        acknowledgement=transaction_ack(c,token,latest,mutations=mutations,unresolved=unresolved)
         if acknowledgement is None:
             raise
+        if mutations: c.engine.record_mutation_status(token,'mutation_ack_recovered',mutations)
         result=finish(acknowledgement,wording='backend_acknowledgement')
         result['dialogue'].update(authoritative_acknowledgement=True,response_error='RESPONSE_GENERATION_FAILED',
                                  backend_reason='successful_transaction_acknowledgement')

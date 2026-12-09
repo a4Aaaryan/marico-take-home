@@ -60,7 +60,7 @@ def test_simultaneous_claim_can_open_only_one_call(inbound):
 
 def test_identity_and_permission_precede_all_inquiries(inbound):
     c=inbound
-    opened=c.start_inbound(c.inbound.issue('DEMO-0063')['account_token']); token=opened['token']
+    opened=c.start_inbound(c.inbound.issue('DEMO-0063')['account_token'],language='English'); token=opened['token']
     assert opened['inquiry'] is None and opened['memories']==[]
     assert c.turn(token,'Price P001')['code']=='VERIFY_IDENTITY'
     permission=c.turn(token,'yes')

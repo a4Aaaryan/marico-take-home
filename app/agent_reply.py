@@ -9,7 +9,7 @@ from app.providers import ProviderUnavailable
 from app.languages import FACT_LABELS
 
 
-EVENTS = {'ORDER_CAPTURED':'order_captured', 'CALLBACK_CONFIRMED':'callback_booked',
+EVENTS = {'CART_UPDATED':'cart_updated','CORRECTED_SUMMARY':'cart_updated','ORDER_CAPTURED':'order_captured', 'CALLBACK_CONFIRMED':'callback_booked',
           'PREFERENCE_CONFIRMED':'preference_saved', 'ESCALATED':'escalation_recorded',
           'DO_NOT_CALL':'opted_out', 'INSIGHT_RECORDED':'insight_recorded', 'CALL_ENDED':'call_ended'}
 
@@ -25,7 +25,7 @@ def reply_facts(facts, language='English'):
                 visit(item)
         elif isinstance(value, dict):
             events.update(value.get('verified_events', []))
-            if value.get('event') in EVENTS:
+            if value.get('event') in EVENTS and (EVENTS[value['event']]!='cart_updated' or (value.get('current_turn') and value.get('mutation'))):
                 events.add(EVENTS[value['event']])
             sku, name, pack = value.get('sku_id'), value.get('name', value.get('product_name')), value.get('pack_size')
             if sku and name and pack:
