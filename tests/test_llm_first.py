@@ -40,7 +40,7 @@ def test_polite_if_and_earlier_correction_but_do_not_override_semantics(agent_ca
         [call('confirm_order',assent='affirmative')],
         [call('respond',text='Your order is captured. Anything else?',claims=['order_captured'])])
     assert result['code']=='ORDER_CAPTURED' and result['conversation_open']
-    assert m.seen_tools[-1]=={'respond'}
+    assert next(tools for tools in reversed(m.seen_tools) if tools not in ({'check_approval'},{'check_reply'}))=={'respond'}
     assert result['dialogue']['final_response_generated_by_llm']
     result=say(c,m,token,'Is delivery confirmed?', [call('get_order_receipt')],
         'Delivery is not confirmed; the order has only been captured.')
@@ -122,5 +122,5 @@ def test_recorded_pack_question_and_followup_keep_product_context(agent_call):
     assert result['cart']['lines'][0]['sku_id']=='P018' and result['cart']['lines'][0]['quantity']==15
     result=say(c,m,token,'Can we continue?',ProviderUnavailable('AIROUTER_HTTP_503'))
     assert 'repeat' not in result['reply'].lower()
-    assert c._agent_context(token)['last_question']=='There are now 15 bottles in your draft.'
+    assert c._agent_context(token)['last_question']==wording
     assert scalar(c,'SELECT COUNT(*) FROM orders')==0

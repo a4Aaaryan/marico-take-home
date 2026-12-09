@@ -60,7 +60,8 @@ def reply_facts(facts, language='English'):
 
 def model_facts(bank):
     """Compact evidence, without repeated prewritten customer sentences."""
-    return {key:bank[key] for key in ('values','verified_events')}
+    return {**{key:bank[key] for key in ('values','verified_events')},
+            'entities':{key.removesuffix('.identity'):value for key,value in bank['slots'].items() if key.endswith('.identity')}}
 
 
 def render_reply(proposal, facts):

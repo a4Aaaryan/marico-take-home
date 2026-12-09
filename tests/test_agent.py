@@ -30,10 +30,25 @@ class ScriptAgent(GeminiAgent):
     def __init__(self):
         super().__init__(GeminiSettings(local_fallback=False))
         self.queue, self.seen, self.seen_tools = [], [], []
+        self.verifier_queue = []
 
     def generate(self, messages, tools, system):
         self.seen.append(json.loads(json.dumps(messages)))
         self.seen_tools.append({tool['name'] for tool in tools})
+        if self.seen_tools[-1] in ({'check_approval'},{'check_reply'}):
+            # Scripted verifier, NOT an independent semantic accuracy claim.
+            if self.verifier_queue:
+                value = self.verifier_queue.pop(0)
+                if isinstance(value,Exception):
+                    raise value
+            elif self.seen_tools[-1]=={'check_approval'}:
+                payload=json.loads(messages[0]['parts'][0]['text'])
+                value={'decision':'approve','scope':payload['proposed_decision']['scope'],
+                       'matches_target':True,'reason':'Explicit scripted fixture verdict'}
+            else:
+                value={'supported':True,'reason':'grounded','detail':'Explicit scripted fixture verdict'}
+            name=next(iter(self.seen_tools[-1]))
+            return {'role':'model','parts':[call(name,**value)]}, {'tokens':{},'seconds':0}
         value = self.queue.pop(0) if self.queue else 'Understood. Is there anything else you need?' if self.seen_tools[-1]=={'respond'} else self.queue.pop(0)
         if isinstance(value, Exception):
             raise value
@@ -323,7 +338,7 @@ def test_callback_preference_approvals_and_inbound_writes_stay_separate(agent_ca
     assert denied['dialogue']['tools'][0]['code'] == 'INBOUND_READ_ONLY'
 
 
-def test_local_fallback_preserves_completed_readback_and_is_labelled(agent_call):
+def test_local_fallback_cannot_bypass_pending_approval_verification(agent_call):
     from app.dialogue_contracts import DialogueDecision
     c, m, token = agent_call
     ready(c, m, token)
@@ -332,14 +347,15 @@ def test_local_fallback_preserves_completed_readback_and_is_labelled(agent_call)
     class Local:
         name = 'local_llm'
         def decide(self, text, context):
-            return DialogueDecision()
+            pytest.fail('A pending approval must not enter the legacy transaction path')
         def phrase(self, text, context, response):
             return response['reply']
     m.fallback = Local()
     result = say(c, m, token, 'Are you still there?', ProviderUnavailable('GEMINI_HTTP_503'))
-    assert result['state'] == 'AWAITING_CONFIRMATION'
-    assert result['dialogue']['provider'] == 'local'
-    assert result['dialogue']['fallback_reason'] == 'GEMINI_HTTP_503'
+    assert result['state'] == 'DISCOVERY'
+    assert result['dialogue']['provider'] == 'gemini'
+    assert result['dialogue']['error'] == 'GEMINI_HTTP_503'
+    assert scalar(c,'SELECT COUNT(*) FROM orders')==0
 
 
 @pytest.mark.parametrize('error', ['GROQ_HTTP_429', 'GROQ_HTTP_503'])

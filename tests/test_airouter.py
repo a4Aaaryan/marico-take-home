@@ -76,7 +76,9 @@ def test_gateway_order_and_credit_failure_preserve_business_guards(workbook, tmp
         response('edit_cart',{'operation':'set','product':'P001','quantity':15,'evidence':'Send fifteen P001 bottles.'}),
         response('respond',{'text':'Your draft is updated. Shall I read it back?','claims':[]}),
         response('prepare_order_summary'),response('confirm_order',{'assent':'affirmative'}),
-        response('respond',{'text':'Your order is captured. Is there anything else you need?','claims':['order_captured']})]
+        response('check_approval',{'decision':'approve','scope':'current_order','matches_target':True,'reason':'Scripted approval'}),
+        response('respond',{'text':'Your order is captured. Is there anything else you need?','claims':['order_captured']}),
+        response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted authoritative receipt check'})]
     model = AIRouterAgent(AIRouterSettings(),client=httpx.Client(transport=httpx.MockTransport(
         lambda request:httpx.Response(200,json=queue.pop(0)))))
     c = make_controller(workbook,tmp_path/'gateway.sqlite3',model)

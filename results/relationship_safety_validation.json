@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "verification_mode": "selective, explicitly selected by user",
+  "unique_focused_cases_passed": 24,
+  "failures": 0,
+  "scope": "scripted conversation actors and verifiers; HTTP-mocked AIRouter/Groq journeys; no live semantic accuracy claim",
+  "coverage": ["entity/value versus actual prose", "plain text after consequential write", "conditional/corrective/negative/previously-corrected approval", "mixed-language quantity and detours", "malformed/unavailable/budget-limited verification", "legacy fallback bypass prevention", "callback/preference scopes", "corrected displayed review binding", "multi-item request and opt-out", "TTS-disabled transport"],
+  "checkpoints": {"initial_llm_first_and_text_transport": 7, "final_safety_callback_and_review": 15, "provider_http_journeys": 2, "legacy_fallback_guard": 1, "overlapping_review_case": 1},
+  "paid_api_requests": 0,
+  "new_api_cost_usd": 0,
+  "broad_regression_suite_run": false,
+  "development_rubrics": 11,
+  "held_out_rubrics": 12,
+  "live_held_out_acceptance_run": false,
+  "limitations": ["Selective checking cannot reliably catch every omitted claim in ordinary unannotated prose.", "Independent context uses the same configured model and may make correlated errors.", "Live multilingual semantics, response quality and added latency/cost require manual acceptance.", "All checks share existing caps; insufficient verification budget blocks commitment or suppresses unverified wording."]
+}

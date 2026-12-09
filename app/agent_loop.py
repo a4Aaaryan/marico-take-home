@@ -11,6 +11,8 @@ from app.agent_reply import reply_facts, render_reply, model_facts
 from app.contracts import State
 from app.orders import OrderError
 from app.providers import ProviderUnavailable
+from app.agent_verification import verify_approval, verify_reply
+from app.semantic import approval_agrees
 
 
 def diagnostic_text(text):
@@ -41,6 +43,36 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     latest, response_only, repair_used, wrote = None, False, False, False
     completed = {}
     account_supplied = False
+    used, tool_calls_used, verification_log = 0, 0, []
+
+    def request(messages, tools, system, purpose='conversation'):
+        nonlocal used, tool_calls_used
+        if used >= agent.settings.max_requests_per_turn:
+            raise ProviderUnavailable('TURN_REQUEST_LIMIT')
+        count = c._agent_requests.get(token,0)
+        if count >= agent.settings.max_requests_per_call:
+            raise ProviderUnavailable('CALL_REQUEST_LIMIT')
+        used += 1
+        c._agent_requests[token] = count + 1
+        content, usage = agent.generate(messages,tools,system)
+        metrics.append({**usage,'purpose':purpose})
+        tool_calls_used += sum('functionCall' in part for part in content.get('parts',[]))
+        if tool_calls_used > agent.settings.max_tools_per_turn:
+            raise ProviderUnavailable('TURN_TOOL_LIMIT')
+        return content
+
+    def audit_wording(wording, proposal=None):
+        # User-selected selective mode: ordinary replies have no verifier call.
+        # Known consequential writes are checked even if annotations are omitted.
+        critical = any(item['code'] in {'ORDER_CAPTURED','CALLBACK_CONFIRMED','PREFERENCE_CONFIRMED',
+                       'DO_NOT_CALL','ESCALATED'} for item in trace)
+        if critical or (proposal and (proposal.claims or proposal.commercial_claims)):
+            try:
+                verdict = verify_reply(request,wording,bank,facts,c.engine.session_state(token))
+            except ProviderUnavailable as exc:
+                verification_log.append({'kind':'reply','result':'not_verified','reason':exc.code})
+                raise
+            verification_log.append({'kind':'reply','result':'supported','reason':verdict['reason']})
 
     def finish(response, wording=None, error=None):
         result = c._agent_finish(token,text,response,trace,metrics,started,wording=wording,error=error)
@@ -49,17 +81,18 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         result['dialogue']['repair_attempted'] = repair_used
         result['dialogue']['repair_outcome'] = ('failed' if error else 'response_generated') if repair_used else None
         result['dialogue']['claim_annotations'] = 'backend' if wording else 'structured'
+        result['dialogue']['verification_mode'] = 'selective'
+        result['dialogue']['request_attempts'] = used
+        result['dialogue']['verification'] = verification_log
+        result['dialogue']['unannotated_claims_independently_checked'] = any(
+            item['kind']=='reply' and item['result']=='supported' for item in verification_log)
         return result
 
     try:
         for index in range(agent.settings.max_requests_per_turn):
-            count = c._agent_requests.get(token,0)
-            if count >= agent.settings.max_requests_per_call:
-                raise ProviderUnavailable('CALL_REQUEST_LIMIT')
-            c._agent_requests[token] = count + 1
             available = declarations()
             current = c.engine.session_state(token)
-            if response_only or index == agent.settings.max_requests_per_turn - 1:
+            if response_only or used >= agent.settings.max_requests_per_turn - 1:
                 available = [tool for tool in available if tool['name']=='respond']
             elif token in c._agent_post_order:
                 available = [tool for tool in available if tool['name'] in {'respond','get_order_receipt','end_call','opt_out','set_language'}]
@@ -67,20 +100,22 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 available = [tool for tool in available if tool['name'] in {'respond','update_call_access','propose_callback','confirm_proposal','set_language','escalate','opt_out','end_call'}]
             elif account_supplied:
                 available = [tool for tool in available if tool['name'] != 'get_account_overview']
-            content, usage = agent.generate(messages,available,SYSTEM)
-            metrics.append(usage)
+            content = request(messages,available,SYSTEM)
             calls = [part['functionCall'] for part in content['parts'] if 'functionCall' in part]
-            if len(trace) + len(calls) > agent.settings.max_tools_per_turn:
-                raise ProviderUnavailable('TURN_TOOL_LIMIT')
             if len(calls)==1 and calls[0]['name']=='respond':
                 try:
                     proposal = TOOLS['respond'][0].model_validate(calls[0].get('args',{}))
                     wording = render_reply(proposal,bank)
-                    c._agent_focus(token,proposal,bank)
+                    audit_wording(wording,proposal)
+                    c._agent_focus(token,proposal.model_copy(update={'text':wording}),bank)
                 except (ValidationError,ProviderUnavailable) as exc:
                     reason = exc.code if isinstance(exc,ProviderUnavailable) else 'INVALID_REPLY_FORMAT'
                     rejected.append({'reason':reason,'text':diagnostic_text(str(calls[0].get('args',{}).get('text','')))})
-                    if repair_used:
+                    local_errors = {'UNSUPPORTED_OUTCOME_CLAIM','UNSUPPORTED_COMMERCIAL_CLAIM','INVALID_FACT_REFERENCE',
+                                    'INVALID_REPLY_LENGTH','INVALID_REPLY_FORMAT','REPLY_VERIFICATION_REJECTED'}
+                    if reason not in local_errors:
+                        raise
+                    if repair_used or used + 2 > agent.settings.max_requests_per_turn:
                         raise ProviderUnavailable(reason)
                     repair_used = True
                     response_only = True
@@ -95,6 +130,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 wording = ' '.join(part.get('text','') for part in content['parts'] if not part.get('thought'))
                 if not wording.strip() or len(wording)>1800:
                     raise ProviderUnavailable('INVALID_REPLY_LENGTH')
+                audit_wording(wording)
                 response = latest or c._response(token,'','CONVERSATION')
                 response['reply'] = wording.strip()
                 result = finish(response)
@@ -110,7 +146,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 raise ProviderUnavailable('MIXED_BOUNDARY_ACTIONS')
             if set(names) & SENSITIVE and (len(names)!=1 or wrote):
                 raise ProviderUnavailable('MIXED_APPROVAL_ACTIONS')
-            if response_only or index == agent.settings.max_requests_per_turn - 1:
+            if response_only or used > agent.settings.max_requests_per_turn - 1:
                 raise ProviderUnavailable('RESPONSE_ONLY_MODE')
             messages.append(content)
             results, correction, protocol_error, batch_error = [], False, False, False
@@ -128,8 +164,31 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     else:
                         if batch_error and name=='prepare_order_summary':
                             raise OrderError('UNRESOLVED_ITEM','Resolve the preceding item error before preparing the financial review.')
+                        proof = None
+                        pending = target['pending']
+                        valid_target = (target['state']==State.AWAITING_CONFIRMATION and summary is not None and not pending
+                                        if name=='confirm_order' else pending.get('kind') in {'callback','preference'})
+                        if name in {'confirm_order','confirm_proposal'} and args.assent=='affirmative' and valid_target:
+                            if agent.settings.max_requests_per_turn - used < 3:
+                                verification_log.append({'kind':'approval','result':'not_verified','reason':'budget'})
+                                raise ProviderUnavailable('VERIFICATION_BUDGET_EXHAUSTED')
+                            try:
+                                proof = verify_approval(request,{
+                                    'utterance':text,'review':summary.text if name=='confirm_order' else
+                                        {key:value for key,value in pending.items() if key!='proposal_id'},
+                                    'preceding_question':context.get('last_question',''),
+                                    'proposed_decision':args.model_dump(exclude={'evidence'})})
+                            except ProviderUnavailable as exc:
+                                verification_log.append({'kind':'approval','result':'not_verified','reason':exc.code})
+                                raise
+                            agreed = approval_agrees(args.model_dump(),proof)
+                            verification_log.append({'kind':'approval','result':'agreed' if agreed else 'disagreed',
+                                                     'decision':proof['decision'],'scope':proof['scope']})
+                            if not agreed:
+                                raise OrderError('APPROVAL_NEEDS_CLARIFICATION',
+                                    'Approval check found '+proof['decision']+'. Clarify the condition, correction or target; no commitment was executed.')
                         wrote |= name not in READS
-                        data,result = c._agent_tool(token,text,input_id,name,args,target)
+                        data,result = c._agent_tool(token,text,input_id,name,args,target,approval_verification=proof)
                         data = dict(data)
                         if name not in READS:
                             completed[key] = data
@@ -183,7 +242,9 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     except ProviderUnavailable as exc:
         if exc.details.get('request_usage'):
             metrics.append(exc.details['request_usage'])
-        if not wrote and agent.fallback is not None and exc.code!='CALL_REQUEST_LIMIT' and not exc.code.endswith(('HTTP_429','COOLDOWN')):
+        if (not wrote and not verification_log and target['state']!=State.AWAITING_CONFIRMATION
+            and target['pending'].get('kind') not in {'callback','preference'}
+            and agent.fallback is not None and exc.code!='CALL_REQUEST_LIMIT' and not exc.code.endswith(('HTTP_429','COOLDOWN'))):
             response = c._model_dispatch(token,text,input_id,uncertain)
             response['dialogue'] = {'provider':'local','fallback_reason':exc.code,'cloud_requests':metrics,'tools':trace}
             return response

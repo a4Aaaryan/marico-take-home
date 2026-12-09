@@ -67,6 +67,8 @@ def validated_decision(conn, session, decision_id, text, *, scope, input_id=None
         expected = {'order':'current_order','callback':'callback','preference':'preference'}.get(scope)
         if qualifiers.get('unconditional') is not True or qualifiers.get('has_correction') is not False or qualifiers.get('scope') != expected:
             return False
+        if qualifiers.get('verification_required') and not approval_agrees(qualifiers,qualifiers.get('independent_verification',{})):
+            return False
     elif re.search(r"\b(?:if|unless|but|not yet)\b|\bprovided that\b|^(?:wait|hold on)\b|\b(?:do not|don.t)\s+(?:place|confirm|save|book|proceed)|subject to|only when|अगर|लेकिन|शर्त|मत करें|पुष्टि नहीं",text,re.I):
         return False
     if scope=='order':
@@ -79,3 +81,11 @@ def validated_decision(conn, session, decision_id, text, *, scope, input_id=None
         return (target['state']=='DISCOVERY' and target.get('pending',{}).get('proposal_id')==proposal_id
                 and len(actions)==1 and actions[0]['action'] in {'confirm','confirm_preference'})
     return False
+
+
+def approval_agrees(proposed, verdict):
+    """A second interpretation must agree; this never replaces target binding."""
+    return (proposed.get('unconditional') is True and proposed.get('has_correction') is False
+            and verdict.get('decision')=='approve' and verdict.get('matches_target') is True
+            and verdict.get('scope')==proposed.get('scope')
+            and verdict.get('scope') in {'current_order','callback','preference'})

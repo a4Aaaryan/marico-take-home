@@ -23,6 +23,9 @@ export class CallReview {
       backend_reason:dialogue.backend_reason || (!dialogue.model_called ? meta.transcript ? 'no_model_interpretation' : 'initial_greeting' : null),
       response_only_pass:dialogue.response_only_pass || false,
       claim_annotations:dialogue.claim_annotations || null,
+      verification_mode:dialogue.verification_mode || null,
+      verification:dialogue.verification || [],
+      unannotated_claims_independently_checked:dialogue.unannotated_claims_independently_checked ?? false,
       rejected_replies:dialogue.rejected_replies || [],
       repair_attempted:dialogue.repair_attempted || false,
       repair_outcome:dialogue.repair_outcome || null,
@@ -34,7 +37,7 @@ export class CallReview {
       tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code,
         field:item.field || null,repairable:item.repairable ?? null,
         replayed_without_execution:item.replayed_without_execution || false})),
-      requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({model:item.model,tokens:item.tokens || {},seconds:item.seconds,reported_cost_usd:item.reported_cost_usd ?? null})),
+      requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({model:item.model,purpose:item.purpose || 'conversation',tokens:item.tokens || {},seconds:item.seconds,reported_cost_usd:item.reported_cost_usd ?? null})),
       timings:{...(meta.timings || {})}, playback_completed:false, playback_acknowledged:false, interrupted:false});
   }
   error(event) {
