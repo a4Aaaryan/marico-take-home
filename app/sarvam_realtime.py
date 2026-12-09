@@ -63,8 +63,9 @@ class SarvamRealtime:
             if type(idx) is not int or idx<0 or not isinstance(data.get('text',''),str):
                 raise RealtimeError('INVALID_STT_EVENT')
             if len(data.get('text',''))>1000: raise RealtimeError('UTTERANCE_TOO_LONG')
-            if idx in self.finalized: continue
             if event=='transcript.final':
-                self.finalized.add(idx)
+                signature=(idx,data['text'],data.get('start_s'),data.get('end_s'))
+                if signature in self.finalized: continue
+                self.finalized.add(signature)
                 if len(self.finalized)>1000: raise RealtimeError('STT_SESSION_LIMIT')
             yield data

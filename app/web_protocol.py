@@ -51,6 +51,12 @@ class ReviewDisplayed(Played):
     summary: SummaryPlayback
 
 
+class ReplyDisplayed(Control):
+    type: Literal['reply_displayed']
+    audio_id: str = Field(pattern=r'^[a-f0-9]{32}$')
+    session_id: str = Field(pattern=r'^[a-f0-9]{32}$')
+
+
 class End(Control):
     type: Literal['end']
 
@@ -59,7 +65,7 @@ class OptOut(Control):
     type: Literal['opt_out']
 
 
-CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | ReviewDisplayed | Stop | End | OptOut,Field(discriminator='type')])
+CONTROL = TypeAdapter(Annotated[Start | InboundStart | Audio | Played | ReviewDisplayed | ReplyDisplayed | Stop | End | OptOut,Field(discriminator='type')])
 
 
 class DuplexStart(Start):
@@ -80,6 +86,7 @@ class SpeechStart(DuplexControl):
 class SpeechEnd(DuplexControl):
     type: Literal['speech_end']
     utterance_id: str = Field(pattern=r'^[a-zA-Z0-9_-]{1,80}$')
+    endpointing_ms: float | None = Field(default=None,ge=0,le=5000)
 
 class AudioFrame(SpeechEnd):
     type: Literal['frame']

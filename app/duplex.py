@@ -29,7 +29,9 @@ class DuplexSession:
         self.outgoing=asyncio.PriorityQueue(maxsize=128); self.seq=0
         self.audio_enabled=False; self.stt_task=None; self.agent_task=None
         self.utterances={}; self.current_utterance=None; self.index=0; self.frame_seq=-1
-        self.published={}; self.stt=None; self.stt_submitted=0; self.stt_billed=None
+        self.published={}; self.executions={}; self.next_final=0
+        self.recovered_receipts=set()
+        self.stt=None; self.stt_submitted=0; self.stt_billed=None
         self.initial_usage=self.voice.usage() if callable(getattr(self.voice,'usage',None)) else {}
 
     def speech_usage(self):
@@ -51,32 +53,67 @@ class DuplexSession:
     async def writer(self):
         while True:
             _,_,event=await self.outgoing.get()
-            try: await self.ws.send_json(event)
+            try:
+                if event['type']=='response' and not self.publishable(event):
+                    await self.suppress(event['response'],event.get('transcript'),event.get('timings'))
+                    continue
+                await self.ws.send_json(event)
             finally: self.outgoing.task_done()
+
+    def publishable(self,event):
+        execution=self.executions.get(event.get('response_id'))
+        return (not self.ending and event.get('generation')==self.epoch and
+                not (execution and execution.cancelled.is_set()))
+
+    async def recover_undelivered(self,response):
+        if self.controller.delivery.get(response.get('response_id')).get('presented_at'): return
+        receipts=[r for r in response.get('mutation_receipts',[]) if r['mutation_id'] not in self.recovered_receipts]
+        if receipts:
+            await asyncio.to_thread(self.controller.engine.record_mutation_status,
+                                   self.token,'mutation_ack_recovered',receipts)
+            self.recovered_receipts.update(r['mutation_id'] for r in receipts)
+
+    async def suppress(self,response,transcript=None,timings=None):
+        await self.recover_undelivered(response)
+        for request in response.get('dialogue',{}).get('requests',[]):
+            if request.get('status')!='locally_blocked': request['superseded']=True
+        await self.send({'type':'turn_cancelled','utterance_id':(transcript or {}).get('utterance_id'),
+            'generation':self.epoch,'response':{**response,'reply':'','cancelled':True,'code':'TURN_SUPERSEDED'},
+            'timings':timings or {},'speech_usage':self.speech_usage()})
 
     async def error(self,code,message):
         await self.send({'type':'error','code':code,'message':message,'speech_usage':self.speech_usage()})
 
     async def snapshot(self,**extra):
-        await self.send({'type':'snapshot','response':await asyncio.to_thread(self.controller.snapshot,self.token),**extra})
+        generation=self.epoch
+        response=await asyncio.to_thread(self.controller.snapshot,self.token)
+        if generation==self.epoch:
+            await self.send({'type':'snapshot','generation':generation,'response':response,**extra})
 
-    async def publish(self,response,transcript=None,timings=None):
+    async def publish(self,response,transcript=None,timings=None,*,execution=None):
+        generation=response.get('generation',execution.generation if execution else self.epoch)
+        if self.ending or generation!=self.epoch or (execution and (execution.cancelled.is_set() or execution.generation!=generation)):
+            await self.suppress(response,transcript,timings)
+            return False
         response_id=response.get('response_id') or uuid4().hex
-        if not response.get('response_id'): self.controller.delivery.generated(response_id,self.epoch)
-        response={**response,'response_id':response_id,'generation':self.epoch}
+        if not response.get('response_id'): self.controller.delivery.generated(response_id,generation)
+        response={**response,'response_id':response_id,'generation':generation}
+        if execution: self.executions[response_id]=execution
         self.response_id=response_id
         self.published[response_id]=response
-        while len(self.published)>40: self.published.pop(next(iter(self.published)))
+        while len(self.published)>40:
+            oldest=next(iter(self.published)); self.published.pop(oldest); self.executions.pop(oldest,None)
         stream=None
         if self.runtime.settings.tts_enabled and getattr(self.voice,'streaming',False):
             self.runtime.clear_streams()
             response={**response,'spoken_reply':spoken_reply(response),'modality':'voice'}
-            stream=SpeechStream(self,response_id,response,self.epoch)
+            stream=SpeechStream(self,response_id,response,generation)
             self.runtime.streams[response_id]=stream
         else:
             response={**response,'spoken_reply':None,'tts_disabled':True,'modality':'text'}
-        await self.send({'type':'response','response_id':response_id,'generation':self.epoch,'response':response,
+        await self.send({'type':'response','response_id':response_id,'generation':generation,'response':response,
             'audio_url':'/api/audio/'+response_id if stream else None,'transcript':transcript,'timings':timings or {},'speech_usage':self.speech_usage()})
+        return True
 
     async def interrupt(self,reason='speech'):
         old_id=self.response_id
@@ -94,6 +131,9 @@ class DuplexSession:
     async def agent_worker(self):
         while not self.ending:
             utterance=await self.turns.get()
+            for response_id,response in list(self.published.items()):
+                if response.get('mutation_receipts') and not self.controller.delivery.get(response_id).get('presented_at'):
+                    await self.recover_undelivered(response)
             started=monotonic()
             execution=TurnExecution(utterance['id'],self.epoch,utterance['started_at'])
             loop=asyncio.get_running_loop()
@@ -105,11 +145,14 @@ class DuplexSession:
                     input_id=utterance['id'],detected_language=utterance.get('language'),language_probability=utterance.get('probability'))
                 if execution.cancelled.is_set() or response.get('cancelled') or self.ending:
                     await self.send({'type':'turn_cancelled','utterance_id':utterance['id'],
-                        'response':response,'generation':self.epoch,'speech_usage':self.speech_usage()})
+                        'response':response,'generation':self.epoch,'timings':execution.cancellation_timings(),'speech_usage':self.speech_usage()})
                     await self.snapshot()
                 else:
                     await self.publish(response,{'text':utterance['text'],'utterance_id':utterance['id'],'critical_uncertain':False,'language':utterance.get('language')},
-                        {'controller_seconds':monotonic()-started,'end_of_speech_to_response_seconds':monotonic()-utterance['ended_at']})
+                        {'controller_seconds':monotonic()-started,'end_of_speech_to_response_seconds':monotonic()-utterance['ended_at'],
+                         'endpointing_seconds':utterance.get('endpointing_seconds'),
+                         'stt_finalization_seconds':max(0,utterance.get('finalized_at',started)-utterance['ended_at']),
+                         'queue_wait_seconds':max(0,started-utterance.get('queued_at',started))},execution=execution)
             except TurnCancelled:
                 if not self.ending: await self.snapshot(cancelled_utterance_id=utterance['id'])
             except Exception:
@@ -118,7 +161,8 @@ class DuplexSession:
                     await self.snapshot()
             finally:
                 self.active=None; self.turns.task_done()
-                if not self.ending: await self.send({'type':'agent_status','status':'idle','queued':self.turns.qsize()})
+                if not self.ending: await self.send({'type':'agent_status','status':'idle','queued':self.turns.qsize(),
+                    'utterance_id':utterance['id'],'timings':execution.cancellation_timings()})
 
     async def stt_loop(self):
         factory=getattr(self.runtime,'realtime_factory',None) or SarvamRealtime
@@ -140,7 +184,7 @@ class DuplexSession:
                 async def watchdog():
                     while True:
                         await asyncio.sleep(1)
-                        if any(item.get('ended_at') and not item.get('accepted') and monotonic()-item['ended_at']>15 for item in self.utterances.values()):
+                        if any(item.get('ended_at') and not item.get('accepted') and not item.get('invalid') and monotonic()-item['ended_at']>15 for item in self.utterances.values()):
                             raise RuntimeError('STT finalization timeout')
                 send_task=asyncio.create_task(sender()); receive_task=asyncio.create_task(receiver()); watch_task=asyncio.create_task(watchdog())
                 self.audio_enabled=True
@@ -170,7 +214,7 @@ class DuplexSession:
     async def open_stt(self):
         if self.stt_task:
             self.stt_task.cancel(); await asyncio.gather(self.stt_task,return_exceptions=True)
-        self.audio_enabled=False; self.utterances.clear(); self.index=0; self.current_utterance=None; self.frame_seq=-1; self.expected=None
+        self.audio_enabled=False; self.utterances.clear(); self.index=0; self.next_final=0; self.current_utterance=None; self.frame_seq=-1; self.expected=None
         while not self.frames.empty(): self.frames.get_nowait(); self.frames.task_done()
         self.stt_task=asyncio.create_task(self.stt_loop())
 
@@ -183,13 +227,46 @@ class DuplexSession:
             await self.send({'type':'transcript_partial','utterance_id':utterance['id'],'text':text,'language':event.get('language')})
             return
         if event['event']!='transcript.final': return
+        # Manual endpointing promises one full final per utterance. Buffer an
+        # early final until the browser boundary; later voice requires a newer
+        # final rather than executing a truncated instruction.
+        prior=utterance.get('final_event')
+        if prior and prior!=event:
+            old,new=prior.get('text',''),event.get('text','')
+            if new.startswith(old): pass  # Cumulative corrected final.
+            else:
+                try: contiguous=float(event['start_s'])>=float(prior['end_s'])
+                except (KeyError,TypeError,ValueError): contiguous=False
+                if contiguous: event={**event,'text':old+' '+new}
+                else:
+                    utterance['invalid']=True
+                    await self.error('STT_FINAL_CONFLICT','Conflicting final transcripts; this speech was not processed. Please repeat the complete request.')
+                    await self.drain_finals(); return
+        utterance['final_event']=event
+        utterance['final_voiced_ms']=utterance.get('voiced_ms',0)
+        utterance['finalized_at']=monotonic()
+        await self.drain_finals()
+
+    async def drain_finals(self):
+        while self.next_final in self.utterances:
+            utterance=self.utterances[self.next_final]
+            if utterance.get('accepted') or utterance.get('invalid'):
+                self.next_final+=1; continue
+            event=utterance.get('final_event')
+            if not utterance.get('ended_at') or not event: return
+            if utterance.get('voiced_ms',0)>utterance.get('final_voiced_ms',0): return
+            await self.accept_final(utterance,event)
+            self.next_final+=1
+
+    async def accept_final(self,utterance,event):
+        text=event.get('text','').strip()
         utterance['accepted']=True
         if not text or not any(char.isalnum() for char in text) or utterance.get('voiced_ms',0)<self.options.min_speech_ms:
             await self.send({'type':'transcript_discarded','utterance_id':utterance['id'],'reason':'no_speech'})
             return
         try: probability=float(event.get('language_confidence'))
         except (TypeError,ValueError): probability=None
-        utterance.update(text=text,language=event.get('language'),probability=probability,ended_at=utterance.get('ended_at',monotonic()))
+        utterance.update(text=text,language=event.get('language'),probability=probability,queued_at=monotonic())
         if self.turns.full():
             await self.send({'type':'transcript_final','utterance_id':utterance['id'],'text':text,'queued':False})
             await self.error('TURN_QUEUE_FULL','Your speech was transcribed but not processed. Wait, then repeat this request; earlier accepted requests remain queued.')
@@ -240,7 +317,8 @@ class DuplexSession:
             if self.active: await asyncio.to_thread(self.active.cancel)
             self.epoch+=1; self.runtime.clear_streams(); return
         if isinstance(message,Interrupt):
-            if message.reason=='speech' and self.current_utterance is None: return
+            if message.reason=='speech' and self.current_utterance is None:
+                await self.send({'type':'stale_event','event':'interrupt','generation':self.epoch}); return
             await self.interrupt(message.reason); return
         if isinstance(message,Delivery): await self.delivery(message); return
         if isinstance(message,Snapshot): await self.snapshot(); return
@@ -276,7 +354,9 @@ class DuplexSession:
             self.frame_seq=message.seq; self.expected=message; return
         if isinstance(message,SpeechEnd):
             utterance['ended_at']=monotonic(); self.current_utterance=None
+            utterance['endpointing_seconds']=message.endpointing_ms/1000 if message.endpointing_ms is not None else None
             await self.forward_audio('speech_end')
+            await self.drain_finals()
 
     async def forward_audio(self,event,pcm=None):
         if self.frames.full():

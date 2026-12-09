@@ -142,7 +142,7 @@ def test_partial_duplicate_noise_and_queue_overflow_never_call_the_model(duplex_
     session=DuplexSession(None,runtime); session.token=t
     async def scenario():
         before=len(m.seen)
-        session.utterances={0:{'id':'one','started_at':monotonic(),'voiced_ms':200},1:{'id':'two','started_at':monotonic(),'voiced_ms':200},2:{'id':'noise','started_at':monotonic(),'voiced_ms':20}}
+        session.utterances={0:{'id':'one','started_at':monotonic(),'ended_at':monotonic(),'voiced_ms':200},1:{'id':'two','started_at':monotonic(),'ended_at':monotonic(),'voiced_ms':200},2:{'id':'noise','started_at':monotonic(),'ended_at':monotonic(),'voiced_ms':20}}
         await session.transcript({'event':'transcript.partial','utterance_idx':0,'text':'दस बोतल'})
         assert session.turns.empty()
         for idx,text in [(0,'दस बोतल चाहिए।'),(0,'दस बोतल चाहिए।'),(2,'noise'),(1,'Please speak in English.')]:

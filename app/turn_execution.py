@@ -23,13 +23,23 @@ class TurnExecution:
     on_phase: object = None
     requests: list = field(default_factory=list)
     provider_failure: dict = field(default_factory=dict)
+    cancel_requested_at: float | None = None
+    cancel_accepted_at: float | None = None
     enforce_presentation: bool = True
 
     def check(self):
         if self.cancelled.is_set(): raise TurnCancelled()
 
     def cancel(self):
-        with self.gate: self.cancelled.set()
+        if self.cancel_requested_at is None: self.cancel_requested_at=monotonic()
+        with self.gate:
+            if self.cancel_accepted_at is None: self.cancel_accepted_at=monotonic()
+            self.cancelled.set()
+
+    def cancellation_timings(self):
+        if self.cancel_accepted_at is None: return {}
+        return {'cancellation_acceptance_seconds':self.cancel_accepted_at-self.cancel_requested_at,
+                'cancellation_drain_seconds':max(0,monotonic()-self.cancel_accepted_at)}
 
 def current_execution(): return _current.get()
 

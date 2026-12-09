@@ -26,8 +26,8 @@ export class HandsFreeCall {
   }
   async start(message,options) {
     this.active=true; this.ending=false; this.muted=false; this.degraded=false; this.agent='idle'; this.playing=false;
-    this.options=options; this.generation=0; this.eventIds=new Set(); this.finals=new Map(); this.responses=new Map();
-    this.started=performance.now(); this.nodes=new Map(); this.reviews=new Map(); this.pendingAudioComplete=new Set(); this.completed=new Set(); this.cancelledResponses=new Set(); this.endTimes=new Map();
+    this.options=options; this.generation=0; this.interruptPending=0; this.eventIds=new Set(); this.finals=new Map(); this.responses=new Map();
+    this.started=performance.now(); this.nodes=new Map(); this.reviews=new Map(); this.cancelledReviews=new Map(); this.cancellationTimes=new Map(); this.pendingAudioComplete=new Set(); this.completed=new Set(); this.cancelledResponses=new Set(); this.endTimes=new Map(); this.endpointDelays=new Map();
     this.timer=setInterval(()=>{this.$('call-duration').textContent=new Date(performance.now()-this.started).toISOString().slice(14,19);},1000);
     document.body.classList.add('hands-free'); this.$('environment-details').open=false;
     this.h.notice('Connecting hands-free. Your microphone will stay available during assistant replies.'); this.controls();
@@ -78,7 +78,9 @@ export class HandsFreeCall {
     if(this.utterance.voiced>=this.options.barge_ms && !this.utterance.interrupted && (this.playing || this.agent!=='idle')) {
       this.utterance.interrupted=true; this.interrupt('speech');
     }
-    if(this.utterance.silence>=this.options.silence_ms+this.options.grace_ms || this.utterance.frames*20>=this.options.max_utterance_ms) this.endUtterance();
+    if(this.utterance.silence>=this.options.silence_ms+this.options.grace_ms) this.endUtterance();
+    else if(this.utterance.frames*20>=this.options.max_utterance_ms)
+      this.failMic('Speech exceeded the maximum request length. The unfinished utterance was not processed. Retry the microphone and use a shorter request.');
   }
   audioFrame(pcm) {
     this.send({type:'frame',utterance_id:this.utterance.id,seq:this.seq++,nbytes:pcm.byteLength});
@@ -86,7 +88,9 @@ export class HandsFreeCall {
   }
   endUtterance() {
     if(!this.utterance) return;
-    this.send({type:'speech_end',utterance_id:this.utterance.id});
+    const endpointing=Math.min(5000,this.utterance.silence || 0);
+    this.endpointDelays?.set(this.utterance.id,endpointing/1000);
+    this.send({type:'speech_end',utterance_id:this.utterance.id,endpointing_ms:endpointing});
     this.log('speech_ended',{utterance_id:this.utterance.id,voiced_ms:this.utterance.voiced});
     this.endTimes.set(this.utterance.id,performance.now());
     this.utterance=null; this.onset=0; this.pre=[];
@@ -115,6 +119,7 @@ export class HandsFreeCall {
   }
   interrupt(reason='manual') {
     const began=performance.now(); this.stopAudio(true);
+    this.interruptPending=(this.interruptPending || 0)+1;
     this.log('interruption',{reason,response_id:this.lastResponse?.response_id,local_stop_ms:performance.now()-began});
     this.send({type:'interrupt',reason,response_id:this.lastResponse?.response_id || null});
   }
@@ -127,7 +132,7 @@ export class HandsFreeCall {
       this.playing=true; this.delivery('started',response);
       this.playedResponseId=response.response_id;
       const ended=this.endTimes.get(response.transcript?.utterance_id);
-      if(ended && this.lastReview) this.lastReview.timings.first_audio_seconds=(performance.now()-ended)/1000;
+      if(ended && this.lastReview) this.lastReview.timings.first_audio_seconds=(performance.now()-ended)/1000+(this.endpointDelays.get(response.transcript?.utterance_id) || 0);
       this.controls();
     };
     audio.onended=()=>{
@@ -160,7 +165,13 @@ export class HandsFreeCall {
       }
       this.controls(); return;
     }
-    if(event.type==='agent_status') { if(event.generation!==undefined && event.generation<this.generation) return; this.agent=event.status; this.controls(); return; }
+    if(event.type==='agent_status') {
+      if(event.timings && event.utterance_id) {
+        this.cancellationTimes?.set(event.utterance_id,event.timings);
+        const review=this.cancelledReviews?.get(event.utterance_id); if(review) Object.assign(review.timings,event.timings);
+      }
+      if(event.generation!==undefined && event.generation<this.generation) return; this.agent=event.status; this.controls(); return;
+    }
     if(event.type==='transcript_partial') {
       this.$('live-caption').textContent=event.text; this.$('live-caption').hidden=!event.text;
       this.log('partial',{utterance_id:event.utterance_id,text:event.text}); return;
@@ -173,14 +184,19 @@ export class HandsFreeCall {
     }
     if(event.type==='transcript_discarded') { this.$('live-caption').hidden=true; this.log('speech_discarded',event); return; }
     if(event.type==='response_cancelled') {
+      this.interruptPending=Math.max(0,(this.interruptPending || 0)-1);
       this.generation=Math.max(this.generation,event.generation); this.stopAudio(true); this.log('cancelled',event); return;
     }
+    if(event.type==='stale_event' && event.event==='interrupt') {
+      this.interruptPending=Math.max(0,(this.interruptPending || 0)-1); return;
+    }
     if(event.type==='response') {
-      if(event.generation<this.generation) return;
+      if(this.interruptPending || event.generation<this.generation) return;
       this.stopAudio(this.playing); this.generation=event.generation; this.lastResponse=event; this.agent='idle';
       this.h.response(event.response); this.h.bubble('Marico assistant',event.response.reply,event.audio_url?'Verified reply · streaming voice':'Assistant speech disabled · text reply');
       this.nodes.set(event.response_id,this.$('conversation').lastElementChild);
       this.lastReview=this.h.review().reply({...event,timings:event.timings || {}});
+      const ended=this.endTimes.get(event.transcript?.utterance_id);
       this.h.replyNotice?.(event.response);
       this.reviews.set(event.response_id,this.lastReview);
       if(event.response.state==='CLOSED' && !event.response.conversation_open) {
@@ -189,6 +205,7 @@ export class HandsFreeCall {
       this.log('response',{response_id:event.response_id,generation:event.generation,mutations:event.response.mutation_receipts || []});
       requestAnimationFrame(()=>{
         if(this.lastResponse!==event || !this.nodes.get(event.response_id)?.getClientRects().length) return;
+        if(ended) this.lastReview.timings.end_of_speech_to_text_display_seconds=(performance.now()-ended)/1000+(this.endpointDelays.get(event.transcript?.utterance_id) || 0);
         this.delivery('displayed',event);
       });
       if(event.audio_url) this.play(); this.controls(); return;
@@ -198,10 +215,12 @@ export class HandsFreeCall {
       if(this.lastResponse?.response_id===event.audio_id) this.completeAudio(this.lastResponse);
       return;
     }
-    if(event.type==='snapshot') { this.h.response(event.response); return; }
+    if(event.type==='snapshot') { if(this.interruptPending || (event.generation!==undefined && event.generation<this.generation)) return; this.h.response(event.response); return; }
     if(event.type==='turn_cancelled') {
       this.log('turn_cancelled',{utterance_id:event.utterance_id,mutations:event.response.mutation_receipts || [],outcome:event.response.outcome?.kind});
-      this.h.review().reply({response:event.response,transcript:{text:this.finals.get(event.utterance_id)},timings:{}}); return;
+      const review=this.h.review().reply({response:event.response,transcript:{text:this.finals.get(event.utterance_id)},
+        timings:{...(event.timings || {}),...(this.cancellationTimes?.get(event.utterance_id) || {})}});
+      this.cancelledReviews?.set(event.utterance_id,review); return;
     }
     if(event.type==='review_accepted') {
       this.log('review_accepted',event);

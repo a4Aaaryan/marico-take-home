@@ -1,0 +1,28 @@
+{
+  "branch": "full-duplex",
+  "source_commit": "78d8011",
+  "paid_api_requests": 0,
+  "passed": 554,
+  "failed": 14,
+  "failures": [
+    "tests/test_agent.py::test_one_schema_repair_does_not_repeat_a_successful_add\r",
+    "tests/test_agent.py::test_bad_item_scope_can_be_repaired_once_with_real_source\r",
+    "tests/test_agent.py::test_combined_reads_remain_scoped_and_do_not_invent_shop_stock\r",
+    "tests/test_agent.py::test_early_conditional_and_provider_failure_cannot_place_or_repeat_order\r",
+    "tests/test_agent.py::test_permission_survives_provider_failure_without_inventing_a_draft[GROQ_HTTP_429]\r",
+    "tests/test_airouter.py::test_gateway_order_and_credit_failure_preserve_business_guards\r",
+    "tests/test_demo_recovery.py::test_call_budget_is_reserved_before_commitment\r",
+    "tests/test_dialogue.py::test_confirmed_style_is_recalled_in_an_independent_model_call\r",
+    "tests/test_groq.py::test_groq_native_order_uses_existing_approval_and_replay_guards\r",
+    "tests/test_groq.py::test_failed_response_is_not_retried_or_executed[truncated]\r",
+    "tests/test_groq.py::test_failed_response_is_not_retried_or_executed[malformed]\r",
+    "tests/test_inbound.py::test_http_account_origin_fixed_binding_and_transport\r",
+    "tests/test_llm_first.py::test_polite_if_and_earlier_correction_but_do_not_override_semantics\r",
+    "tests/test_relationship_safety.py::test_plain_text_after_commit_does_not_bypass_commitment_check\r"
+  ],
+  "browser_baseline": {
+    "hands_free": true,
+    "push_to_talk_recovery": true
+  },
+  "note": "Original complete-suite baseline before optimizations. Historical fixture assumptions corrected without removing business assertions."
+}
