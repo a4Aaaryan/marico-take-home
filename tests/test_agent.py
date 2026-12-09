@@ -12,6 +12,8 @@ from tests.conversation_helpers import make_controller, scalar
 
 
 def call(name, **args):
+    if name=='update_call_access' and args.get('permission')=='granted':
+        args.setdefault('permission_source','discussion_consent')
     if name == 'edit_cart':
         args.setdefault('request_status','requested')
         args.setdefault('quantity_status','explicit')

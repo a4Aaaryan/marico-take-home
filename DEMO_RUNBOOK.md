@@ -1,5 +1,7 @@
 # Demo, recovery and acceptance runbook
 
+**Language follow-up check:** after identity, say “I would like to talk in English.” The reply should be English and still ask discussion permission. Give that permission separately. Then place a Hindi order naturally; the reply should follow Hindi. Say “Okay” and check that it stays Hindi. A request to translate a pending financial review must produce a fresh review before approval. Export call review to inspect `language_decision` and detailed verifier verdicts. No automatic language-classifier API call was added.
+
 **Current cloud/multilingual run, 9 December:** use `.venv/Scripts/python.exe -m scripts.serve --temporary --model luna` and open http://127.0.0.1:8000. No local LLM server is required for AIRouter. TTS stays off; microphone STT and displayed financial reviews stay on. Older local-runtime commands below are historical options.
 
 Choose **Automatic · retailer preference**. Eligible manual contacts now span the supplied workbook languages; the language dropdown is an explicit test override, not a saved preference. Ask for an unavailable language only to check the safe refusal/escalation path. Do not describe candidates as human verified: current coverage is 95/100 text+microphone candidates, zero enabled spoken and zero human-verified multilingual. Assamese is excluded.

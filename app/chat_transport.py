@@ -66,7 +66,7 @@ class ChatCompletionsAgent(CloudAgent):
                     'tools': [{'type': 'function', 'function': {
                         'name': tool['name'], 'description': tool['description'],
                         'parameters': json_schema(tool['parameters'])}} for tool in tools],
-                    'tool_choice': 'auto', 'parallel_tool_calls': False,
+                    'tool_choice': 'required', 'parallel_tool_calls': False,
                     'max_completion_tokens': self.settings.max_output_tokens, 'stream': False,
                     **self.parameters()}
             response = self.client.post(self.endpoint, headers={'Authorization': 'Bearer ' + key}, json=body)

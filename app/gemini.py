@@ -26,7 +26,7 @@ class GeminiAgent(CloudAgent):
                 headers={'x-goog-api-key': key},
                 json={'systemInstruction': {'parts': [{'text': system}]},
                       'contents': contents, 'tools': [{'functionDeclarations': tools}],
-                      'toolConfig': {'functionCallingConfig': {'mode': 'AUTO'}},
+                      'toolConfig': {'functionCallingConfig': {'mode': 'ANY'}},
                       'generationConfig': {'maxOutputTokens': self.settings.max_output_tokens,
                                            'thinkingConfig': {'thinkingLevel': 'low'}}},
             )

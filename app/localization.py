@@ -132,6 +132,12 @@ for language,text in zip(_TEXT,('Reading stopped. Ask your next question.','प�
     'পড়া বন্ধ হয়েছে। আপনার পরের প্রশ্ন করুন।','ପଢ଼ିବା ବନ୍ଦ ହେଲା। ପରବର୍ତ୍ତୀ ପ୍ରଶ୍ନ ପଚାରନ୍ତୁ।'),strict=True):
     MESSAGES[language]['inbound_stopped']=text
 _STYLES={'English':('brief','normal-length'),'Hindi':('संक्षिप्त','सामान्य'),'Tamil':('சுருக்கம்','வழக்கமான நீளம்'),'Telugu':('క్లుప్తంగా','సాధారణంగా'),'Marathi':('संक्षिप्त','सामान्य'),'Gujarati':('ટૂંકા','સામાન્ય'),'Kannada':('ಸಂಕ್ಷಿಪ್ತ','ಸಾಮಾನ್ಯ'),'Malayalam':('ചുരുക്കം','സാധാരണ'),'Bengali':('সংক্ষিপ্ত','স্বাভাবিক'),'Odia':('ସଂକ୍ଷିପ୍ତ','ସାଧାରଣ')}
+for language,text in zip(_TEXT,('Of course, we can continue in English.','जी, हम हिंदी में बात कर सकते हैं।',
+    'நிச்சயமாக, தமிழில் தொடரலாம்.','తప్పకుండా, తెలుగులో కొనసాగించవచ్చు.',
+    'नक्की, आपण मराठीत बोलू शकतो.','ચોક્કસ, આપણે ગુજરાતીમાં વાત કરી શકીએ.',
+    'ಖಂಡಿತ, ನಾವು ಕನ್ನಡದಲ್ಲಿ ಮುಂದುವರಿಸಬಹುದು.','തീർച്ചയായും, നമുക്ക് മലയാളത്തിൽ തുടരാം.',
+    'অবশ্যই, আমরা বাংলায় কথা বলতে পারি।','ନିଶ୍ଚୟ, ଆମେ ଓଡ଼ିଆରେ କଥା ହୋଇପାରିବା।'),strict=True):
+    MESSAGES[language]['language_ack']=text
 
 
 def message(language,key,**values):

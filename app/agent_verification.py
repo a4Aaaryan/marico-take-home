@@ -90,5 +90,5 @@ def verify_reply(request, text, bank, facts, state):
         {'candidate':text,'authoritative_facts':model_facts(bank),'records':evidence(facts),
          'current_state':{key:state[key] for key in ('state','verified','permission')}},'reply_verification')
     if verdict['supported'] is not True or verdict['reason']!='grounded':
-        raise ProviderUnavailable('REPLY_VERIFICATION_REJECTED',{'reason':verdict['reason']})
+        raise ProviderUnavailable('REPLY_VERIFICATION_REJECTED',{'reason':verdict['reason'],'detail':verdict['detail']})
     return verdict

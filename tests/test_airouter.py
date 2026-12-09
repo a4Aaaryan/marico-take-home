@@ -36,6 +36,7 @@ def test_models_preserve_tool_signatures_and_report_cost(monkeypatch, slug):
     assert bodies[0]['model'] == slug and bodies[0]['max_completion_tokens'] == 1024
     assert 'include_reasoning' not in bodies[0]
     assert bodies[0]['reasoning_effort'] == 'low'
+    assert bodies[0]['tool_choice']=='required'
     assert final['parts'] == [{'text':'Your draft is empty.'}]
     assert metrics['reported_cost_usd'] == 0.00042
 
@@ -71,7 +72,7 @@ def test_errors_and_incomplete_billed_answers_never_retry(monkeypatch):
 
 def test_gateway_order_and_credit_failure_preserve_business_guards(workbook, tmp_path, monkeypatch):
     monkeypatch.setenv('AIROUTER_API_KEY','test-only-key')
-    queue = [response('update_call_access',{'identity':'confirmed','permission':'granted','evidence':'I run this shop and can talk now.'}),
+    queue = [response('update_call_access',{'identity':'confirmed','permission':'granted','permission_source':'discussion_consent','evidence':'I run this shop and can talk now.'}),
         response('respond',{'text':'What do you need?','claims':[]}),
         response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted account context check'}),
         response('edit_cart',{'operation':'set','product':'P001','quantity':15,'evidence':'Send fifteen P001 bottles.'}),
@@ -96,7 +97,7 @@ def test_gateway_order_and_credit_failure_preserve_business_guards(workbook, tmp
     assert scalar(c,'SELECT COUNT(*) FROM orders') == 1
     # New call: access succeeds, then a credits error must preserve granted permission.
     opened = c.start_call('TEST-0063')['token']
-    queue.extend([response('update_call_access',{'identity':'confirmed','permission':'granted','evidence':'I run this shop and can talk now.'})])
+    queue.extend([response('update_call_access',{'identity':'confirmed','permission':'granted','permission_source':'discussion_consent','evidence':'I run this shop and can talk now.'})])
     count = 0
     def credits(request):
         nonlocal count

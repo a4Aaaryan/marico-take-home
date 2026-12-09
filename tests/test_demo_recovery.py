@@ -69,6 +69,8 @@ def test_unannotated_product_reply_gets_one_bounded_verified_repair(agent_call):
             {'fact':'product.P014.unit_price_paise','value':10000}])])
     assert '100.00' in result['reply'] and '999.00' not in result['reply']
     assert result['dialogue']['request_attempts']==5 and result['dialogue']['repair_extra_requests']==1
+    rejected=next(item for item in result['dialogue']['verification'] if item['result']=='not_verified')
+    assert rejected['verdict_reason']=='unsupported_value' and rejected['detail']=='Wrong catalogue price'
     assert result['dialogue']['unannotated_claims_independently_checked']
     assert scalar(c,'SELECT COUNT(*) FROM orders')==0
 

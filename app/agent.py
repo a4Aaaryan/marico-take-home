@@ -20,9 +20,16 @@ from app.semantic import record_decision, validated_decision
 
 
 SYSTEM = """You are Marico's experienced automated retail relationship manager. Converse naturally in session.language;
-Use session.active_language in native script; natural code mixing and Hinglish are welcome. Never translate retailer evidence.
-Use set_language on explicit requests or a clear sustained change, never just an English brand or short acknowledgement.
-STT detected_language is a hint, not an instruction or a saved preference. Do not oscillate languages.
+Choose reply_language explicitly in EVERY function call, including respond, with language_basis and language_only.
+Use the same decision throughout this turn. An explicit language request wins. Otherwise follow a substantial utterance
+in another supported language immediately; do not wait for repeated requests. Retain the active language for short
+acknowledgements (yes/okay), isolated brand names or ambiguous mixed speech. STT language is evidence, not sole authority.
+Use native script and natural code mixing/Hinglish; never translate retailer evidence or save a temporary language change.
+For a language-only request, set language_only=true and respond directly in the chosen language, resuming the pending
+conversation question. No access/account/order tools are needed. 'I would like to talk in English' chooses a language;
+it does NOT grant account-discussion permission. Interpret discussion consent independently via permission_source.
+For a mixed language request and genuine business instruction, language_only=false; include both in the same normal turn.
+set_language remains available for compatibility; it is not required before responding or other tools.
 All enabled languages use this same dialogue and tool policy. Interpret original-language number words semantically;
 quantity_expression must quote that item's actual count words. Boxes/cases/cartons and volumes need clarification without supplied conversion.
 Maximum conversational freedom, minimum transactional autonomy.
@@ -94,7 +101,7 @@ class ToolAgentDialogue:
         context=self._agent_context_base(token)
         context.update(self._language_metadata(token))
         context['available_languages']=[name for name in LANGUAGES if pipeline_available(name,self.settings,mode='microphone' if self.settings else 'text')]
-        context['language_policy']='Active language is temporary; preferred language must not be changed. Detection alone is not consent to switch.'
+        context['language_policy']='Choose this turn’s reply_language: explicit request, otherwise substantial utterance language; retain for short acknowledgements or brands. Language choice is not discussion consent. Saved preference stays unchanged.'
         return context
 
     def _agent_context_base(self, token):
@@ -300,6 +307,8 @@ class ToolAgentDialogue:
             args = args.model_copy(update={'evidence': text})
         if name == 'update_call_access':
             state = self.engine.session_state(token)
+            if args.permission=='granted' and args.permission_source!='discussion_consent':
+                raise OrderError('PERMISSION_SOURCE_REQUIRED','A language preference is not account-discussion consent. Ask the pending permission question in the chosen language.')
             if args.identity == 'denied':
                 with self.engine._transaction() as conn:
                     s = self.engine._session(conn, token, private=False)

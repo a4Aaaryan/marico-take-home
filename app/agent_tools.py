@@ -9,7 +9,16 @@ class Arguments(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
 
 
-class Evidence(Arguments):
+TURN_LANGUAGE_FIELDS={'reply_language','language_basis','language_only'}
+
+
+class TurnArguments(Arguments):
+    reply_language: ActiveLanguage | None = Field(default=None,description='Reply language for this turn, from session.available_languages.')
+    language_basis: Literal['explicit_request','substantial_utterance','retain'] = Field(default='retain',description='Explicit request wins; follow substantial utterance language. Retain for short acknowledgements or brand names.')
+    language_only: bool = Field(default=False,description='True if this turn only chooses a language; it grants no discussion consent or business authorization.')
+
+
+class Evidence(TurnArguments):
     # Legacy clients may still send this. Only cart edits use it as a scope hint;
     # every other action is bound to the real turn by the server.
     evidence: str = Field(default='', max_length=1000, description='Optional current-utterance item excerpt. Preserve its language; do not translate it.')
@@ -18,9 +27,10 @@ class Evidence(Arguments):
 class Access(Evidence):
     identity: Literal['confirmed', 'denied', 'unclear'] = 'unclear'
     permission: Literal['granted', 'refused', 'unclear'] = 'unclear'
+    permission_source: Literal['discussion_consent','language_preference','unclear'] = Field(default='unclear',description='Independent discussion-permission meaning. A language choice alone is language_preference, never discussion_consent.')
 
 
-class ProductQuery(Arguments):
+class ProductQuery(TurnArguments):
     query: str = Field(default='', max_length=120)
 
 
@@ -34,7 +44,7 @@ class Edit(Evidence):
     quantity_expression: str = Field(default='', max_length=120, description='Original words expressing the item count, especially number words in any language. Never use the product pack size. Empty when count is missing.')
 
 
-class Approval(Arguments):
+class Approval(TurnArguments):
     assent: Literal['affirmative', 'negative', 'conditional', 'unclear']
     unconditional: bool = Field(default=False,description='The current utterance approves the exact pending target without an unresolved condition. Interpret meaning in its language.')
     has_correction: bool = Field(default=False,description='This utterance requests a NEW change to the pending target. Mentioning an earlier completed correction is not a new change.')
@@ -46,7 +56,7 @@ class CommercialClaim(Arguments):
     value: int = Field(description='Authoritative numeric value of the fact; money is in paise. Never use an unrelated product value.')
 
 
-class Reply(Arguments):
+class Reply(TurnArguments):
     text: str = Field(min_length=1, max_length=1800, description='Natural customer-facing prose. Numbers, product names and pack sizes are allowed directly; no placeholders required.')
     claims: list[Literal['order_captured','callback_booked','preference_saved','escalation_recorded','opted_out','insight_recorded','call_ended','delivery_confirmed','delivery_promised','discount_granted','discount_promised']] = Field(description='All affirmative outcome assertions and future commercial commitments in the response. Negations, questions and hypothetical explanations are not affirmative claims. Only verified_events may be asserted.')
     commercial_claims: list[CommercialClaim] = Field(default_factory=list, max_length=16, description='Declare asserted unit prices, availability, draft quantities and totals using reply_facts.values. Product mentions, pack-size questions and asking a desired quantity need no claim.')
@@ -97,6 +107,9 @@ TOOLS = {
 }
 
 
+TOOLS={name:(TurnArguments if contract is Arguments else contract,description) for name,(contract,description) in TOOLS.items()}
+
+
 def declarations():
     # Gemini supports nullable primitive fields. Keep the schema small and omit
     # JSON Schema metadata that is not part of its function parameter subset.
@@ -118,6 +131,10 @@ def declarations():
     for name, (contract, description) in TOOLS.items():
         raw = contract.model_json_schema()
         schema = clean(raw,raw.get('$defs',{}))
+        schema['required']=list(dict.fromkeys(schema.get('required',[])+sorted(TURN_LANGUAGE_FIELDS)))
+        schema['properties']['reply_language'].pop('nullable',None)
+        if name=='update_call_access':
+            schema['required'].append('permission_source')
         if name != 'edit_cart':
             schema['properties'].pop('evidence', None)
         else:

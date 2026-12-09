@@ -47,7 +47,7 @@ def test_tool_ids_schema_usage_and_reasoning_are_handled(monkeypatch):
 
 def test_groq_native_order_uses_existing_approval_and_replay_guards(workbook, tmp_path, monkeypatch):
     monkeypatch.setenv('GROQ_API_KEY', 'test-only-key')
-    queue = [response('update_call_access', {'identity': 'confirmed', 'permission': 'granted', 'evidence': 'I run this shop and can talk now.'}),
+    queue = [response('update_call_access', {'identity': 'confirmed', 'permission': 'granted', 'permission_source':'discussion_consent', 'evidence': 'I run this shop and can talk now.'}),
              response('respond', {'text':'Thank you. What stock do you need?','claims':[]}),
              response('check_reply',{'supported':True,'reason':'grounded','detail':'Scripted account context check'}),
              response('edit_cart', {'operation': 'set', 'product': 'P001', 'quantity': 15, 'evidence': 'Send fifteen P001 bottles.'}),

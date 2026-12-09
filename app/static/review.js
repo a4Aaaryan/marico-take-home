@@ -22,6 +22,7 @@ export class CallReview {
       preferred_language:response.preferred_language,initial_language:response.initial_language,
       active_language:response.active_language,detected_language:response.detected_language,
       language_probability:response.language_probability,language_switches:response.language_switches,
+      language_decision:dialogue.language_decision || null,
       provider:dialogue.provider || null, fallback:dialogue.wording === 'backend_fallback',
       final_response_generated_by_llm:dialogue.final_response_generated_by_llm ?? false,
       llm_called:dialogue.model_called ?? false,

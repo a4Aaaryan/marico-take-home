@@ -1,0 +1,30 @@
+{
+  "checkpoint_date": "2026-12-09",
+  "scope": "Offline only: scripted actor/verifier and HTTP-mocked providers; no multilingual semantic-quality claim",
+  "focused_checks_passed": 19,
+  "paid_api_requests": 0,
+  "api_spend_usd": 0,
+  "tts_enabled": false,
+  "commands": [
+    ".venv/Scripts/python.exe -m pytest tests/test_language_turn.py tests/test_demo_recovery.py -q",
+    ".venv/Scripts/python.exe -m pytest tests/test_airouter.py::test_models_preserve_tool_signatures_and_report_cost tests/test_airouter.py::test_gateway_order_and_credit_failure_preserve_business_guards tests/test_groq.py::test_groq_native_order_uses_existing_approval_and_replay_guards -q",
+    ".venv/Scripts/python.exe -m pytest tests/test_language_turn.py::test_failed_language_only_wording_has_authoritative_ack_and_keeps_permission_question tests/test_multilingual.py::test_proposals_represented_in_new_language_with_fresh_approval -q"
+  ],
+  "checks": [
+    "Explicit English request: one normal model call; no account permission inferred",
+    "Substantial Hindi item request changes language before editing; short English acknowledgement retains Hindi",
+    "A changed financial-review language creates a fresh capability and cannot commit the old review",
+    "Language-only actions cannot access accounts or write business state",
+    "Permission requires an independent discussion-consent source",
+    "Language-only provider failure retains chosen language and returns authoritative acknowledgement",
+    "Verifier rejection reason/detail exported; verified repair stays bounded",
+    "Gateway tool calls require structured output and retain transaction/replay guards",
+    "Unexpected language-only response failure also returns an authoritative acknowledgement",
+    "Translated callback/preference presentations retain selective verification and fresh approval anchors"
+  ],
+  "remaining_limitations": [
+    "Language and consent interpretations still come from the same model; live manual acceptance is pending",
+    "Structured metadata modestly enlarges schemas but adds no standalone detection request",
+    "Selective commercial verification retains previously documented gaps"
+  ]
+}

@@ -6,7 +6,8 @@ from time import perf_counter
 
 from pydantic import ValidationError
 
-from app.agent_tools import TOOLS, declarations
+from app.agent_tools import TOOLS, declarations,TURN_LANGUAGE_FIELDS
+from app.agent_language import turn_language,language_ack
 from app.agent_reply import reply_facts, render_reply, model_facts
 from app.contracts import State
 from app.orders import OrderError
@@ -49,6 +50,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     base_limit = agent.settings.max_requests_per_turn
     hard_limit = min(5,base_limit + agent.settings.max_repair_requests_per_turn)
     commercial_turn = state['state']==State.AWAITING_CONFIRMATION or token in c._agent_post_order
+    language_decision,language_presentation=None,None
 
     def request(messages, tools, system, purpose='conversation'):
         nonlocal used, tool_calls_used
@@ -60,7 +62,9 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         used += 1
         c._agent_requests[token] = count + 1
         if purpose=='conversation':
-            system += '\nCurrent active language: '+c._settings(token)['language']+'. Respond in this language now; tool-side language switches override earlier turns.'
+            system += '\nActive language: '+c._settings(token)['language']+'. Choose reply_language from this utterance and explicit requests; active language is a default, not a lock.'
+            if language_decision:
+                system += ' This turn has chosen '+language_decision['language']+'; keep that language decision for the remaining calls and reply.'
         content, usage = agent.generate(messages,tools,system)
         metrics.append({**usage,'purpose':purpose})
         tool_calls_used += sum('functionCall' in part for part in content.get('parts',[]))
@@ -77,7 +81,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             try:
                 verdict = verify_reply(request,wording,bank,facts,c.engine.session_state(token))
             except ProviderUnavailable as exc:
-                verification_log.append({'kind':'reply','result':'not_verified','reason':exc.code})
+                verification_log.append({'kind':'reply','result':'not_verified','reason':exc.code,
+                    'verdict_reason':exc.details.get('reason'),'detail':diagnostic_text(str(exc.details.get('detail') or ''))})
                 raise
             verification_log.append({'kind':'reply','result':'supported','reason':verdict['reason']})
 
@@ -94,8 +99,14 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         result['dialogue']['repair_extra_requests'] = max(0,used-base_limit)
         result['dialogue']['verification_triggered_by_context'] = commercial_turn
         result['dialogue']['verification'] = verification_log
+        result['dialogue']['language_decision']=language_decision
         result['dialogue']['unannotated_claims_independently_checked'] = any(
             item['kind']=='reply' and item['result']=='supported' for item in verification_log)
+        return result
+
+    def recover_language(reason):
+        result=finish(language_ack(c,token,language_presentation),wording='backend_language_acknowledgement')
+        result['dialogue'].update(response_error=reason,backend_reason='language_change_acknowledgement')
         return result
 
     try:
@@ -112,9 +123,26 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 available = [tool for tool in available if tool['name'] != 'get_account_overview']
             content = request(messages,available,SYSTEM)
             calls = [part['functionCall'] for part in content['parts'] if 'functionCall' in part]
+            if calls:
+                old_language=c._settings(token)['language']
+                language_decision,presentation=turn_language(c,token,calls,language_decision)
+                if presentation:
+                    language_presentation=latest=presentation
+                    commercial_turn=True
+                if old_language!=c._settings(token)['language']:
+                    facts.append(c._agent_context(token))
+                    bank=reply_facts(facts,c._settings(token)['language'])
+                    current=c.engine.session_state(token)
+                    target={'state':current['state'],'pending':json.loads(c._settings(token)['pending_json'] or '{}')}
+                    summary=c._summary(token)
+                    if summary: target['playback']=summary.playback.model_dump()
+                if presentation and any(call['name'] in {'confirm_order','confirm_proposal'} for call in calls):
+                    return finish(language_ack(c,token,presentation),wording='backend')
             if len(calls)==1 and calls[0]['name']=='respond':
                 try:
                     proposal = TOOLS['respond'][0].model_validate(calls[0].get('args',{}))
+                    if language_presentation and language_presentation['code']=='CORRECTED_SUMMARY':
+                        return finish(language_presentation,wording='backend')
                     wording = render_reply(proposal,bank)
                     wording = proposal_wording(c,token,latest,wording)
                     audit_wording(wording,proposal)
@@ -174,12 +202,15 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             if response_only or used > agent.settings.max_requests_per_turn - 1:
                 raise ProviderUnavailable('RESPONSE_ONLY_MODE')
             messages.append(content)
-            results, correction, protocol_error, batch_error = [], False, False, False
+            results, correction, protocol_error, batch_error = [], bool(language_presentation and language_presentation['code']=='CORRECTED_SUMMARY'), False, False
             for call in calls:
                 name, args, replayed = call['name'], None, False
                 try:
                     args = TOOLS[name][0].model_validate(call.get('args',{}))
-                    key = (name,json.dumps(args.model_dump(exclude={'evidence','quantity_expression'}),sort_keys=True))
+                    if language_decision and language_decision['language_only'] and name!='set_language':
+                        response_only=True
+                        raise OrderError('LANGUAGE_ONLY_TURN','This turn only selects a language. No permission, account access or business action was authorized. Respond in the chosen language and resume the pending question.')
+                    key = (name,json.dumps(args.model_dump(exclude={'evidence','quantity_expression',*TURN_LANGUAGE_FIELDS}),sort_keys=True))
                     if name not in READS and key in completed:
                         data = dict(completed[key])
                         result, replayed = None, True
@@ -280,6 +311,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     except ProviderUnavailable as exc:
         if exc.details.get('request_usage'):
             metrics.append(exc.details['request_usage'])
+        if language_decision and language_decision['language_only']:
+            return recover_language(exc.code)
         acknowledgement=transaction_ack(c,token,latest)
         if acknowledgement:
             result=finish(acknowledgement,wording='backend_acknowledgement')
@@ -306,6 +339,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     except Exception:
         # A completed write remains successful even if an unexpected response
         # error occurs. Never expose the exception or attempt the write again.
+        if language_decision and language_decision['language_only']:
+            return recover_language('RESPONSE_GENERATION_FAILED')
         acknowledgement=transaction_ack(c,token,latest)
         if acknowledgement is None:
             raise
