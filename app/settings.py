@@ -75,18 +75,27 @@ class GroqSettings(AgentSettings):
     model: str = 'openai/gpt-oss-120b'
 
 
+class AIRouterSettings(AgentSettings):
+    model: Literal['google/gemini-3.8-flash','openai/gpt-6-luna','openai/gpt-oss-120b'] = 'google/gemini-3.8-flash'
+    timeout_seconds: int = Field(default=20, ge=3, le=60)
+    max_requests_per_call: int = Field(default=40, ge=1, le=200)
+    local_fallback: bool = False
+    reasoning_effort: Literal['low','medium','high'] | None = 'low'
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     database: str
     workbook: str
     simulation_time: datetime
     stt_provider: Literal["local", "sarvam"] = "local"
-    llm_provider: Literal["local", "gemini", "groq"] = "local"
+    llm_provider: Literal["local", "gemini", "groq", "airouter"] = "local"
     tts_provider: Literal["local", "sarvam"] = "local"
     llm_url: str = "http://127.0.0.1:8081/v1/chat/completions"
     llm_model: str = "qwen3-4b"
     gemini: GeminiSettings = Field(default_factory=GeminiSettings)
     groq: GroqSettings = Field(default_factory=GroqSettings)
+    airouter: AIRouterSettings = Field(default_factory=AIRouterSettings)
     language_candidates: list[str] = Field(default_factory=lambda: ["English", "Hindi"])
     verified_languages: list[str] = Field(default_factory=list)
     language_coverage_status: str = "pending"

@@ -196,7 +196,7 @@ class VoiceReply:
 
 def spoken_reply(response: dict) -> str:
     """Short routine speech; authoritative full summaries always pass through."""
-    if response.get('dialogue',{}).get('wording') in {'local_model','gemini','groq'}:
+    if response.get('dialogue',{}).get('wording') in {'local_model','gemini','groq','airouter'}:
         return response['reply']
     hindi = response['language'] == 'Hindi'
     if response['code'] == 'CLARIFY_PRODUCT':

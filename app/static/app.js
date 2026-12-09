@@ -179,7 +179,7 @@ function receiveAudio(meta, bytes = null) {
   if ((!streamed && bytes.byteLength !== meta.nbytes) || (streamed && meta.url !== `/api/audio/${meta.audio_id}`)) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
   silence(); showResponse(meta.response);
   if (meta.transcript) bubble('Retailer',meta.transcript.text,meta.transcript.critical_uncertain ? 'Uncertain transcription · clarification required' : null);
-  const cloudNames = {gemini:'Gemini',groq:'Groq'};
+  const cloudNames = {gemini:'Gemini',groq:'Groq',airouter:'AIRouter'};
   const processing = meta.response.dialogue?.wording === 'backend_fallback' ? 'Conversation paused' : cloudNames[meta.response.dialogue?.provider] ? `${cloudNames[meta.response.dialogue.provider]} conversation` : meta.response.dialogue?.model_called ? 'local AI conversation' : 'Assistant voice';
   const timing = streamed ? `Preparing streamed voice · ${processing}` : meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
@@ -421,7 +421,8 @@ function populateContacts(selected = '') {
 async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
-  const provider = {gemini_agent:'Gemini',groq_agent:'Groq'}[state.bootstrap.interpreter];
+  const modelNames = {'google/gemini-3.8-flash':'Gemini 3.8 Flash','openai/gpt-6-luna':'GPT-6 Luna','openai/gpt-oss-120b':'GPT OSS 120B'};
+  const provider = state.bootstrap.interpreter === 'airouter_agent' ? `AIRouter · ${modelNames[state.bootstrap.llm_model] || state.bootstrap.llm_model}` : {gemini_agent:'Gemini',groq_agent:'Groq'}[state.bootstrap.interpreter];
   const cloudSpeech = state.bootstrap.speech?.stt === 'sarvam' || state.bootstrap.speech?.tts === 'sarvam';
   const cloud = Boolean(provider) || cloudSpeech;
   $('inference-provider').textContent = cloud ? `${provider || 'Local AI'} + ${cloudSpeech ? 'Sarvam speech' : 'local speech'}` : 'On this laptop';

@@ -24,6 +24,10 @@ def make_controller(settings,root,database,interpreter_name,*,scheduled=False):
         from app.groq import GroqAgent
         fallback=LocalLLMInterpreter(settings.llm_url,settings.llm_model) if settings.groq.local_fallback else None
         interpreter=GroqAgent(settings.groq,fallback=fallback)
+    elif interpreter_name=='airouter':
+        from app.airouter import AIRouterAgent
+        fallback=LocalLLMInterpreter(settings.llm_url,settings.llm_model) if settings.airouter.local_fallback else None
+        interpreter=AIRouterAgent(settings.airouter,fallback=fallback)
     return ConversationController(OrderEngine(database,SimulationClock(settings.simulation_time)),interpreter,
                                   contact_policy=settings.contact_policy if scheduled else None,
                                   verified_languages=settings.verified_languages,candidate_demo=scheduled,
@@ -62,13 +66,22 @@ def main():
     parser.add_argument('--database',type=Path)
     parser.add_argument('--contact',default='TEST-0063')
     parser.add_argument('--language',choices=['English','Hindi'],default='English')
-    parser.add_argument('--interpreter',choices=['rules','local','gemini','groq'],default='rules')
+    parser.add_argument('--interpreter',choices=['rules','local','gemini','groq','airouter'],default='rules')
+    parser.add_argument('--model',help='AIRouter model alias: gemini, luna or oss')
     parser.add_argument('--demo',action='store_true')
     parser.add_argument('--output',type=Path)
     args=parser.parse_args()
     if hasattr(sys.stdout,'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')
     settings,root=load_settings(args.config)
+    if args.model:
+        if args.interpreter != 'airouter':
+            parser.error('--model requires --interpreter airouter')
+        from app.airouter import model_id
+        try:
+            settings.airouter.model = model_id(args.model)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.demo:
         if args.interpreter!='rules':
             parser.error('--demo is the reproducible rules diagnostic; use interactive mode to test a local model')

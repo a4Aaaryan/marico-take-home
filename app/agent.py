@@ -199,6 +199,9 @@ class ToolAgentDialogue:
             raise ProviderUnavailable('TURN_REQUEST_LIMIT')
         except (ProviderUnavailable, ValidationError) as exc:
             code = exc.code if isinstance(exc, ProviderUnavailable) else 'INVALID_TOOL_ARGUMENTS'
+            failed_usage = getattr(exc, 'details', {}).get('request_usage')
+            if failed_usage:
+                metrics.append(failed_usage)
             if not wrote and agent.fallback is not None and code != 'CALL_REQUEST_LIMIT' and not code.endswith(('HTTP_429', 'COOLDOWN')):
                 response = self._model_dispatch(token, text, input_id, uncertain)
                 response['interpreter'] = agent.fallback.name
@@ -214,6 +217,14 @@ class ToolAgentDialogue:
 
     def _agent_unavailable(self, token, code, details):
         state = self.engine.session_state(token)
+        if code in {'AIROUTER_HTTP_402', 'AIROUTER_SPEND_LIMIT'}:
+            return self._response(token, self._say(token,
+                'The conversation service has reached its credit or spending limit. Please ask the demo operator to check the balance and key limit before continuing.',
+                'बातचीत सेवा की क्रेडिट या खर्च सीमा आ गई है। आगे बढ़ने से पहले डेमो संचालक से बैलेंस और की की सीमा जाँचने को कहें।'), 'AGENT_CREDITS_REQUIRED')
+        if code in {'AIROUTER_KEY_MISSING', 'AIROUTER_HTTP_401', 'AIROUTER_HTTP_403'}:
+            return self._response(token, self._say(token,
+                'The conversation service needs a valid key with model access. Please ask the demo operator to check the setup.',
+                'बातचीत सेवा के लिए मॉडल एक्सेस वाली सही की चाहिए। डेमो संचालक से सेटअप जाँचने को कहें।'), 'AGENT_CONFIGURATION_REQUIRED')
         if code.endswith(('HTTP_429', 'COOLDOWN')):
             seconds = max(1, min(600, int(details.get('retry_after_seconds', 60)) + 1))
             status = ('We can continue discussing your shop.' if state['permission'] else

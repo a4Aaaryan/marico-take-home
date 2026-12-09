@@ -118,6 +118,16 @@ def main():
                     return true;
                 }""")
                 report['checks']['resampling_16_44_and_48khz_and_invalid_samples']=True
+                review_cost = page.evaluate("""async () => {
+                    const {CallReview} = await import('/static/review.js');
+                    const review = new CallReview();
+                    review.reply({response:{reply:'Test',language:'English',state:'DISCOVERY',code:'CONVERSATION',
+                        dialogue:{provider:'airouter',requests:[{tokens:{prompt_tokens:10,completion_tokens:5},reported_cost_usd:.00042}]}},timings:{}});
+                    return review.export();
+                }""")
+                assert review_cost['reported_llm_cost_usd']==.00042 and review_cost['requests_without_reported_cost']==0
+                assert review_cost['reported_llm_tokens']=={'input':10,'output':5}
+                report['checks']['reported_airouter_cost_is_retained_in_review']=True
                 if args.stage>=9:
                     page.add_init_script("""(() => {
                         window.playbackAcknowledgements = 0;

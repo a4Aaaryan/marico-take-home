@@ -20,7 +20,7 @@ export class CallReview {
       provider:dialogue.provider || null, fallback:dialogue.wording === 'backend_fallback',
       error:dialogue.error || dialogue.fallback_reason || null,
       tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code})),
-      requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({model:item.model,tokens:item.tokens || {},seconds:item.seconds})),
+      requests:(dialogue.requests || dialogue.cloud_requests || []).map(item => ({model:item.model,tokens:item.tokens || {},seconds:item.seconds,reported_cost_usd:item.reported_cost_usd ?? null})),
       timings:{...(meta.timings || {})}, playback_completed:false, playback_acknowledged:false, interrupted:false});
   }
   error(event) {
@@ -32,15 +32,21 @@ export class CallReview {
     const samples = replies.map(item => item.timings.first_audio_seconds).filter(Number.isFinite).sort((a,b) => a-b);
     const percentile = value => samples.length ? samples[Math.max(0,Math.ceil(samples.length*value)-1)] : null;
     const tokens = {input:0,output:0};
+    const costs = [];
+    let unpricedRequests = 0;
     for (const reply of replies) for (const request of reply.requests) {
       tokens.input += request.tokens.prompt_tokens ?? request.tokens.promptTokenCount ?? 0;
       tokens.output += request.tokens.completion_tokens ?? ((request.tokens.candidatesTokenCount || 0) + (request.tokens.thoughtsTokenCount || 0));
+      if (Number.isFinite(request.reported_cost_usd)) costs.push(request.reported_cost_usd);
+      else unpricedRequests++;
     }
     return {version:1,started_at:this.startedAt,exported_at:new Date().toISOString(),language:this.language,
       human_voice_validated:false,history_truncated:this.truncated,
       latency_metric:'microphone release to first browser playing event; not hardware audibility',
       first_audio:{samples:samples.length,p50_seconds:percentile(.5),p95_seconds:percentile(.95)},
       reported_llm_tokens:tokens,submitted_speech_usage:this.speechUsage,
+      reported_llm_cost_usd:costs.length ? Number(costs.reduce((a,b) => a+b,0).toFixed(8)) : null,
+      requests_without_reported_cost:unpricedRequests,
       metering_note:'Submitted/reported units, not an invoice. Interrupted requests may still incur charges. Truncated history excludes earlier LLM totals.',
       entries:this.entries};
   }

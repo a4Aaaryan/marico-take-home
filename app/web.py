@@ -327,6 +327,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                              *[{**row,'status':'candidate' if row['language']=='Hindi' else 'not_installed'} for row in counts]],
                 'verified_languages':settings.verified_languages,'voice_validated':False,
                 'interpreter':controller.interpreter.name,'api_cost_inr':None if (settings.llm_provider!='local' or settings.stt_provider!='local' or settings.tts_provider!='local') else 0,'single_call':True,
+                'llm_model':getattr(getattr(controller.interpreter,'settings',None),'model',None),
                 'speech':{'stt':settings.stt_provider,'tts':settings.tts_provider,
                           'streaming':bool(getattr(runtime.voice,'streaming',False))},
                 'database_mode':'disposable' if disposable else 'persistent',

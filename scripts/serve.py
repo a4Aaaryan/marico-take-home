@@ -12,9 +12,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8000)
     parser.add_argument('--temporary',action='store_true',help='Fresh disposable database; leave configured runtime stock and orders untouched')
+    parser.add_argument('--model',help='AIRouter model alias: gemini, luna or oss')
     args = parser.parse_args()
     import uvicorn
     settings,root = load_settings()
+    if args.model:
+        from app.airouter import model_id
+        try:
+            settings.airouter.model = model_id(args.model)
+        except ValueError as exc:
+            parser.error(str(exc))
+        settings.llm_provider = 'airouter'
+    if settings.llm_provider == 'airouter':
+        import os
+        key = os.environ.get('AIROUTER_API_KEY', '')
+        if not key or key.startswith('replace-with-'):
+            parser.error('Save AIROUTER_API_KEY in the ignored .env file before starting the paid demo')
     (root/'runtime').mkdir(exist_ok=True)
     scratch = TemporaryDirectory(prefix='browser_demo_',dir=root/'runtime') if args.temporary else nullcontext(None)
     with scratch as folder:

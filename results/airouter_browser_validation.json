@@ -1,0 +1,33 @@
+{
+  "stage": 9,
+  "scope": "real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller, contact scheduling disabled for isolated transport regressions",
+  "browser_channel": "msedge",
+  "microphone": "browser synthetic device only; ambient microphone never opened",
+  "output": "synthetic silent WAV, browser muted; no human listening",
+  "voice_validated": false,
+  "paid_api_requests": 0,
+  "checks": {
+    "language_gaps_visible": true,
+    "resampling_16_44_and_48khz_and_invalid_samples": true,
+    "reported_airouter_cost_is_retained_in_review": true,
+    "visible_unmuted_voice_player_replay_without_duplicate_ack": true,
+    "muted_non_order_reply_can_be_replayed_unmuted": true,
+    "natural_named_identity_confirmation": true,
+    "real_worklet_pcm_upload_and_grounded_draft": true,
+    "skipped_or_muted_readback_does_not_unlock_confirmation": true,
+    "hold_to_interrupt_stops_before_new_capture": true,
+    "natural_end_gates_fresh_confirmation_and_corrected_order": true,
+    "call_review_download_has_transcript_timings_without_capabilities": true,
+    "misheard_shop_gets_explicit_scoped_identity_clarification": true,
+    "balaji_screenshot_identity_then_separate_permission": true,
+    "phonetic_shop_name_leeway_without_account_switch": true,
+    "autoplay_block_requires_play_button": true,
+    "microphone_denial_fails_without_turn": true,
+    "mobile_layout_without_horizontal_overflow": true,
+    "no_page_errors_or_external_requests": true
+  },
+  "console_errors": [],
+  "external_requests": [],
+  "passed": true,
+  "checkpoint": "AIRouter preparation; mocked speech and synthetic cost only"
+}
