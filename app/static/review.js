@@ -22,6 +22,7 @@ export class CallReview {
       llm_called:dialogue.model_called ?? false,
       backend_reason:dialogue.backend_reason || (!dialogue.model_called ? meta.transcript ? 'no_model_interpretation' : 'initial_greeting' : null),
       response_only_pass:dialogue.response_only_pass || false,
+      claim_annotations:dialogue.claim_annotations || null,
       rejected_replies:dialogue.rejected_replies || [],
       repair_attempted:dialogue.repair_attempted || false,
       repair_outcome:dialogue.repair_outcome || null,

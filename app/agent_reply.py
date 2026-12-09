@@ -1,11 +1,9 @@
-"""Entity-bound commercial slots and verified outcome claims for LLM wording.
+"""Check declared business claims without prescribing conversational wording.
 
-The model writes the prose. Commercial values are inserted by the backend as
-complete entity/value phrases, rather than permitting unrelated known numbers.
-Claim annotations are model interpretations, not an independent proof of prose.
+Annotations are model interpretations, not an independent proof of the prose.
+Old slot references remain readable for compatibility; they are never required.
 """
 import re
-import unicodedata
 
 from app.providers import ProviderUnavailable
 from app.languages import FACT_LABELS
@@ -17,7 +15,7 @@ EVENTS = {'ORDER_CAPTURED':'order_captured', 'CALLBACK_CONFIRMED':'callback_book
 
 
 def reply_facts(facts, language='English'):
-    bank, events = {}, set()
+    bank, values, events = {}, {}, set()
     hindi = language == 'Hindi'
     labels = FACT_LABELS[language]
     money = lambda n: f"{'INR' if not hindi else 'रुपये'} {n / 100:.2f}"
@@ -35,14 +33,18 @@ def reply_facts(facts, language='English'):
                 bank[f'product.{sku}.identity'] = identity
                 price = value.get('billing_price_paise', value.get('unit_price_paise'))
                 if type(price) is int:
+                    values[f'product.{sku}.unit_price_paise'] = price
                     bank[f'product.{sku}.price'] = f"{identity}: {money(price)} {labels['per_unit']}"
                 for key, suffix in [('quantity','quantity'), ('available_units','stock'), ('proposed_units','estimate')]:
                     if type(value.get(key)) is int:
+                        values[f'product.{sku}.{key}'] = value[key]
                         bank[f'product.{sku}.{suffix}'] = f"{value[key]} {labels['units' if suffix=='quantity' else suffix]} — {identity}"
                 if type(value.get('line_total_paise')) is int:
+                    values[f'product.{sku}.line_total_paise'] = value['line_total_paise']
                     bank[f'product.{sku}.line_total'] = f"{identity}: {money(value['line_total_paise'])} {labels['line_total']}"
             if type(value.get('total_paise')) is int:
                 kind = 'order' if value.get('order_id') else 'cart'
+                values[f'{kind}.total_paise'] = value['total_paise']
                 bank[f'{kind}.total'] = f"{labels[kind]}: {money(value['total_paise'])}"
             if value.get('order_id') and value.get('confirmation_status') == 'confirmed':
                 events.add('order_captured')
@@ -53,16 +55,21 @@ def reply_facts(facts, language='English'):
                 if key != 'reply_facts':
                     visit(item)
     visit(facts)
-    return {'slots': bank, 'verified_events': sorted(events)}
+    return {'slots': bank, 'values': values, 'verified_events': sorted(events)}
+
+
+def model_facts(bank):
+    """Compact evidence, without repeated prewritten customer sentences."""
+    return {key:bank[key] for key in ('values','verified_events')}
 
 
 def render_reply(proposal, facts):
     if not set(proposal.claims) <= set(facts['verified_events']):
         raise ProviderUnavailable('UNSUPPORTED_OUTCOME_CLAIM')
+    for claim in proposal.commercial_claims:
+        if claim.fact not in facts['values'] or facts['values'][claim.fact] != claim.value:
+            raise ProviderUnavailable('UNSUPPORTED_COMMERCIAL_CLAIM')
     pattern = r'\{\{([a-zA-Z0-9_.-]+)\}\}'
-    bare = re.sub(pattern, '', proposal.text)
-    if any(unicodedata.category(char) == 'Nd' for char in bare):
-        raise ProviderUnavailable('COMMERCIAL_REFERENCE_REQUIRED')
     if '{{' in re.sub(pattern, '', proposal.text) or '}}' in re.sub(pattern, '', proposal.text):
         raise ProviderUnavailable('INVALID_FACT_REFERENCE')
     def replace(match):

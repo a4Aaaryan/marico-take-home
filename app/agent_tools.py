@@ -29,7 +29,7 @@ class Edit(Evidence):
     product: str = Field(min_length=1, max_length=120, description='Exact product AND pack, or the product unambiguously referenced in context. Never invent a pack.')
     quantity: int | None = Field(default=None, ge=1, le=100000)
     unit: Literal['sellable_unit', 'boxes', 'litre'] = 'sellable_unit'
-    request_status: Literal['requested', 'conditional', 'negated', 'question', 'unclear'] = Field(default='unclear', description='Meaning of the FULL current utterance in any language, including polite requests. Questions, negation and conditions are not unconditional requests.')
+    request_status: Literal['requested', 'conditional', 'negated', 'question', 'unclear'] = Field(default='unclear', description='Meaning of the FULL current utterance in any language. Polite question-form instructions can be requested; information-seeking questions, negation and unresolved conditions do not authorise changes.')
     quantity_status: Literal['explicit', 'missing', 'ambiguous'] = Field(default='ambiguous', description='Whether the retailer stated an exact item count. Interpret original-language number words and exact expressions; vague amounts are ambiguous, pack sizes are not item counts.')
     quantity_expression: str = Field(default='', max_length=120, description='Original words expressing the item count, especially number words in any language. Never use the product pack size. Empty when count is missing.')
 
@@ -41,9 +41,17 @@ class Approval(Arguments):
     scope: Literal['current_order', 'callback', 'preference', 'none'] = Field(default='none',description='What is actually being approved, based on the current question and conversation history.')
 
 
+class CommercialClaim(Arguments):
+    fact: str = Field(max_length=120, description='Exact key from reply_facts.values, e.g. product.P018.unit_price_paise or cart.total_paise.')
+    value: int = Field(description='Authoritative numeric value of the fact; money is in paise. Never use an unrelated product value.')
+
+
 class Reply(Arguments):
-    text: str = Field(min_length=1, max_length=1800, description='Natural response in the selected language. Insert commercial facts ONLY as {{slot_id}} from reply_facts; slots include the entity and value. No raw numeric commercial values.')
+    text: str = Field(min_length=1, max_length=1800, description='Natural customer-facing prose. Numbers, product names and pack sizes are allowed directly; no placeholders required.')
     claims: list[Literal['order_captured','callback_booked','preference_saved','escalation_recorded','opted_out','insight_recorded','call_ended','delivery_confirmed','delivery_promised','discount_granted','discount_promised']] = Field(description='All affirmative outcome assertions and future commercial commitments in the response. Negations, questions and hypothetical explanations are not affirmative claims. Only verified_events may be asserted.')
+    commercial_claims: list[CommercialClaim] = Field(default_factory=list, max_length=16, description='Declare asserted unit prices, availability, draft quantities and totals using reply_facts.values. Product mentions, pack-size questions and asking a desired quantity need no claim.')
+    focus_products: list[str] = Field(default_factory=list, max_length=8, description='Catalogue SKU IDs currently being discussed, if useful for follow-up references. Not an order instruction.')
+    awaiting: Literal['none','product','pack','quantity'] = Field(default='none', description='The specific detail requested from the retailer, if any. Keep product/pack choice distinct from desired order quantity.')
 
 
 class Callback(Evidence):
@@ -67,7 +75,7 @@ class End(Evidence):
 
 
 TOOLS = {
-    'respond': (Reply, 'Generate the conversational reply. Use reply_facts slots for numeric facts, and declare affirmative outcome claims. This never executes a business write.'),
+    'respond': (Reply, 'Reply in natural prose; declare asserted commercial facts and completed outcomes, and optionally retain product focus. Questions and product pack sizes are unrestricted. This never executes a business write.'),
     'get_order_receipt': (Arguments, 'Read the captured order for this session. After capture the call remains open for questions, but this order is immutable.'),
     'update_call_access': (Access, 'Interpret current identity and permission naturally. Identity alone is not permission. Never infer either from a question or a greeting.'),
     'get_account_overview': (Arguments, 'Own purchase history, historical restock estimates and preferences. Shop stock is UNKNOWN; ask the retailer. After permission, proactively use this before a relevant restock question.'),
@@ -92,13 +100,15 @@ TOOLS = {
 def declarations():
     # Gemini supports nullable primitive fields. Keep the schema small and omit
     # JSON Schema metadata that is not part of its function parameter subset.
-    def clean(value):
+    def clean(value, definitions):
         if isinstance(value, list):
-            return [clean(v) for v in value]
+            return [clean(v,definitions) for v in value]
         if not isinstance(value, dict):
             return value
-        result = {k: clean(v) for k, v in value.items()
-                  if k not in {'title', 'default', 'additionalProperties'}}
+        if '$ref' in value:
+            return clean(definitions[value['$ref'].rsplit('/',1)[-1]],definitions)
+        result = {k: clean(v,definitions) for k, v in value.items()
+                  if k not in {'title', 'default', 'additionalProperties', '$defs'}}
         if 'anyOf' in result:
             options = result.pop('anyOf')
             result.update(next(v for v in options if v.get('type') != 'null'))
@@ -106,7 +116,8 @@ def declarations():
         return result
     result = []
     for name, (contract, description) in TOOLS.items():
-        schema = clean(contract.model_json_schema())
+        raw = contract.model_json_schema()
+        schema = clean(raw,raw.get('$defs',{}))
         if name != 'edit_cart':
             schema['properties'].pop('evidence', None)
         else:

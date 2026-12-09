@@ -17,9 +17,14 @@ def test_entity_bound_commercial_values_and_negated_outcomes():
         assert render_reply(Reply(text=text,claims=[]),facts)==text
     text = render_reply(Reply(text='The price is {{product.P014.price}}.',claims=[]),facts)
     assert 'Set Wet Hair Gel (250 g): INR 100.00' in text and '168.00' not in text
-    for text, claims in [('Saffola costs INR 100.00.',[]), ('Delivery is confirmed.',['delivery_confirmed'])]:
-        with pytest.raises(ProviderUnavailable):
-            render_reply(Reply(text=text,claims=claims),facts)
+    assert render_reply(Reply(text='Would you like the 500 ml pack?',claims=[]),facts) == 'Would you like the 500 ml pack?'
+    with pytest.raises(ProviderUnavailable):
+        render_reply(Reply(text='Delivery is confirmed.',claims=['delivery_confirmed']),facts)
+    with pytest.raises(ProviderUnavailable):
+        render_reply(Reply(text='Saffola costs INR 100.00.',claims=[],commercial_claims=[
+            {'fact':'product.P006.unit_price_paise','value':10000}]),facts)
+    assert render_reply(Reply(text='Set Wet Hair Gel 250 g costs INR 100.00.',claims=[],commercial_claims=[
+        {'fact':'product.P014.unit_price_paise','value':10000}]),facts).endswith('100.00.')
 
 
 def test_polite_if_and_earlier_correction_but_do_not_override_semantics(agent_call):
@@ -93,3 +98,29 @@ def test_mentioning_another_shop_is_normal_dialogue(agent_call):
     assert result['code']=='CONVERSATION'
     assert len(result['dialogue']['requests'])==1
     assert result['dialogue']['final_response_generated_by_llm']
+
+
+def test_recorded_pack_question_and_followup_keep_product_context(agent_call):
+    c,m,token=agent_call
+    ready(c,m,token)
+    wording='Thanks for letting me know. How many units of Nihar Naturals Coconut Oil (500 ml) would you like to restock?'
+    result=say(c,m,token,'I do recall that Nihar Natural Coconut Oil was running low.',
+        [call('get_products',query='Nihar Naturals Coconut Oil 500 ml')],
+        [call('respond',text=wording,claims=[],focus_products=['P018'],awaiting='quantity')])
+    assert result['reply']==wording and not result['dialogue']['repair_attempted']
+    context=c._agent_context(token)
+    assert context['discussion']['awaiting']=='quantity'
+    assert any(p['sku_id']=='P018' and p['pack_size']=='500 ml' for p in context['discussed_products'])
+    explanation='I mean how many bottles you would like to order. We were discussing the 500 ml pack.'
+    result=say(c,m,token,'What do you mean, how many units are running low?', [{'text':explanation}])
+    assert result['reply']==explanation and len(result['dialogue']['requests'])==1
+    assert result['dialogue']['claim_annotations']=='not_supplied'
+    result=say(c,m,token,'Make that fifteen bottles.',
+        [call('edit_cart',operation='set',product='P018',quantity=15,quantity_expression='fifteen')],
+        [call('respond',text='There are now 15 bottles in your draft.',claims=[],commercial_claims=[
+            {'fact':'product.P018.quantity','value':15}])])
+    assert result['cart']['lines'][0]['sku_id']=='P018' and result['cart']['lines'][0]['quantity']==15
+    result=say(c,m,token,'Can we continue?',ProviderUnavailable('AIROUTER_HTTP_503'))
+    assert 'repeat' not in result['reply'].lower()
+    assert c._agent_context(token)['last_question']=='There are now 15 bottles in your draft.'
+    assert scalar(c,'SELECT COUNT(*) FROM orders')==0

@@ -40,6 +40,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
         self._agent_references={}
         self._agent_requests={}
         self._agent_post_order={}
+        self._agent_memory={}
         self.memory=None
         if memory_enabled:
             from app.memory import RetailerMemory
@@ -168,6 +169,7 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
             self._agent_references.pop(token,None)
             self._agent_requests.pop(token,None)
             self._agent_post_order.pop(token,None)
+            self._agent_memory.pop(token,None)
             self.cancel_preference(token)
             if self.engine.session_state(token)['state'] != State.CLOSED:
                 self.tools.close(token,reason,allow_unverified=True)

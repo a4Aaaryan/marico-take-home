@@ -7,7 +7,7 @@ from time import perf_counter
 from pydantic import ValidationError
 
 from app.agent_tools import TOOLS, declarations
-from app.agent_reply import reply_facts, render_reply
+from app.agent_reply import reply_facts, render_reply, model_facts
 from app.contracts import State
 from app.orders import OrderError
 from app.providers import ProviderUnavailable
@@ -36,7 +36,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         target['playback'] = summary.playback.model_dump()
     facts, trace, metrics, rejected = [context], [], [], []
     bank = reply_facts(facts, context['language'])
-    context['reply_facts'] = bank
+    context['reply_facts'] = model_facts(bank)
     messages = [{'role':'user','parts':[{'text':json.dumps({'session':context,'retailer':text},ensure_ascii=False,separators=(',',':'))}]}]
     latest, response_only, repair_used, wrote = None, False, False, False
     completed = {}
@@ -48,6 +48,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
         result['dialogue']['response_only_pass'] = response_only
         result['dialogue']['repair_attempted'] = repair_used
         result['dialogue']['repair_outcome'] = ('failed' if error else 'response_generated') if repair_used else None
+        result['dialogue']['claim_annotations'] = 'backend' if wording else 'structured'
         return result
 
     try:
@@ -75,6 +76,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                 try:
                     proposal = TOOLS['respond'][0].model_validate(calls[0].get('args',{}))
                     wording = render_reply(proposal,bank)
+                    c._agent_focus(token,proposal,bank)
                 except (ValidationError,ProviderUnavailable) as exc:
                     reason = exc.code if isinstance(exc,ProviderUnavailable) else 'INVALID_REPLY_FORMAT'
                     rejected.append({'reason':reason,'text':diagnostic_text(str(calls[0].get('args',{}).get('text','')))})
@@ -84,20 +86,20 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     response_only = True
                     messages.extend([content,{'role':'user','parts':[{'functionResponse':{
                         **({'id':calls[0]['id']} if calls[0].get('id') else {}), 'name':'respond', 'response':{
-                            'error':reason,'reply_facts':bank,'instruction':'Correct the response using only these entity-bound slots and verified events. Negations and questions are allowed.'}}}]}])
+                            'error':reason,'reply_facts':model_facts(bank),'instruction':'Correct the unsupported assertion using the matching facts. Write naturally; product names, pack sizes and numbers are allowed. Do not ask the retailer to repeat understood input.'}}}]}])
                     continue
                 response = latest or c._response(token,'','CONVERSATION')
                 response['reply'] = wording
                 return finish(response)
             if not calls:
                 wording = ' '.join(part.get('text','') for part in content['parts'] if not part.get('thought'))
-                rejected.append({'reason':'REPLY_FORMAT_REQUIRED','text':diagnostic_text(wording)})
-                if repair_used:
-                    raise ProviderUnavailable('REPLY_FORMAT_REQUIRED')
-                repair_used = True
-                messages.extend([content,{'role':'user','parts':[{'text':'Use respond with text and claims; insert numbers through reply_facts slots. Do not execute another business action.'}]}])
-                response_only = True
-                continue
+                if not wording.strip() or len(wording)>1800:
+                    raise ProviderUnavailable('INVALID_REPLY_LENGTH')
+                response = latest or c._response(token,'','CONVERSATION')
+                response['reply'] = wording.strip()
+                result = finish(response)
+                result['dialogue']['claim_annotations'] = 'not_supplied'
+                return result
             if any(call['name']=='respond' for call in calls):
                 raise ProviderUnavailable('MIXED_REPLY_ACTIONS')
             if any(call['name'] not in TOOLS for call in calls):
@@ -163,8 +165,9 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                     entry['replayed_without_execution'] = True
                 trace.append(entry)
                 facts.append(data)
+                c._agent_remember(token,data)
                 bank = reply_facts(facts,c._settings(token)['language'])
-                data['reply_facts'] = bank
+                data['reply_facts'] = model_facts(bank)
                 results.append({'functionResponse':{'name':name,**({'id':call['id']} if call.get('id') else {}),'response':data}})
             messages.append({'role':'user','parts':results})
             if correction and c._summary(token):
