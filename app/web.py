@@ -120,6 +120,9 @@ class BrowserCall:
                     return
                 from app.turn_execution import TurnExecution
                 self.execution=TurnExecution(input_id,epoch,enforce_presentation=False)
+                loop=asyncio.get_running_loop()
+                self.execution.on_phase=lambda phase:asyncio.run_coroutine_threadsafe(
+                    self.send({'type':'processing','phase':phase,'epoch':epoch}),loop)
                 response = await asyncio.to_thread(self.controller.turn,self.token,transcript['text'],execution=self.execution,
                                                    input_id=input_id,critical_uncertain=transcript['critical_uncertain'],
                                                    detected_language=transcript.get('language'),language_probability=transcript.get('language_probability'))
@@ -404,7 +407,9 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
 
     @app.get('/health')
     def health():
-        return {'status':'ok','mode':settings.llm_provider,'model_readiness':'not_probed','voice_validated':False}
+        status = getattr(controller.interpreter,'status',None)
+        return {'status':'ok','mode':settings.llm_provider,'model_readiness':'not_probed','voice_validated':False,
+                'provider_status':status() if callable(status) else None}
 
     @app.websocket('/ws')
     async def websocket(ws: WebSocket):

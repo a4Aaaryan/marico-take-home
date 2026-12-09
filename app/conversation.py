@@ -268,7 +268,8 @@ class ConversationController(ToolAgentDialogue,ModelDialogue):
                     if receipts: self.engine.record_mutation_status(token,'mutation_ack_recovered',receipts)
                     response.update(reply='',code='TURN_CANCELLED',cancelled=True,
                         mutation_receipts=receipts,
-                        dialogue={'model_called':bool(execution.requests),'requests':execution.requests,'wording':'cancelled'})
+                        dialogue={'model_called':bool(execution.requests),'requests':execution.requests,'wording':'cancelled',
+                                  **execution.provider_failure})
                     with self.engine._transaction() as conn:
                         conn.execute("UPDATE conversation_turns SET status='complete',response_json=? WHERE session_id=? AND input_id=? AND status='processing'",
                             (json_text(response),response['session_id'],kwargs.get('input_id')))

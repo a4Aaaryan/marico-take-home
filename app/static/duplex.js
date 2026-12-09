@@ -181,6 +181,7 @@ export class HandsFreeCall {
       this.h.response(event.response); this.h.bubble('Marico assistant',event.response.reply,event.audio_url?'Verified reply · streaming voice':'Assistant speech disabled · text reply');
       this.nodes.set(event.response_id,this.$('conversation').lastElementChild);
       this.lastReview=this.h.review().reply({...event,timings:event.timings || {}});
+      this.h.replyNotice?.(event.response);
       this.reviews.set(event.response_id,this.lastReview);
       if(event.response.state==='CLOSED' && !event.response.conversation_open) {
         this.muted=true; this.recorder?.close(); this.recorder=null; this.send({type:'mute',muted:true});

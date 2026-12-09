@@ -68,6 +68,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     def request(messages, tools, system, purpose='conversation'):
         nonlocal used, tool_calls_used
         checkpoint()
+        if callable(getattr(agent,'check_available',None)):
+            agent.check_available()
         if current_execution() and current_execution().on_phase:
             current_execution().on_phase('verifying' if purpose!='conversation' else 'thinking')
         if used >= base_limit and not (repair_used and purpose=='reply_verification' and used<hard_limit):
@@ -81,7 +83,12 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             system += '\nActive language: '+c._settings(token)['language']+'. Choose reply_language from this utterance and explicit requests; active language is a default, not a lock.'
             if language_decision:
                 system += ' This turn has chosen '+language_decision['language']+'; keep that language decision for the remaining calls and reply.'
-        content, usage = agent.generate(messages,tools,system)
+        try:
+            content, usage = agent.generate(messages,tools,system)
+        except ProviderUnavailable as exc:
+            if current_execution():
+                current_execution().provider_failure={'error':exc.code,'provider_details':exc.details}
+            raise
         metrics.append({**usage,'purpose':purpose})
         for part in content.get('parts',[]):
             if part.get('functionCall',{}).get('name')=='respond':
@@ -422,6 +429,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             response['outcome'] = latest['outcome']
         result = finish(response,wording='backend_fallback',error=exc.code)
         result['dialogue']['provider_details'] = exc.details
+        result.setdefault('provider_status',{key:exc.details[key] for key in ('cause_code','retry_after_seconds') if key in exc.details})
         return result
     except Exception:
         # A completed write remains successful even if an unexpected response

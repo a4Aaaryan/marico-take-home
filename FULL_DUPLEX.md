@@ -2,6 +2,8 @@
 
 Branch: `full-duplex`, based on stable `main` checkpoint `3b8ad84`. Experimental and off by default. No changes have been merged into `main`. Existing push-to-talk remains available.
 
+Recovery checkpoint: review `(6)` contained successful realtime transcripts followed by `AIROUTER_COOLDOWN`, not an STT failure. The original provider failure was lost when the preceding push-to-talk request was cancelled; its exact cause cannot be recovered from that log. Cooldowns now preserve the cause, timeout/network backoff is 10 seconds, malformed answers do not impose a shared cooldown, and blocked attempts do not consume the request budget. Push-to-talk clears its stale “processing” notice and reports transcription/model/verification progress. Exports and `/health` expose safe provider diagnostics without making a probe. Five focused offline cases plus the two-mode recovery browser check passed with zero paid requests; live provider recovery remains unverified.
+
 Start a separate trial instance:
 
 ```powershell

@@ -48,13 +48,22 @@ def chat_messages(contents, system):
 
 
 class ChatCompletionsAgent(CloudAgent):
+    def status(self):
+        """Local diagnostics only; never probes a provider or returns its body."""
+        failure = getattr(self, 'last_failure', None)
+        return {'retry_after_seconds': max(0, math.ceil(self.unavailable_until - monotonic())),
+                'cause_code': failure['code'] if failure else None}
+
+    def check_available(self):
+        if monotonic() < self.unavailable_until:
+            raise ProviderUnavailable(self.provider.upper() + '_COOLDOWN', self.status())
+
     def parameters(self):
         return {}
 
     def generate(self, contents, tools, system):
         prefix = self.provider.upper()
-        if monotonic() < self.unavailable_until:
-            raise ProviderUnavailable(prefix + '_COOLDOWN', {'retry_after_seconds': math.ceil(self.unavailable_until - monotonic())})
+        self.check_available()
         key = os.environ.get(self.key_variable, '')
         if not key or key.startswith('replace-with-'):
             raise ProviderUnavailable(prefix + '_KEY_MISSING')
@@ -124,14 +133,26 @@ class ChatCompletionsAgent(CloudAgent):
             native = {key: value for key, value in message.items() if key in {
                 'content', 'tool_calls', 'reasoning_details', 'reasoning_content', 'extra_content'}}
             native['role'] = 'assistant'
+            self.last_failure = None
+            self.unavailable_until = 0
             return {'role': 'model', 'parts': parts, '_chat_message': native}, metrics
         except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, AttributeError, ProviderUnavailable) as exc:
             details = dict(exc.details) if isinstance(exc, ProviderUnavailable) else {}
             if metrics is not None:
                 details['request_usage'] = metrics
-            self.unavailable_until = monotonic() + max(self.settings.cooldown_seconds,
-                                                       min(details.get('retry_after_seconds', 0), 600))
-            code = exc.code if isinstance(exc, ProviderUnavailable) else type(exc).__name__
-            if code == prefix + '_HTTP_429':
+            code = (exc.code if isinstance(exc, ProviderUnavailable) else
+                    prefix + '_TIMEOUT' if isinstance(exc, httpx.TimeoutException) else
+                    prefix + '_CONNECTION_ERROR' if isinstance(exc, httpx.HTTPError) else
+                    prefix + '_INVALID_RESPONSE')
+            self.last_failure = {'code': code}
+            # A bad/truncated answer is not a provider outage. Do not block
+            # unrelated later turns for a minute; never retry this request here.
+            outage = (code.endswith(('HTTP_429', 'HTTP_401', 'HTTP_403', 'HTTP_402', 'SPEND_LIMIT',
+                                     '_TIMEOUT', '_CONNECTION_ERROR')) or
+                      bool(re.fullmatch(prefix + r'_HTTP_5\d\d', code)))
+            delay = min(self.settings.cooldown_seconds, 10) if code.endswith(('_TIMEOUT', '_CONNECTION_ERROR')) else self.settings.cooldown_seconds
+            self.unavailable_until = monotonic() + max(delay, min(details.get('retry_after_seconds', 0), 600)) if outage else 0
+            if outage:
                 details['retry_after_seconds'] = math.ceil(self.unavailable_until - monotonic())
+            details['cause_code'] = code
             raise ProviderUnavailable(code, details) from None

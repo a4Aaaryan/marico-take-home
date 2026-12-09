@@ -60,14 +60,39 @@ def test_errors_and_incomplete_billed_answers_never_retry(monkeypatch):
         assert 'private provider data' not in str(failed.value.details)
         if expected.endswith('INCOMPLETE_RESPONSE'):
             assert failed.value.details['request_usage']['reported_cost_usd'] == 0.0002
-        with pytest.raises(ProviderUnavailable,match='COOLDOWN'):
-            model.generate([],declarations(),'test')
+        if expected.endswith('INCOMPLETE_RESPONSE'):
+            assert model.status()['retry_after_seconds'] == 0
+        else:
+            with pytest.raises(ProviderUnavailable,match='COOLDOWN') as cooldown:
+                model.generate([],declarations(),'test')
+            assert cooldown.value.details['cause_code'] == expected
         assert len(requests) == 1
     monkeypatch.delenv('AIROUTER_API_KEY')
     with pytest.raises(ProviderUnavailable,match='KEY_MISSING'):
         AIRouterAgent(AIRouterSettings()).generate([],[],'test')
     with pytest.raises(ValueError):
         model_id('openai/an-unselected-expensive-model')
+
+
+@pytest.mark.parametrize('failure,category', [('timeout','timeout'),('credits','credits')])
+def test_cooldown_keeps_cause_and_does_not_spend_request_budget(workbook,tmp_path,monkeypatch,failure,category):
+    monkeypatch.setenv('AIROUTER_API_KEY','offline-only')
+    requests=[]
+    def handler(request):
+        requests.append(request)
+        if failure=='timeout': raise httpx.ReadTimeout('private provider details')
+        return httpx.Response(402)
+    model=AIRouterAgent(AIRouterSettings(),client=httpx.Client(transport=httpx.MockTransport(handler)))
+    c=make_controller(workbook,tmp_path/'cooldown.sqlite3',model)
+    token=c.start_call('TEST-0063')['token']
+    first=c.turn(token,'Yes, speaking.',input_id='first')
+    second=c.turn(token,'Can you hear me?',input_id='second')
+    assert first['failure_category']==second['failure_category']==category
+    assert second['dialogue']['provider_details']['cause_code']==first['dialogue']['error']
+    assert c._agent_requests[token]==1 and len(requests)==1
+    assert second['dialogue']['request_attempts']==0
+    assert not c.engine.session_state(token)['verified']
+    assert 'private provider details' not in str(second)
 
 
 def test_gateway_order_and_credit_failure_preserve_business_guards(workbook, tmp_path, monkeypatch):

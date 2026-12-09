@@ -1,0 +1,9 @@
+{
+  "paid_api_requests": 0,
+  "console_errors": [],
+  "checks": {
+    "ptt_timeout_cooldown_and_later_success_clear_processing": true,
+    "hands_free_displays_credit_failure_with_real_cause": true
+  },
+  "passed": true
+}

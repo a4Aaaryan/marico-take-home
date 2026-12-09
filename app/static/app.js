@@ -7,7 +7,7 @@ const state = {socket: null, call: false, busy: false, ending: false, awaitingSt
   response: null, audio: null, lastAudio: null, pending: null, recorder: null, recording: false,
   opening: false, wantRecord: false, captureGeneration: 0, minEpoch: 0, bootstrap: null, startingAccount: false,
   speechEndedAt: null, uploadAckSeconds: null, review: new CallReview()};
-let recordingTimer, stopWaiters = [];
+let recordingTimer, processingTimer, stopWaiters = [];
 let handsFree;
 const money = paise => new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR'}).format(paise / 100);
 const inboundMode = () => $('call-mode').value === 'inbound_assistance';
@@ -20,9 +20,21 @@ function send(message) {
   state.socket.send(JSON.stringify(message));
 }
 function activity(text, active = false) {
+  clearTimeout(processingTimer);
+  if (active && state.busy && !state.recording) processingTimer = setTimeout(() => {
+    if (state.busy && !state.ending) notice('Still waiting for the speech or conversation provider. Stop or End remains available; your message will not be automatically resent.','pending');
+  },20000);
   $('activity').replaceChildren();
   const dot = document.createElement('span'); dot.className = `dot ${active ? '' : 'muted'}`;
   $('activity').append(dot, document.createTextNode(text));
+}
+function replyNotice(response) {
+  const failure = response.failure_category || response.dialogue?.error || response.dialogue?.response_error;
+  if (failure) {
+    const status = response.provider_status || response.dialogue?.provider_details || {};
+    const delay = status.retry_after_seconds;
+    notice(`${response.reply}${delay > 0 ? ` Retry after ${Math.ceil(delay)} seconds.` : ''}`,'error');
+  } else notice(response.tts_disabled ? 'Reply ready. Hold to speak again.' : 'Reply ready. You can speak again or stop playback.');
 }
 function controls() {
   if(handsFree?.active) { handsFree.controls(); return; }
@@ -193,6 +205,7 @@ async function playCurrent() {
 }
 function receiveAudio(meta, bytes = null) {
   if (state.awaitingStop || state.ending || meta.epoch < state.minEpoch) return;
+  state.busy = false;
   const streamed = meta.type === 'audio_stream', textOnly = meta.type === 'text_reply';
   if ((!textOnly && !streamed && bytes.byteLength !== meta.nbytes) || (streamed && meta.url !== `/api/audio/${meta.audio_id}`)) { notice('Incomplete reply audio. Request a fresh readback.','error'); requestStop().catch(() => {}); return; }
   silence(); showResponse(meta.response);
@@ -202,6 +215,7 @@ function receiveAudio(meta, bytes = null) {
   const timing = streamed ? `Preparing streamed voice · ${processing}` : meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
   const review = state.review.reply(meta);
+  replyNotice(meta.response);
   if (state.uploadAckSeconds !== null) review.timings.release_to_server_ack_seconds = state.uploadAckSeconds;
   if (textOnly) {
     if (timingNode) timingNode.textContent = 'Assistant speech disabled · text reply';
@@ -392,8 +406,11 @@ async function startCall() {
       }
     }
     if (event.type === 'processing') {
+      if (state.awaitingStop || state.ending || (event.epoch != null && event.epoch < state.minEpoch)) return;
       if (event.phase === 'listening' && state.speechEndedAt !== null) state.uploadAckSeconds = Number(((performance.now()-state.speechEndedAt)/1000).toFixed(3));
-      state.busy = true; activity(event.phase === 'starting' ? 'Preparing assistant voice' : 'Understanding your request',true);
+      state.busy = true;
+      const phase = {starting:'Preparing assistant',listening:'Transcribing your speech',thinking:'Generating reply',verifying:'Checking the reply'}[event.phase] || 'Understanding your request';
+      activity(phase,true); notice(`${phase}… Stop remains available.`,'pending');
     }
     if (event.type === 'ready' && !state.awaitingStop && !state.ending) state.busy = false;
     if (event.type === 'stopping') { state.awaitingStop = true; state.minEpoch = event.epoch; }
@@ -526,7 +543,7 @@ async function loadSchedule() {
 }
 
 handsFree=new HandsFreeCall({review:()=>state.review,bubble,notice,
-  response:showResponse,
+  response:showResponse,replyNotice,
   finished:()=>{state.call=false; state.busy=false; state.ending=false; controls(); loadBootstrap().catch(()=>{});}});
 $('mute').addEventListener('click',()=>handsFree.mute());
 $('retry-mic').addEventListener('click',()=>handsFree.retry());

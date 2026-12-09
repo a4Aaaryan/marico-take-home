@@ -53,6 +53,7 @@ export class CallReview {
       displayed_spoken_discrepancy:!response.tts_disabled && (response.spoken_reply ?? response.reply) !== response.reply,
       unnecessary_clarification:null,
       error:dialogue.error || dialogue.response_error || dialogue.fallback_reason || null,
+      provider_details:dialogue.provider_details || response.provider_status || null,
       tools:(dialogue.tools || []).map(item => ({tool:item.tool,code:item.code,
         field:item.field || null,repairable:item.repairable ?? null,
         replayed_without_execution:item.replayed_without_execution || false})),

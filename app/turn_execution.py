@@ -22,6 +22,7 @@ class TurnExecution:
     gate: RLock = field(default_factory=RLock)
     on_phase: object = None
     requests: list = field(default_factory=list)
+    provider_failure: dict = field(default_factory=dict)
     enforce_presentation: bool = True
 
     def check(self):

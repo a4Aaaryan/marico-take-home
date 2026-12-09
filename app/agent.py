@@ -217,16 +217,21 @@ class ToolAgentDialogue:
         return run_agent_turn(self, token, text, input_id, uncertain)
 
     def _agent_unavailable(self, token, code, details):
+        if code.endswith('_COOLDOWN'):
+            code = details.get('cause_code') or code
         category=('turn_budget' if code=='TURN_REQUEST_LIMIT' else
             'budget' if code in {'CALL_REQUEST_LIMIT','VERIFICATION_BUDGET_EXHAUSTED'} else
             'credits' if code.endswith(('HTTP_402','SPEND_LIMIT')) else
             'configuration' if code.endswith(('KEY_MISSING','HTTP_401','HTTP_403')) else
-            'quota' if code.endswith(('HTTP_429','COOLDOWN')) else
-            'timeout' if 'TIMEOUT' in code else
+            'quota' if code.endswith('HTTP_429') else
+            'timeout' if 'TIMEOUT' in code.upper() else
             'verification' if 'VERIFICATION' in code else None)
         if category:
-            response=self._response(token,self._msg(token,category),'AGENT_BUDGET_EXHAUSTED' if category=='budget' else 'AGENT_UNAVAILABLE')
+            result_code = {'budget':'AGENT_BUDGET_EXHAUSTED','credits':'AGENT_CREDITS_REQUIRED',
+                           'configuration':'AGENT_CONFIGURATION_REQUIRED'}.get(category, 'AGENT_UNAVAILABLE')
+            response=self._response(token,self._msg(token,category),result_code)
             response['failure_category']=category
+            response['provider_status']={key:details[key] for key in ('cause_code','retry_after_seconds') if key in details}
             return response
         if self._settings(token)['language'] not in {'English','Hindi'}:
             return self._response(token,self._msg(token,'unavailable'),'AGENT_UNAVAILABLE')
