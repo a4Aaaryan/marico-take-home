@@ -59,7 +59,7 @@ export class HandsFreeCall {
     if(this.duck) this.$('reply-audio').volume=1;
     this.duck=null;
   }
-  resetVad() { this.restoreDuck(); this.pre=[]; this.utterance=null; this.onset=0; this.gap=0; this.noise=.002; }
+  resetVad() { this.restoreDuck(); this.pre=[]; this.utterance=null; this.onset=0; this.gap=0; this.noise=.0006; }
   frame(pcm,rms,detection) {
     if(!this.active || this.muted || this.degraded || this.ending) return;
     if(this.socket.bufferedAmount>128*1024) { this.failMic('Connection is too slow for live audio. Unfinished speech was not submitted; retry the microphone.'); return; }
@@ -68,28 +68,33 @@ export class HandsFreeCall {
     // silence in its place to preserve streaming timestamps and endpointing.
     const clean=detection?.echo?new Int16Array(pcm.length):pcm;
     this.pre.push(clean); if(this.pre.length>15) this.pre.shift();
-    const threshold=Math.max(this.playing ? .008 : .004,this.noise*2.5);
+    // VAD and echo rejection already distinguish speech. A separate, higher
+    // playback amplitude floor was rejecting normal quiet interruptions.
+    const threshold=Math.max(.002,this.noise*2);
     const voiced=Boolean(detection?.speech && !detection.echo && rms>=threshold);
-    if(!this.utterance && !detection?.speech && !detection?.echo)
+    // Assistant playback must not be learned as the room's noise floor.
+    if(!this.playing && !this.utterance && !detection?.speech && !detection?.echo)
       this.noise=.98*this.noise+.02*Math.min(rms,.02);
     if(voiced) { this.onset+=20; this.gap=0; } else this.gap+=20;
-    if(this.gap>=80) { this.onset=0; this.restoreDuck(); }
+    if(this.gap>=120) { this.onset=0; this.restoreDuck(); }
     if(this.duck) {
       this.duck.elapsed+=20;
-      if(this.duck.elapsed>100 && voiced) this.duck.confirmed+=20;
+      if(this.duck.elapsed>60 && voiced) this.duck.confirmed+=20;
     }
     if(!this.utterance && this.playing && this.onset>=60 && !this.duck) {
-      this.duck={elapsed:0,confirmed:0}; this.$('reply-audio').volume=.12;
+      this.duck={elapsed:0,confirmed:0}; this.$('reply-audio').volume=.05;
     }
     // Require sustained speech before opening a paid STT utterance. During TTS,
     // independently confirm speech after ducking and allowing an echo tail.
-    const admitted=this.playing?this.duck?.confirmed>=100:this.onset>=140;
+    const admitted=this.playing?this.duck?.confirmed>=60:this.onset>=140;
     if(!this.utterance && admitted) {
       this.utterance={id:crypto.randomUUID(),voiced:this.onset,silence:0,frames:0,interrupted:false};
       this.send({type:'speech_start',utterance_id:this.utterance.id,pre_roll_ms:this.pre.length*20});
       this.log('speech_started',{utterance_id:this.utterance.id});
       for(const frame of this.pre) this.audioFrame(frame);
-      if(this.utterance.voiced>=this.options.barge_ms && (this.playing || this.agent!=='idle')) {
+      // Playback speech has already passed a separate post-duck check. Stop
+      // locally now rather than waiting for another full barge-in threshold.
+      if(this.playing || (this.utterance.voiced>=this.options.barge_ms && this.agent!=='idle')) {
         this.utterance.interrupted=true; this.interrupt('speech');
       }
       return;

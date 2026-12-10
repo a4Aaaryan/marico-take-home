@@ -61,6 +61,9 @@ def main():
           checks.delayed_assistant_echo_does_not_open_stt=echoed.starts===0 && echoed.interruptions===0 && echoed.echo>0;
           const interrupted=await run(frames,true);
           checks.real_short_reply_can_interrupt_tts=interrupted.starts===1 && interrupted.interruptions===1;
+          const quietFrames=frames.map(([pcm,ref])=>[Int16Array.from(pcm,v=>v*.12),ref]);
+          const quietReply=await run(quietFrames,true);
+          checks.quiet_short_reply_can_interrupt_tts=quietReply.starts===1 && quietReply.interruptions===1;
           // Verify genuine independent speech is not classified as echo during double-talk.
           const overlap=await run(frames.map((f,i)=>{
             const ref=frames[(i+17)%frames.length][0];
@@ -71,28 +74,45 @@ def main():
           // Exercise the actual speaker-reference graph and its mute/retry
           // lifecycle; classification above deliberately isolates acoustic cases.
           const {ContinuousRecorder}=await import('/static/audio.js');
-          const micContext=new AudioContext(),osc=micContext.createOscillator(),gain=micContext.createGain();
+          const micContext=new AudioContext(),gain=micContext.createGain();
+          let micSource=micContext.createBufferSource();micSource.buffer=buffer;micSource.loop=true;
           const destination=micContext.createMediaStreamDestination();gain.gain.value=0;
-          osc.connect(gain).connect(destination);osc.start();await micContext.resume();
+          micSource.connect(gain).connect(destination);micSource.start();await micContext.resume();
           navigator.mediaDevices.getUserMedia=async()=>destination.stream.clone();
-          let heardReference=false;
+          let heardReference=false,consume=()=>{};
           async function capture() {
-            const recorder=new ContinuousRecorder(()=>{},error=>{throw error || new Error('Mic failed');});
+            const recorder=new ContinuousRecorder((...args)=>consume(...args),error=>{throw error || new Error('Mic failed');});
             await recorder.open();const classify=recorder.gate.classify.bind(recorder.gate);
             recorder.gate.classify=(pcm,reference)=>{if(reference.some(v=>Math.abs(v)>100))heardReference=true;return classify(pcm,reference);};
             return recorder;
           }
           const recorder=await capture();
-          audio.src=URL.createObjectURL(new Blob([data],{type:'audio/wav'}));audio.loop=true;await audio.play();
+          const tone=data.slice(),view=new DataView(tone.buffer);
+          for(let i=44;i<tone.length-1;i+=2)view.setInt16(i,Math.sin((i-44)/2*2*Math.PI*220/16000)*3000,true);
+          audio.src=URL.createObjectURL(new Blob([tone],{type:'audio/wav'}));audio.loop=true;await audio.play();
           for(let i=0;i<100 && !heardReference;i++)await new Promise(resolve=>setTimeout(resolve,20));
           checks.actual_playback_is_available_to_echo_detector=heardReference;
           recorder.close();heardReference=false;
           const retry=await capture();
           for(let i=0;i<100 && !heardReference;i++)await new Promise(resolve=>setTimeout(resolve,20));
           checks.microphone_retry_keeps_playback_and_reference_alive=heardReference && !audio.paused && retry.ready;
+          // Actual worklet microphone -> local VAD -> production interrupt ->
+          // real media pause, using a quiet spoken reply rather than loud DC.
+          Object.assign(probe,{cancelledResponses:new Set(),nodes:new Map(),reviews:new Map(),playing:true,agent:'idle',
+            lastResponse:{response_id:'offline-reply',generation:0,response:{code:'CONVERSATION'}}});
+          probe.resetVad();probe.interrupt=HandsFreeCall.prototype.interrupt.bind(probe);
+          let firstVoice=null;
+          consume=(pcm,rms,d)=>{if(firstVoice===null && d.speech && !d.echo && rms>=.002)firstVoice=performance.now();probe.frame(pcm,rms,d);};
+          micSource.stop();micSource=micContext.createBufferSource();micSource.buffer=buffer;micSource.loop=true;
+          micSource.connect(gain);gain.gain.value=.12;micSource.start();
+          for(let i=0;i<100 && !audio.paused;i++)await new Promise(resolve=>setTimeout(resolve,20));
+          const stopDelay=firstVoice===null?null:performance.now()-firstVoice;
+          checks.quiet_microphone_stops_actual_playback=audio.paused && !probe.playing && trace.some(e=>e.type==='interrupt');
+          checks.quiet_interruption_stops_within_350ms=stopDelay!==null && stopDelay<350;
+          consume=()=>{};
           retry.close();audio.pause();audio.removeAttribute('src');audio.load();
-          osc.stop();destination.stream.getTracks().forEach(t=>t.stop());await micContext.close();
-          return {checks,stats:{quiet,click,spoken,echoed,interrupted,overlap}};
+          micSource.stop();destination.stream.getTracks().forEach(t=>t.stop());await micContext.close();
+          return {checks,actual_quiet_interruption_ms:stopDelay,stats:{quiet,click,spoken,echoed,interrupted,quietReply,overlap}};
         }""",audio)
         browser.close()
     result['paid_api_requests']=0

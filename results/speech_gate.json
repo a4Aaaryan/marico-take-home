@@ -5,10 +5,14 @@
     "short_spoken_yes_is_accepted": true,
     "delayed_assistant_echo_does_not_open_stt": true,
     "real_short_reply_can_interrupt_tts": true,
+    "quiet_short_reply_can_interrupt_tts": true,
     "independent_reply_during_playback_is_accepted": true,
     "actual_playback_is_available_to_echo_detector": true,
-    "microphone_retry_keeps_playback_and_reference_alive": true
+    "microphone_retry_keeps_playback_and_reference_alive": true,
+    "quiet_microphone_stops_actual_playback": true,
+    "quiet_interruption_stops_within_350ms": true
   },
+  "actual_quiet_interruption_ms": 177.80000001192093,
   "stats": {
     "quiet": {
       "starts": 0,
@@ -43,6 +47,13 @@
       "ends": 1,
       "interruptions": 1,
       "detected": 25,
+      "echo": 0
+    },
+    "quietReply": {
+      "starts": 1,
+      "ends": 1,
+      "interruptions": 1,
+      "detected": 24,
       "echo": 0
     },
     "overlap": {
