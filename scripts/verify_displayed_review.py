@@ -60,6 +60,7 @@ def main():
                 assert '2380.00' in last and 'Delivery is not confirmed.' in last
                 report['checks']['post_order_receipt_question_gets_llm_reply']=True
                 with page.expect_download() as download:
+                    page.locator('.overflow-menu > summary').click()
                     page.locator('#diagnostics-open').click()
                     page.locator('#download-review').click()
                 data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
@@ -68,8 +69,11 @@ def main():
                 assert review['displayed_review_acknowledged'] and not review['playback_completed']
                 report['checks']['display_and_audio_completion_are_recorded_separately']=True
                 assert all(not entry.get('displayed_spoken_discrepancy') for entry in data['entries'])
-                assert next(entry for entry in data['entries'] if entry.get('code')=='ORDER_CAPTURED')['final_response_generated_by_llm']
-                report['checks']['spoken_displayed_match_and_llm_ack_are_reviewable']=True
+                acknowledgement=next(entry for entry in data['entries'] if entry.get('code')=='ORDER_CAPTURED')
+                assert acknowledgement['final_response_generated_by_llm'] or acknowledgement['authoritative_acknowledgement']
+                if acknowledgement['authoritative_acknowledgement']:
+                    assert scalar(c,'SELECT order_id FROM orders') in acknowledgement['assistant']
+                report['checks']['spoken_displayed_match_and_authorized_ack_are_reviewable']=True
                 model.queue=[[call('end_call',reason='ended')], 'Thank you. Goodbye.']
                 record(page,voice,'That answers everything. Goodbye.')
                 page.wait_for_function("() => document.querySelector('#record').disabled && document.querySelector('#call-badge').textContent === 'Call complete'")

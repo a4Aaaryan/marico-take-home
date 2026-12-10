@@ -3,21 +3,27 @@ import {Receipts} from './receipts.js';
 import {Ledger} from './ledger.js';
 import {runtime,observed,business} from './system.js';
 
-const eventNames={identity_verified:'Retailer identity verified',permission_granted:'Permission recorded',cart_edited:'Draft updated',cart_edit_rejected:'Draft edit rejected',summary_prepared:'Current review prepared',complete_order_review_displayed:'Full order review displayed',summary_playback_completed:'Order readback completed',summary_invalidated:'Previous review invalidated',order_reserved:'Database transaction committed',confirmation_rejected:'Order confirmation rejected',callback_agreed:'Consented callback recorded',escalated:'Escalation ticket recorded'};
+const eventNames={identity_verified:'Retailer identity verified',permission_granted:'Permission recorded',cart_edited:'Draft updated',cart_edit_rejected:'Draft edit rejected',summary_prepared:'Current review prepared',complete_order_review_displayed:'Full order review displayed',summary_playback_completed:'Order readback completed',summary_invalidated:'Previous review invalidated',order_reserved:'Database transaction committed',confirmation_rejected:'Order confirmation rejected',call_callback:'Consented callback recorded',ticket_recorded:'Escalation ticket recorded',insight_recorded:'Market feedback recorded',do_not_call_updated:'Do-not-call preference saved'};
 const reasonNames={DO_NOT_CALL:'Do not call',OUTSIDE_WINDOW:'Outside calling window',LANGUAGE_NOT_VERIFIED:'Language review pending',INVALID_CALLBACK:'Callback unavailable',ATTEMPT_INTERVAL:'Recent call attempt',WEEKLY_LIMIT:'Weekly attempt limit',REFUSAL_COOLDOWN:'Refusal cooldown',RECENT_ORDER:'Recent captured order'};
 export class Operations {
   constructor(hooks){
     this.h=hooks;this.reads=new Reads();this.receipts=new Receipts(this.reads);this.ledger=new Ledger(this.reads,this.receipts,(...args)=>this.select(...args));
     this.session=null;this.sessionEpoch=0;this.queueData=[];this.localEvents=[];this.active=false;
-    for(const id of ['queue-search','queue-filter','queue-language'])$(id).addEventListener(id==='queue-search'?'input':'change',()=>this.renderQueue());
+    const distributor=el('select');distributor.id='queue-distributor';distributor.setAttribute('aria-label','Filter queue distributor');distributor.append(el('option','All distributors'));distributor.firstChild.value='';$('queue-language').after(distributor);
+    const transport=el('span','','transport-note');transport.id='transport-note';$('speech-mode-note').before(transport);
+    for(const id of ['queue-search','queue-filter','queue-language','queue-distributor'])$(id).addEventListener(id==='queue-search'?'input':'change',()=>this.renderQueue());
+    $('voice-mode').addEventListener('change',()=>this.transport());
     $('refresh-queue').addEventListener('click',()=>this.h.refreshQueue().catch(()=>{$('schedule-status').textContent='Queue unavailable. Retry refresh.';}));
     document.addEventListener('desk:navigate',event=>{if(event.detail==='ledger')this.ledger.refresh();if(event.detail==='system')this.refresh();});
     document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));
-    $('diagnostics-open').addEventListener('click',()=>{this.diagnostics();$('diagnostics-dialog').show();});
-    $('scenarios-open').addEventListener('click',()=>{$('scenarios-dialog').show();});
+    $('diagnostics-open').addEventListener('click',()=>{this.diagnostics();this.inspector('diagnostics-dialog');});
+    $('scenarios-open').addEventListener('click',()=>this.inspector('scenarios-dialog'));
+    $('inspect-transaction').addEventListener('click',()=>{this.h.open('desk');document.querySelector('[data-register="activity"]').click();});
   }
   bootstrap(data){
     this.bootstrapData=data;runtime(data);
+    $('connection-label').textContent='ONLINE';
+    this.transport();
     if(!this.systemLoaded){this.systemLoaded=true;this.reads.get('system','/api/demo/system').then(data=>{business(data);this.scenarios(data.scenarios);}).catch(()=>{this.systemLoaded=false;$('scenario-content').replaceChildren(el('p','Scenario catalogue unavailable. Refresh the page to retry.','data-error'));});}
     this.context();this.refresh();
   }
@@ -25,12 +31,21 @@ export class Operations {
     if(active!==this.active){this.active=active;this.renderQueue();if(this.catalogue)this.scenarios(this.catalogue);if(active){this.started=performance.now();this.timer=setInterval(()=>{if(!document.body.classList.contains('hands-free'))$('call-duration').textContent=new Date(performance.now()-this.started).toISOString().slice(14,19);},1000);}else{clearInterval(this.timer);this.signal();}}
     if(!document.body.classList.contains('hands-free')){$('phone-status').hidden=!active;$('mic-status').textContent=this.h.recording()?'Microphone recording':'Push-to-talk';$('assistant-status').textContent=$('activity').textContent;}
     this.diagnosticsIfOpen();
+    const retailer=this.bootstrapData?.contacts.find(c=>c.contact_id===$('contact').value);
+    if(retailer&&$('call-mode').value==='outbound')$('retailer-detail').textContent=`${retailer.retailer_id} / ${retailer.distributor_id}`;
+  }
+  inspector(id){document.dispatchEvent(new CustomEvent('desk:inspector',{detail:id}));$(id).show();}
+  transport(){
+    $('transport-note').textContent=$('voice-mode').value==='hands-free'?'FULL DUPLEX · EXPERIMENTAL':'PUSH-TO-TALK';
   }
   begin(){
-    this.session=null;this.sessionEpoch++;this.current=null;this.lastResponseKey=null;this.localEvents=[];this.events=[];this.reads.cancel('journal');this.reads.cancel('session-orders');this.receipts.begin();$('call-journal').replaceChildren(el('p','Starting a new call…','empty-copy'));$('draft-version').textContent='—';$('order-lifecycle').querySelectorAll('span').forEach(n=>n.classList.remove('reached'));
+    document.body.dataset.orderState='empty';
+    this.session=null;this.sessionEpoch++;this.current=null;this.lastResponseKey=null;this.localEvents=[];this.events=[];this.reads.cancel('journal');this.reads.cancel('session-orders');this.receipts.begin();$('cross-sell-evidence')?.remove();$('call-journal').replaceChildren(el('p','Starting a new call…','empty-copy'));$('draft-version').textContent='—';$('order-lifecycle').querySelectorAll('span').forEach(n=>n.classList.remove('reached'));
   }
   response(response){
     this.current=response;
+    document.body.dataset.orderState=response.outcome?.kind==='order'?'confirmed':response.outcome?'exception':response.state==='AWAITING_CONFIRMATION'||response.state==='SUMMARY_PLAYING'?'review':response.cart?.lines?.length?'draft':'empty';
+    if(document.body.dataset.orderState==='review')document.querySelector('[data-register="order"]').click();
     if(response.session_id!==this.session){this.session=response.session_id;this.sessionEpoch++;this.localEvents=[];}
     $('draft-version').textContent=response.cart?`v${response.cart.version}`:'—';
     const receipt=response.outcome?.kind==='order'?response.outcome.receipt:null;
@@ -42,7 +57,7 @@ export class Operations {
     const key=response.response_id||`${response.code}:${response.cart?.version}:${response.reply}`;
     if(key!==this.lastResponseKey){
       this.lastResponseKey=key;
-      for(const entry of entries)this.localEvents.push({kind:`Tool: ${entry.tool}`,at:new Date().toISOString(),source:entry.code&&entry.code!=='OK'?entry.code:'Tool result · not proof of a database write',evidence:entry});
+      for(const entry of entries)this.localEvents.push({kind:`Tool result / ${entry.tool}`,at:new Date().toISOString(),source:entry.replayed_without_execution?'Recorded result recovered · no repeated execution':`${entry.code||'Result returned'} · a result alone does not prove a write`,evidence:{tool:entry.tool,code:entry.code,field:entry.field,replayed_without_execution:entry.replayed_without_execution}});
       for(const check of response.dialogue?.verification||[])this.localEvents.push({kind:'Independent reply verification',at:new Date().toISOString(),source:'Verifier result',evidence:check});
       if(response.dialogue?.wording==='backend_fallback')this.localEvents.push({kind:'Backend recovery reply',at:new Date().toISOString(),source:'Response generation fallback',evidence:{code:response.code}});
       this.localEvents=this.localEvents.slice(-60);
@@ -66,6 +81,8 @@ export class Operations {
     const epoch=this.sessionEpoch,session=this.session;
     try{
       const tasks=[this.reads.get('summary','/api/demo/summary').then(data=>{observed(data);this.summary=data;const select=$('ledger-distributor'),selected=select.value;select.replaceChildren(el('option','All distributors'));select.firstChild.value='';for(const id of data.distributors){const option=el('option',id);option.value=id;select.append(option);}select.value=selected;})];
+      const receiptRevision=this.receipts.revision;
+      tasks.push(this.reads.get('latest-order','/api/demo/orders?limit=1').then(data=>{const latest=data.rows[0];if(latest&&receiptRevision===this.receipts.revision)this.receipts.latestRecord(latest);}));
       if(session){
         const params=new URLSearchParams({limit:100,session});
         tasks.push(this.reads.get('journal',`/api/demo/events?${params}`).then(data=>{if(epoch!==this.sessionEpoch)return;this.events=data.rows;this.renderJournal();}));
@@ -87,12 +104,14 @@ export class Operations {
     this.queueData=data.candidates||[];
     const selected=$('queue-language').value;$('queue-language').replaceChildren(el('option','All languages'));$('queue-language').firstChild.value='';
     for(const language of [...new Set(this.queueData.map(r=>r.preferred_language))].sort()){const option=el('option',language);option.value=language;$('queue-language').append(option);}$('queue-language').value=selected;
+    const dist=$('queue-distributor'),selectedDistributor=dist.value;dist.replaceChildren(el('option','All distributors'));dist.firstChild.value='';
+    for(const id of [...new Set((this.bootstrapData?.contacts||[]).map(c=>c.distributor_id))].sort()){const option=el('option',id);option.value=id;dist.append(option);}dist.value=selectedDistributor;
     this.renderQueue();
     if(this.catalogue)this.scenarios(this.catalogue);
   }
   renderQueue(){
-    const search=$('queue-search').value.toLowerCase(),filter=$('queue-filter').value,language=$('queue-language').value;
-    const rows=this.queueData.map(r=>({...r,distributor_id:this.bootstrapData?.contacts.find(c=>c.contact_id===r.contact_id)?.distributor_id||'—'})).filter(r=>(!search||JSON.stringify(r).toLowerCase().includes(search))&&(!language||r.preferred_language===language)&&(filter==='all'||filter==='eligible'&&r.eligible||filter==='blocked'&&!r.eligible||filter==='callback'&&r.consented_callback));
+    const search=$('queue-search').value.toLowerCase(),filter=$('queue-filter').value,language=$('queue-language').value,distributor=$('queue-distributor').value;
+    const rows=this.queueData.map(r=>({...r,distributor_id:this.bootstrapData?.contacts.find(c=>c.contact_id===r.contact_id)?.distributor_id||'—'})).filter(r=>(!search||JSON.stringify(r).toLowerCase().includes(search))&&(!language||r.preferred_language===language)&&(!distributor||r.distributor_id===distributor)&&(filter==='all'||filter==='eligible'&&r.eligible||filter==='blocked'&&!r.eligible||filter==='callback'&&r.consented_callback));
     $('schedule-rows').replaceChildren(table(['Retailer','Language / distributor','Window / cadence','Priority','Admission','Action'],rows.map(r=>{
       const why=description(r.eligible?r.consented_callback?'Ready · agreed callback':'Eligible now':r.reason_codes.map(c=>reasonNames[c]||c).join(' · '),'');
       why.append(detail('Why this retailer?',`${r.consented_callback?'Due consented callback · '+date(r.callback_due_at)+'. ':''}${r.elapsed_days??'Unknown'} days since latest purchase / ${r.retailer_cadence_days}-day cadence. Urgency ${r.urgency?.toFixed(2)??'unavailable'}. ${r.eligible?'Eligible for manual candidate demonstration; human language review may still be pending.':r.reason_codes.map(c=>reasonNames[c]||c).join('; ')+'.'} Calling window ${r.calling_window} IST. Backend admission is always rechecked.`));
@@ -121,10 +140,18 @@ export class Operations {
     }catch(error){if(error.name!=='AbortError')$('retailer-context').replaceChildren(el('p',error.message,'data-error'));}
   }
   renderJournal(){
-    const database=[...(this.events||[])].reverse().map(e=>({kind:eventNames[e.kind]||e.kind.replaceAll('_',' '),at:e.created_at,source:`SQLite audit #${e.event_id}`,evidence:e.evidence,style:e.kind==='order_reserved'?'committed':e.kind.includes('rejected')?'rejected':''}));
-    const rows=[...database,...this.localEvents].slice(-150);
-    if(!rows.length){$('call-journal').replaceChildren(el('p','No recorded actions yet.','empty-copy'));return;}
-    $('call-journal').replaceChildren(...rows.map(e=>{const row=el('article','',`journal-entry ${e.style||''}`),info=el('div');row.append(el('time',new Date(e.at).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour12:false})));info.append(el('strong',e.kind),el('small',e.source));if(e.evidence&&Object.keys(e.evidence).length){const d=el('details');d.append(el('summary','Evidence'),el('pre',JSON.stringify(e.evidence,null,2)));info.append(d);}row.append(info);return row;}));
+    const database=[...(this.events||[])].reverse().map(e=>({kind:eventNames[e.kind]||e.kind.replaceAll('_',' '),at:e.created_at,source:`${e.kind==='order_reserved'?'COMMITTED':e.kind.includes('rejected')?'REJECTED':'RECORDED'} / SQLite audit #${e.event_id}`,evidence:e.evidence,style:e.kind==='order_reserved'?'committed':e.kind.includes('rejected')?'rejected':''}));
+    const render=e=>{
+      const row=el('article','',`journal-entry ${e.style||''}`),info=el('div'),time=el('time',new Date(e.at).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour12:false}));
+      time.dateTime=e.at;time.title=date(e.at);row.append(time);info.append(el('strong',e.kind),el('small',e.source));
+      if(e.evidence&&Object.keys(e.evidence).length){const d=el('details');d.append(el('summary','Evidence'),el('pre',JSON.stringify(e.evidence,null,2)));info.append(d);}row.append(info);return row;
+    };
+    if(!database.length&&!this.localEvents.length){$('call-journal').replaceChildren(el('p','No recorded actions yet.','empty-copy'));return;}
+    const nodes=[el('h3',`DATABASE JOURNAL / SIMULATION CLOCK · ${database.length} latest events`,'register-label'),...database.map(render)];
+    if(this.localEvents.length){
+      const observations=el('details','','turn-observations');observations.append(el('summary',`Model & transport observations / browser clock · ${this.localEvents.length}`),el('p','Observed when replies arrived. These use the browser clock; they are not the database commit chronology. Tool results do not alone prove a successful write.'),...this.localEvents.map(render));nodes.push(observations);
+    }
+    $('call-journal').replaceChildren(...nodes);
   }
   diagnosticsIfOpen(){if($('diagnostics-dialog').open)this.diagnostics();}
   diagnostics(){

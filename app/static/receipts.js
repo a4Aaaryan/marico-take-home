@@ -2,7 +2,7 @@ import {$,el,table,button,description,money,date,download} from './dom.js';
 
 export class Receipts {
   constructor(reads){
-    this.reads=reads;this.records=new Map();this.ids=new Set();this.epoch=0;
+    this.reads=reads;this.records=new Map();this.ids=new Set();this.epoch=0;this.revision=0;
     $('print-receipt').addEventListener('click',()=>window.print());
     $('download-receipt').addEventListener('click',()=>{if(this.opened)download(`${this.opened.receipt.order_id}.json`,this.opened);});
     $('view-receipt-json').addEventListener('click',()=>{$('receipt-json').hidden=!$('receipt-json').hidden;});
@@ -11,6 +11,7 @@ export class Receipts {
   begin(){this.epoch++;this.ids.clear();$('live-receipts').replaceChildren();}
   async capture(id,epoch=this.epoch){
     if(this.ids.has(id))return;
+    this.revision++;
     const data=await this.reads.get('capture:'+id,`/api/demo/orders/${encodeURIComponent(id)}`);
     if(epoch!==this.epoch)return;
     this.records.set(id,data);this.ids.add(id);this.latest=id;
@@ -19,12 +20,20 @@ export class Receipts {
     box.append(info,button('View receipt ↗',()=>this.open(id)));
     const proof=el('div','','inline-proof');
     proof.append(el('p','COMMITTED INVENTORY / '+data.receipt.distributor_id,'section-index'));
-    for(const change of data.inventory_changes)proof.append(el('p',`${change.sku_id}: ${change.previous_availability??'unknown'} − ${change.reserved_quantity} → ${change.remaining_after_order??'unknown'} ${change.previous_availability==null?'(historical balance unavailable)':'after this order'}`));
-    proof.append(el('small','Actual committed reservation. Current balances are in the receipt.'));
+    proof.append(table(['Stock record','Before','Reserved','Remaining'],data.inventory_changes.map(change=>[description(change.sku_id,`${change.product_name} ${data.receipt.lines.find(line=>line.sku_id===change.sku_id)?.pack_size||''}`),change.previous_availability??'Unavailable',`−${change.reserved_quantity}`,change.remaining_after_order??'Unavailable'])));
+    proof.append(databaseChecks(data.database_evidence));
+    const verified=data.database_evidence.order_record_inserted&&data.database_evidence.order_lines_inserted>0&&data.database_evidence.audit_event_recorded&&data.database_evidence.inventory_reconciled;
+    proof.append(el('p',verified?'SQLite transaction verified':'Order recorded · some historical evidence unavailable','transaction-verified'));
+    proof.append(el('small','Balances after this order. View receipt for current stock.'));
     $('live-receipts').append(box,proof);this.headline(data);
   }
-  headline(data){this.latest=data.receipt.order_id;$('transaction-headline').textContent=`Order recorded · ${money(data.receipt.total_paise)}`;$('transaction-detail').textContent=`${data.receipt.retailer_id} / ${data.receipt.distributor_id} · ${data.receipt.lines.length} inventory ${data.receipt.lines.length===1?'record':'records'} reserved`;$('latest-receipt').disabled=false;}
+  headline(data){this.latest=data.receipt.order_id;$('transaction-headline').textContent=`Latest database order · ${money(data.receipt.total_paise)}`;$('transaction-detail').textContent=`${data.receipt.retailer_id} / ${data.receipt.distributor_id} · ${data.receipt.lines.length} inventory ${data.receipt.lines.length===1?'record':'records'} reserved`;$('latest-receipt').disabled=false;}
+  latestRecord(order){
+    this.latest=order.order_id;$('transaction-headline').textContent=`Latest database order · ${money(order.total_paise)}`;
+    $('transaction-detail').textContent=`${order.retailer_id} / ${order.distributor_id} · ${date(order.created_at)}`;$('latest-receipt').disabled=false;
+  }
   async open(id){
+    document.dispatchEvent(new CustomEvent('desk:inspector',{detail:'receipt-dialog'}));
     $('receipt-dialog').show();$('receipt-content').replaceChildren(el('p','Retrieving the committed record…','empty-copy'));$('receipt-json').hidden=true;this.opened=null;
     for(const key of ['print-receipt','download-receipt','view-receipt-json'])$(key).disabled=true;
     try{const data=await this.reads.get('receipt',`/api/demo/orders/${encodeURIComponent(id)}`);this.opened=data;this.records.set(id,data);this.render(data);for(const key of ['print-receipt','download-receipt','view-receipt-json'])$(key).disabled=false;}
@@ -41,8 +50,12 @@ export class Receipts {
     const proof=el('section','','inventory-proof');proof.append(el('h3','The database changed.'));
     proof.append(table(['Stock record','Before','Reserved','After this order','Current'],data.inventory_changes.map(c=>[c.sku_id,c.previous_availability??'Unavailable',`−${c.reserved_quantity}`,c.remaining_after_order??'Unavailable',c.current_availability??'Unavailable'])));
     for(const c of data.inventory_changes)proof.append(el('p',`${c.sku_id}: ${c.balance_evidence}.`,'receipt-disclaimer'));
-    const evidence=data.database_evidence,checks=el('div','','proof-checks');
-    for(const [ok,label] of [[evidence.order_record_inserted,'Order inserted'],[evidence.order_lines_inserted>0,`${evidence.order_lines_inserted} order lines`],[evidence.inventory_reconciled,'Inventory reconciled'],[evidence.audit_event_recorded,'Audit event recorded']])checks.append(el('span',`${ok?'✓':'?'} ${label}`));
-    proof.append(checks);paper.append(proof);$('receipt-content').replaceChildren(paper);$('receipt-json').textContent=JSON.stringify(data,null,2);
+    proof.append(databaseChecks(data.database_evidence));paper.append(proof);$('receipt-content').replaceChildren(paper);$('receipt-json').textContent=JSON.stringify(data,null,2);
   }
+}
+
+function databaseChecks(evidence){
+  const checks=el('div','','proof-checks');
+  for(const [ok,label] of [[evidence.order_record_inserted,'Order inserted'],[evidence.order_lines_inserted>0,`${evidence.order_lines_inserted} order lines`],[evidence.inventory_reconciled,'Inventory reconciled'],[evidence.audit_event_recorded,'Audit event recorded']])checks.append(el('span',`${ok?'✓':'?'} ${label}`));
+  return checks;
 }

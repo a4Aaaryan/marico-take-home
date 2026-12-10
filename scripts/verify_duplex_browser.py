@@ -79,6 +79,7 @@ def main():
                 page.wait_for_function("() => document.querySelector('#mic-status').textContent === 'Listening'")
                 page.evaluate("() => {window.savedDuplexStream=window.__testMic.stream;window.savedDuplexAudio=document.querySelector('#reply-audio');}")
                 for name in ['queue','ledger','system','desk']:
+                    if name=='system':page.locator('.overflow-menu > summary').click()
                     page.locator(f'.nav-item[data-page="{name}"]').click()
                     assert page.evaluate("() => window.__testMic.stream===window.savedDuplexStream && window.savedDuplexStream.getAudioTracks()[0].readyState==='live' && window.savedDuplexAudio===document.querySelector('#reply-audio')")
                     assert page.locator('#conversation').is_visible() and page.locator('#mute').is_visible()
@@ -132,6 +133,7 @@ def main():
                 report['checks']['mute_releases_tracks_and_unmute_reopens_microphone']=True
                 page.locator('#end').click()
                 page.wait_for_function("() => !document.querySelector('body').classList.contains('hands-free')")
+                page.locator('.overflow-menu > summary').click()
                 page.locator('#diagnostics-open').click()
                 with page.expect_download() as download: page.locator('#download-review').click()
                 data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'))

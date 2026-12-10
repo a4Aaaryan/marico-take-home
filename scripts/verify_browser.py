@@ -46,6 +46,18 @@ def record(page,voice,text,*,keyboard=False,interrupt=False):
     if not interrupt:
         ready(page)
     voice.lines.append(text)
+    # Synthetic devices can warm up after the "recording" label appears.
+    # Observe actual worklet samples instead of releasing an empty recording.
+    page.evaluate("""() => {
+      window.__testCaptureSamples=0;
+      if(window.__testCaptureHook)return;
+      window.__testCaptureHook=true;const Original=window.AudioWorkletNode;
+      window.AudioWorkletNode=new Proxy(Original,{construct(target,args,newTarget){
+        const node=Reflect.construct(target,args,newTarget);
+        if(args[1]==='retailer-recorder')node.port.addEventListener('message',({data})=>{if(data.type==='samples')window.__testCaptureSamples+=data.samples.length;});
+        return node;
+      }});
+    }""")
     previous = page.locator('.bubble.retailer').count()
     button = page.locator('#record')
     if keyboard:
@@ -53,7 +65,8 @@ def record(page,voice,text,*,keyboard=False,interrupt=False):
     else:
         button.hover(); page.mouse.down()
     page.wait_for_function("() => document.querySelector('#record').classList.contains('recording')")
-    page.wait_for_timeout(350)
+    page.wait_for_function('() => window.__testCaptureSamples>=4096')
+    page.wait_for_timeout(150)
     if keyboard:
         page.keyboard.up('Space')
     else:
@@ -103,6 +116,7 @@ def main():
                 page.screenshot(path=str(results/f'stage{args.stage}_desktop.png'),full_page=True)
                 coverage=page.request.get(url+'/api/bootstrap').json()['coverage']
                 assert page.locator('#coverage').inner_text()==f"{coverage['human_verified']} / {coverage['total']} human verified · {coverage['microphone_candidates']} microphone candidates"
+                page.locator('.overflow-menu > summary').click()
                 page.locator('[data-page="system"].nav-item').click()
                 page.locator('#environment-details > summary').click()
                 assert page.locator('#languages').get_by_text('Tamil · 15 retailers',exact=True).is_visible()
@@ -199,6 +213,7 @@ def main():
                 page.locator('#end').click()
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
                 if args.stage>=9:
+                    page.locator('.overflow-menu > summary').click()
                     page.locator('#diagnostics-open').click()
                     with page.expect_download() as downloaded:
                         page.locator('#download-review').click()
