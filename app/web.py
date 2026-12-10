@@ -6,7 +6,7 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException, Query
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
@@ -349,7 +349,18 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
 
     @app.middleware('http')
     async def headers(request,call_next):
-        response = await call_next(request)
+        if request.url.path.startswith('/api/demo/'):
+            from ipaddress import ip_address
+            from fastapi.responses import JSONResponse
+            expected=request.url.scheme+'://'+request.headers.get('host','')
+            try:
+                local=bool(request.client and ip_address(request.client.host).is_loopback)
+            except ValueError:
+                local=False
+            allowed=local and request.headers.get('sec-fetch-site') not in {'cross-site','same-site'} and request.headers.get('origin',expected)==expected
+            response=await call_next(request) if allowed else JSONResponse({'detail':'Local operator desk only'},status_code=403)
+        else:
+            response = await call_next(request)
         response.headers.update({
             'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
             'Referrer-Policy':'no-referrer', 'Permissions-Policy':'microphone=(self)',
@@ -440,6 +451,44 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
                 'verified_total':len(verified),'simulation_time':controller.engine.clock.now().isoformat(),
                 'automatic_outreach':False,
                 'language_review_pending':not bool(settings.verified_languages)}
+
+    # Separate operator read model. It has no credentials, writes or agent tools.
+    from app.demo_read_model import DemoReadModel
+    demo = DemoReadModel(controller.engine)
+
+    @app.get('/api/demo/summary')
+    def demo_summary():
+        return {**demo.summary(), 'database_mode':'disposable' if disposable else 'persistent'}
+
+    @app.get('/api/demo/orders/{order_id}')
+    def demo_order(order_id: str):
+        result=demo.order(order_id)
+        if result is None: raise HTTPException(status_code=404,detail='Order not found')
+        return result
+
+    @app.get('/api/demo/retailers/{retailer_id}')
+    def demo_retailer(retailer_id: str):
+        result=demo.retailer(retailer_id)
+        if result is None: raise HTTPException(status_code=404,detail='Retailer not found')
+        return result
+
+    @app.get('/api/demo/exceptions')
+    def demo_exceptions(limit: int=Query(50,ge=1,le=100),offset: int=Query(0,ge=0,le=100000)):
+        return demo.exceptions(limit=limit,offset=offset)
+
+    @app.get('/api/demo/system')
+    def demo_system():
+        from scripts.commercial_model import economics,capacity
+        policy=getattr(controller.scheduler,'policy',None)
+        return {'economics':economics(),'capacity':capacity(),'scenarios':demo.scenarios(),
+                'contact_policy':policy.model_dump() if policy else settings.contact_policy.model_dump()}
+
+    @app.get('/api/demo/{kind}')
+    def demo_listing(kind: str,limit: int=Query(50,ge=1,le=100),offset: int=Query(0,ge=0,le=100000),
+                     distributor: str=Query('',max_length=40),retailer: str=Query('',max_length=40),session: str=Query('',max_length=80)):
+        if kind not in {'orders','inventory','retailers','events'}:
+            raise HTTPException(status_code=404,detail='Unknown projection')
+        return demo.listing(kind,limit=limit,offset=offset,distributor=distributor,retailer=retailer,session=session)
 
     @app.get('/health')
     def health():
