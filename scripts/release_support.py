@@ -10,8 +10,16 @@ SOURCES=('Marico_Synthetic_Data.xlsx','Marico_Candidate_Challenge (002).docx',
          'IMPLEMENTATION_PLAN_V5.md','MARICO_EVALUATOR_BRIEF_V2.md')
 TOP=(*SOURCES,'README.md','EVALUATOR_BRIEF.md','DEMO_RUNBOOK.md','config.json',
      'requirements.txt','requirements.lock.txt','requirements-voice.txt',
-     'requirements-voice.lock.txt','requirements-browser.txt','.gitignore','.gitattributes')
-DIRECTORIES={'app':{'.py','.html','.js','.css','.svg'},'scripts':{'.py'},'tests':{'.py'}}
+     'requirements-voice.lock.txt','requirements-browser.txt','.gitignore','.gitattributes','.env.example',
+     'IMPLEMENTATION_PLAN_V6.md','UI_OVERHAUL.md','FULL_DUPLEX.md','LATENCY_OPTIMIZATION.md')
+DIRECTORIES={'app':{'.py','.html','.js','.css','.svg','.wasm'},'scripts':{'.py'},'tests':{'.py'},'docs':{'.md'}}
+ASSETS=('app/static/vendor/libfvad/dist/libfvad.wasm','app/static/vendor/libfvad/LICENSE',
+        'app/static/vendor/libfvad/AUTHORS','app/static/vendor/libfvad/PATENTS','app/static/vendor/libfvad/README.md',
+        'tests/fixtures/speech-gate-yes.wav','tests/fixtures/speech-gate-yes.md',
+        'tests/data/relationship_development.jsonl','tests/data/relationship_heldout.jsonl',
+        'tests/data/recommendation_review_5.json','tests/data/live_call_regressions.json')
+CURRENT_EVIDENCE={'industrial_ui.json','duplex_browser.json','speech_gate.json','voice_mode.json',
+                  'call_end_live.json','final_audit.json','ui_desk.png','ui_receipt.png','duplex_desk.png'}
 
 
 def digest(path):
@@ -36,7 +44,8 @@ def code_files(root):
             relative=path.relative_to(root/folder)
             if any(part.startswith('.') or part=='__pycache__' for part in relative.parts): continue
             if path.suffix in suffixes: paths.append(checked(root,path))
-    return sorted(paths)
+    paths.extend(checked(root,root/name) for name in ASSETS)
+    return sorted(set(paths))
 
 
 def implementation_fingerprint(root):
@@ -54,8 +63,9 @@ def payload(root):
     paths.append(checked(root,root/'.github/workflows/tests.yml'))
     for path in (root/'results').iterdir():
         if path.name=='stage9_package.json': continue  # Never hash a package's own report into itself.
-        if (path.name.startswith('stage') or path.name in {'workbook_profile.json','environment_stage1.json'}) and path.suffix in {'.json','.xml','.png'}:
+        if (path.name.startswith('stage') or path.name in CURRENT_EVIDENCE | {'workbook_profile.json','environment_stage1.json'}) and path.suffix in {'.json','.xml','.png'}:
             paths.append(checked(root,path))
+    for path in (root/'results/industrial').glob('*.png'): paths.append(checked(root,path))
     return sorted(set(paths))
 
 
@@ -75,9 +85,9 @@ def build_bundle(root,destination):
     blobs={p.relative_to(root).as_posix():p.read_bytes() for p in files}
     records={name:{'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()} for name,data in blobs.items()}
     manifest={'format':1,'implementation_sha256':gate['implementation_sha256'],'files':records,
-              'contents':'source, synthetic supplied inputs, documentation and recorded evidence; models installed separately',
-              'acceptance_status':'human voice acceptance pending; not a production release',
-              'excluded':['weights','runtime databases','audio','logs','credentials','caches','.git','.venv']}
+              'contents':'source, supplied synthetic inputs, licensed browser VAD and test fixtures, documentation and evidence; cloud demo needs no local LLM weights',
+              'acceptance_status':'presentation prototype; complete human multilingual and real-room acoustic acceptance remain manual',
+              'excluded':['local LLM weights','runtime databases','recorded call audio','logs','credentials','caches','.git','.venv']}
     blobs['MANIFEST.json']=(json.dumps(manifest,indent=2,sort_keys=True)+'\n').encode()
     destination.parent.mkdir(parents=True,exist_ok=True)
     with NamedTemporaryFile(dir=destination.parent,suffix='.zip',delete=False) as temp:

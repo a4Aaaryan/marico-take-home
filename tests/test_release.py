@@ -8,7 +8,7 @@ import pytest
 from app.settings import load_settings
 from scripts.commercial_model import Assumptions,economics,capacity
 from scripts.integration_demo import run
-from scripts.release_support import TOP,build_bundle,implementation_fingerprint,payload
+from scripts.release_support import TOP,ASSETS,build_bundle,implementation_fingerprint,payload
 from scripts.preflight import inspect
 
 
@@ -25,7 +25,7 @@ def test_persistent_cross_stage_integration_keeps_default_database_untouched(tmp
 
 @pytest.fixture
 def package_root(tmp_path):
-    for name in TOP:
+    for name in (*TOP,*ASSETS):
         path=tmp_path/name; path.parent.mkdir(parents=True,exist_ok=True); path.write_text('fixture '+name)
     for name in ['app/main.py','scripts/check.py','tests/test_core.py','.github/workflows/tests.yml']:
         path=tmp_path/name; path.parent.mkdir(parents=True,exist_ok=True); path.write_text('fixture code')
@@ -49,7 +49,10 @@ def test_bundle_manifest_is_complete_reproducible_and_excludes_runtime_secrets(p
         assert 'app/main.py' in archive.namelist()
         for name,record in manifest['files'].items():
             assert hashlib.sha256(archive.read(name)).hexdigest()==record['sha256']
-        assert all(not any(part in name for part in ['.env','models/','runtime/','__pycache__','.jsonl','.wav','stage9_package.json']) for name in archive.namelist())
+        assert set(ASSETS)<=set(archive.namelist()) and '.env.example' in archive.namelist()
+        assert all(not any(part in name for part in ['models/','runtime/','__pycache__','stage9_package.json']) for name in archive.namelist())
+        assert all(not any(part.startswith('.env') and part!='.env.example' for part in name.split('/')) for name in archive.namelist())
+        assert all(not name.endswith(('.jsonl','.wav')) or name in ASSETS for name in archive.namelist())
 
 
 def test_changed_code_or_failed_verification_blocks_packaging(package_root):

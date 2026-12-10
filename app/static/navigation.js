@@ -1,3 +1,5 @@
+import {fitReply} from './presentation.js';
+
 // Keep the call desk, recorder and audio element mounted across every view.
 export class Navigation {
   constructor(onPage) {
@@ -30,8 +32,7 @@ export class Navigation {
     requestAnimationFrame(()=>{
       const transcript=document.getElementById('conversation'),review=transcript.lastElementChild;
       if(!review?.dataset.reviewVersion||review.classList.contains('superseded'))return;
-      if(review.scrollHeight+20>transcript.clientHeight){document.body.classList.add('review-expanded');document.body.style.setProperty('--review-height',`${review.scrollHeight+20}px`);}
-      transcript.scrollTop=transcript.scrollHeight;
+      fitReply(review);
     });
   }
   render() {

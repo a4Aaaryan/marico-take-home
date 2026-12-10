@@ -1,3 +1,5 @@
+> Historical implementation checkpoint. Final runtime, TTS settings and startup instructions are in [README](README.md) and the [presentation runbook](DEMO_RUNBOOK.md).
+
 ﻿# Industrial retail operations UI
 
 Current branch: `ui-overhaul`. The industrial refinement supersedes the editorial styling at `663a1a5`; `ui-editorial-checkpoint` preserves that rollback point.

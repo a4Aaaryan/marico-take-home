@@ -2,12 +2,13 @@
   "stage": 9,
   "passed": true,
   "path": "runtime/submission/marico_source.zip",
-  "bytes": 3093362,
-  "sha256": "c8ca9e15d34fefbbfd8c9594a3de2df60de679e001b098c5f1a622c58b435472",
-  "files": 193,
-  "implementation_sha256": "3adde9b075b0d2d13af20796603439f841f4750496f76cd785b61abd831002ec",
-  "acceptance_status": "human voice acceptance pending; not a production release",
+  "bytes": 4497437,
+  "sha256": "086e879004a1be80e2cb7863de11fb3783f0de19cf3506c980c7898c2a896d0e",
+  "files": 323,
+  "implementation_sha256": "932d99210268e602563eb95fe9b3e2895ed3445071e228261a8a2c617b86afcc",
+  "acceptance_status": "presentation prototype; complete human multilingual and real-room acoustic acceptance remain manual",
   "models_included": false,
   "configured_runtime_database_used": false,
-  "paid_api_requests": 0
+  "paid_api_requests": 0,
+  "reproducible_archive_verified": true
 }

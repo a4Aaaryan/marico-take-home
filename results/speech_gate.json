@@ -13,7 +13,7 @@
     "quiet_microphone_stops_actual_playback": true,
     "quiet_interruption_stops_within_350ms": true
   },
-  "actual_quiet_interruption_ms": 178.59999999403954,
+  "actual_quiet_interruption_ms": 171.2999999821186,
   "stats": {
     "quiet": {
       "starts": 0,

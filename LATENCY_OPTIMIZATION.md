@@ -1,3 +1,5 @@
+> Historical implementation checkpoint. Final runtime, TTS settings and startup instructions are in [README](README.md) and the [presentation runbook](DEMO_RUNBOOK.md).
+
 # Latency optimization checkpoint
 
 Branch: `full-duplex`; `main` unchanged. No live API probes, retries, model substitutions or paid synthesis were used. Full duplex remains experimental; TTS and the default voice mode are unchanged.

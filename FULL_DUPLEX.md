@@ -1,3 +1,5 @@
+> Historical implementation checkpoint. Final runtime, TTS settings and startup instructions are in [README](README.md) and the [presentation runbook](DEMO_RUNBOOK.md).
+
 # Full-duplex trial
 
 Branch: `full-duplex`, based on stable `main` checkpoint `3b8ad84`. Experimental and off by default. No changes have been merged into `main`. Existing push-to-talk remains available.

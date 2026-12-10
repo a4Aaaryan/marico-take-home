@@ -56,6 +56,7 @@ def test_capabilities_financial_templates_and_all_twenty_sku_aliases(multi):
     from app.catalogue_languages import CONCEPTS,ROWS
     from app.contracts import CartEdit
     c,m,s=multi
+    s=s.model_copy(update={'tts_enabled':False})  # Exercise both modes independently of the demo default.
     token=c.start_call(contact(c,'Tamil'))['token']; access(c,m,token)
     c.engine.edit_cart(token,CartEdit(operation='set',sku_id='P006',quantity=10))
     cart=c.engine.cart(token)

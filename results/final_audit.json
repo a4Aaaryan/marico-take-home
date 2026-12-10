@@ -1,0 +1,129 @@
+{
+  "audit_date_ist": "2026-12-10",
+  "branch": "ui-overhaul",
+  "passed": true,
+  "scope": "Final packaged-source backend and offline Edge integration audit; not a human multilingual/acoustic certification.",
+  "implementation_sha256": "932d99210268e602563eb95fe9b3e2895ed3445071e228261a8a2c617b86afcc",
+  "backend_tests": {
+    "tests": 595,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "supplied_text_scenarios": 19,
+  "browser_check_count": 46,
+  "browser": {
+    "ui": {
+      "passed": true,
+      "checks": {
+        "desktop_and_mobile_no_horizontal_overflow": true,
+        "queue_distributor_filter_uses_mapped_stock_owner": true,
+        "active_navigation_preserves_audio_transcript_and_controls": true,
+        "transport_label_visible_during_call": true,
+        "supporting_inspectors_do_not_cover_review_and_guard_rejects_obstruction": true,
+        "hidden_review_blocked_and_exact_displayed_version_commits_once": true,
+        "draft_stock_unchanged_and_receipt_inventory_matches_sqlite": true,
+        "receipt_json_and_print_available": true,
+        "latest_commit_receipt_recovers_after_refresh": true,
+        "records_survive_end_and_page_refresh": true,
+        "exception_ticket_evidence_and_both_desktop_state_screenshots": true
+      },
+      "paid_api_requests": 0
+    },
+    "displayed_review": {
+      "passed": true,
+      "checks": {
+        "complete_financial_review_displayed_before_approval": true,
+        "barge_in_approval_captures_exact_displayed_version": true,
+        "microphone_remains_enabled_after_capture": true,
+        "post_order_receipt_question_gets_llm_reply": true,
+        "display_and_audio_completion_are_recorded_separately": true,
+        "spoken_displayed_match_and_authorized_ack_are_reviewable": true,
+        "retailer_can_end_call_without_another_order": true
+      },
+      "paid_api_requests": 0
+    },
+    "voice_mode": {
+      "passed": true,
+      "checks": {
+        "hands_free_is_default_when_enabled": true,
+        "explicit_push_to_talk_survives_refresh": true,
+        "hands_free_survives_refresh": true,
+        "speech_stops_streamed_reply_while_microphone_stays_live": true,
+        "interruption_is_transcribed_and_answered": true,
+        "disabled_duplex_falls_back_safely": true
+      },
+      "paid_api_requests": 0
+    },
+    "speech_gate": {
+      "passed": true,
+      "checks": {
+        "room_noise_does_not_open_stt": true,
+        "single_loud_click_does_not_cancel_reply": true,
+        "short_spoken_yes_is_accepted": true,
+        "delayed_assistant_echo_does_not_open_stt": true,
+        "real_short_reply_can_interrupt_tts": true,
+        "one_second_pause_keeps_list_and_continuation_in_one_turn": true,
+        "quiet_short_reply_can_interrupt_tts": true,
+        "independent_reply_during_playback_is_accepted": true,
+        "actual_playback_is_available_to_echo_detector": true,
+        "microphone_retry_keeps_playback_and_reference_alive": true,
+        "quiet_microphone_stops_actual_playback": true,
+        "quiet_interruption_stops_within_350ms": true
+      },
+      "paid_api_requests": 0
+    },
+    "full_duplex": {
+      "passed": true,
+      "checks": {
+        "navigation_keeps_duplex_stream_player_and_controls": true,
+        "hands_free_multi_item_correction_and_fresh_display_review": true,
+        "ticket_insight_hindi_switch_capture_and_receipt_once": true,
+        "microphone_stays_live_during_processing_and_cancelled_work_reconciles": true,
+        "mute_releases_tracks_and_unmute_reopens_microphone": true,
+        "partial_final_delivery_cancellation_and_usage_export": true,
+        "push_to_talk_fallback_still_available": true,
+        "actual_local_playback_barge_in_under_150ms": true,
+        "pause_resume_merges_once_and_low_energy_noise_does_not_interrupt": true,
+        "stateful_44100_and_48000_resampling_to_20ms_pcm16": true
+      },
+      "paid_api_requests": 0
+    }
+  },
+  "paid_model_requests": 0,
+  "paid_speech_requests": 0,
+  "fresh_packaged_startup": {
+    "passed": true,
+    "source": "actual extracted final source archive",
+    "database_mode": "persistent",
+    "retailers": 100,
+    "default_contact": "TEST-0063",
+    "tts": "sarvam",
+    "duplex": true,
+    "wasm_served": true,
+    "model_readiness": "not_probed",
+    "paid_api_requests": 0
+  },
+  "secret_scan": {
+    "configured_secret_values_checked": 4,
+    "matches": 0,
+    "credential_pattern_candidates": 0,
+    ".env_in_source_bundle": false
+  },
+  "final_fixes": [
+    "Financial review is fitted after audio controls change transcript height; visibility guards unchanged.",
+    "Presentation startup preset enables voice/duplex/latency options with its own persistent database.",
+    "Source archive includes licensed VAD WASM, synthetic fixtures, current instructions and evidence.",
+    "TTS-mode and transport-label checks reflect the current configuration; final-branch CI is enabled."
+  ],
+  "primary_demo_stopped": true,
+  "startup_command": ".venv\\Scripts\\python.exe -m scripts.serve --presentation",
+  "bundle": "runtime/submission/marico_source.zip",
+  "external_bundle_hash_report": "results/stage9_package.json",
+  "known_limits": [
+    "Full duplex and native pronunciation still require real-device/human acceptance; push-to-talk is available.",
+    "Selective same-model verification retains residual risk.",
+    "Carrier calls, live OMS, delivery guarantees and production authentication are not implemented."
+  ],
+  "ci": "Final branch push triggers the cumulative workflow; remote status is separate from this local evidence."
+}

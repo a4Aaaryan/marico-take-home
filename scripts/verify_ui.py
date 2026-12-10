@@ -66,7 +66,7 @@ def main():
                 print(page.evaluate("() => ({notice:document.querySelector('#notice').textContent,activity:document.querySelector('#activity').textContent,wire:window.__wire})"),flush=True)
                 page.screenshot(path=str(output/'failure.png'),full_page=True)
                 raise
-            assert page.locator('#transport-note').inner_text()=='PUSH-TO-TALK'
+            assert page.locator('#transport-note').inner_text()=='PUSH-TO-TALK · HOLD MIC TO SPEAK'
             report['checks']['transport_label_visible_during_call']=True
             record(page,voice,'Send 10 pieces P001');ready(page)
             capture('active')

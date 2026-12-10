@@ -2,7 +2,7 @@
   "stage": 9,
   "passed": true,
   "test_counts": {
-    "tests": 452,
+    "tests": 595,
     "failures": 0,
     "errors": 0,
     "skipped": 0
@@ -12,9 +12,9 @@
     "Marico_Synthetic_Data.xlsx": "ae0c07a92988e2ae51c3e1792f7b5ed82dc6b5b965ec9ff8fab3a63274e167b7",
     "Marico_Candidate_Challenge (002).docx": "63c0453a048d21ec696a30487b7714f9d8a3776954b81dcfa4b1020aa6503285",
     "IMPLEMENTATION_PLAN_V5.md": "a829e9215ed80a62a641beb33c79d93914ec3a6691a40bce0e490e3c16f71acd",
-    "MARICO_EVALUATOR_BRIEF_V2.md": "a5af332b7a73029add2a887b6361c7e33035c0bcce2708cf2765d91d0f739eef"
+    "MARICO_EVALUATOR_BRIEF_V2.md": "198134d38dea97c1df33501d08e70b9c00ea0563d03fae57260744e13399c116"
   },
-  "scope": "cumulative Stage 1\u20133 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices; browser WebSocket boundaries, cancellation, single-call isolation and durable outcomes; scoped replenishment evidence, contact limits, transactional callback admission and source-policy audit; source-linked confirmed enum memory, identity/permission isolation, expiry, version conflicts, rollback and preference/order separation; account-bound inbound reads, one-use account sessions, immutable mode and order/tool write denial, DNC/attempt isolation; cross-stage persistent integration, commercial arithmetic, allowlisted reproducible packaging and stale-evidence rejection; model-dialogue routing with mocked proposals, source-bound semantic approval, corrected-readback transport and protected factual speech",
+  "scope": "cumulative Stage 1\u20133 plus speech boundaries, exact Hindi numbers, bounded assent and device playback safety; fake speech/audio devices; browser WebSocket boundaries, cancellation, single-call isolation and durable outcomes; scoped replenishment evidence, contact limits, transactional callback admission and source-policy audit; source-linked confirmed enum memory, identity/permission isolation, expiry, version conflicts, rollback and preference/order separation; account-bound inbound reads, one-use account sessions, immutable mode and order/tool write denial, DNC/attempt isolation; cross-stage persistent integration, commercial arithmetic, allowlisted reproducible packaging and stale-evidence rejection; model-dialogue routing with mocked proposals, source-bound semantic approval, corrected-readback transport and protected factual speech; cloud-native tool routing, multilingual templates, selective verification, speech continuation, semantic call endings, presentation startup and packaged VAD/test assets",
   "scenario_suite": {
     "modality": "text",
     "interpreter": "diagnostic_rules",
@@ -56,9 +56,9 @@
   "policy_evidence": "results/stage6_policy_report.json; separate reproducible CPU source audit",
   "memory_evidence": "results/stage7_memory_demo.json; separate typed three-call persistence/changed-preference demonstration",
   "inbound_evidence": "results/stage8_inbound_demo.json; typed diagnostic, no live speech/model accuracy claim",
-  "implementation_sha256": "3adde9b075b0d2d13af20796603439f841f4750496f76cd785b61abd831002ec",
+  "implementation_sha256": "932d99210268e602563eb95fe9b3e2895ed3445071e228261a8a2c617b86afcc",
   "implementation_unchanged_during_verification": true,
   "integration_evidence": "results/stage9_integration.json; separately generated typed shared-database flow",
-  "acceptance_status": "automated gate only; complete human voice acceptance pending, Hindi/latency gaps open",
+  "acceptance_status": "automated presentation gate; complete human multilingual and real-room acoustic acceptance remain manual",
   "dialogue_evidence": "results/stage9_dialogue_model_probe.json; separately generated real-Qwen text conversations"
 }

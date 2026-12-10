@@ -1,114 +1,38 @@
 {
-  "branch": "ui-overhaul",
-  "reviewed_baseline": "663a1a5",
-  "implementation_commit": "7f77994",
-  "rollback_branch": "ui-editorial-checkpoint",
-  "backend_regression": {
-    "passed": 589,
-    "warnings": 1,
-    "duration_seconds": 316.12
-  },
   "paid_api_requests": 0,
   "human_microphone_validated": false,
-  "protected_files_changed": false,
-  "backend_or_schema_changes": false,
-  "browser_checks": {
-    "ui": 11,
-    "push_to_talk": 10,
-    "full_duplex": 10,
-    "displayed_review": 7
+  "checks": {
+    "desktop_and_mobile_no_horizontal_overflow": true,
+    "queue_distributor_filter_uses_mapped_stock_owner": true,
+    "active_navigation_preserves_audio_transcript_and_controls": true,
+    "transport_label_visible_during_call": true,
+    "supporting_inspectors_do_not_cover_review_and_guard_rejects_obstruction": true,
+    "hidden_review_blocked_and_exact_displayed_version_commits_once": true,
+    "draft_stock_unchanged_and_receipt_inventory_matches_sqlite": true,
+    "receipt_json_and_print_available": true,
+    "latest_commit_receipt_recovers_after_refresh": true,
+    "records_survive_end_and_page_refresh": true,
+    "exception_ticket_evidence_and_both_desktop_state_screenshots": true
   },
+  "page_errors": [],
+  "passed": true,
+  "scope": "Fresh Edge checks against final packaged source; synthetic microphone and scripted providers.",
+  "implementation_sha256": "932d99210268e602563eb95fe9b3e2895ed3445071e228261a8a2c617b86afcc",
   "screenshots": [
-    "results/industrial/idle_1366.png",
-    "results/industrial/idle_1920.png",
     "results/industrial/active_1366.png",
     "results/industrial/active_1920.png",
-    "results/industrial/review_1366.png",
-    "results/industrial/review_1920.png",
     "results/industrial/committed_1366.png",
     "results/industrial/committed_1920.png",
+    "results/industrial/confirmed_1366.png",
+    "results/industrial/desk_1366.png",
+    "results/industrial/desk_1920.png",
+    "results/industrial/desk_390.png",
     "results/industrial/exception_1366.png",
-    "results/industrial/exception_1920.png"
-  ],
-  "browser_evidence": {
-    "ui": {
-      "paid_api_requests": 0,
-      "human_microphone_validated": false,
-      "checks": {
-        "desktop_and_mobile_no_horizontal_overflow": true,
-        "queue_distributor_filter_uses_mapped_stock_owner": true,
-        "active_navigation_preserves_audio_transcript_and_controls": true,
-        "transport_label_visible_during_call": true,
-        "supporting_inspectors_do_not_cover_review_and_guard_rejects_obstruction": true,
-        "hidden_review_blocked_and_exact_displayed_version_commits_once": true,
-        "draft_stock_unchanged_and_receipt_inventory_matches_sqlite": true,
-        "receipt_json_and_print_available": true,
-        "latest_commit_receipt_recovers_after_refresh": true,
-        "records_survive_end_and_page_refresh": true,
-        "exception_ticket_evidence_and_both_desktop_state_screenshots": true
-      },
-      "page_errors": [],
-      "passed": true
-    },
-    "push_to_talk": {
-      "stage": 5,
-      "scope": "real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller, contact scheduling disabled for isolated transport regressions",
-      "browser_channel": "msedge",
-      "microphone": "browser synthetic device only; ambient microphone never opened",
-      "output": "synthetic silent WAV, browser muted; no human listening",
-      "voice_validated": false,
-      "paid_api_requests": 0,
-      "checks": {
-        "language_gaps_visible": true,
-        "resampling_16_44_and_48khz_and_invalid_samples": true,
-        "reported_airouter_cost_is_retained_in_review": true,
-        "real_worklet_pcm_upload_and_grounded_draft": true,
-        "hold_to_interrupt_stops_before_new_capture": true,
-        "natural_end_gates_fresh_confirmation_and_corrected_order": true,
-        "autoplay_block_requires_play_button": true,
-        "microphone_denial_fails_without_turn": true,
-        "mobile_layout_without_horizontal_overflow": true,
-        "no_page_errors_or_external_requests": true
-      },
-      "console_errors": [],
-      "external_requests": [],
-      "passed": true
-    },
-    "full_duplex": {
-      "scope": "Actual Edge continuous AudioWorklet and WebSocket; synthetic microphone, fake realtime STT and scripted actor/verifier. Not human speech or live provider acceptance.",
-      "paid_api_requests": 0,
-      "human_voice_validated": false,
-      "checks": {
-        "navigation_keeps_duplex_stream_player_and_controls": true,
-        "hands_free_multi_item_correction_and_fresh_display_review": true,
-        "ticket_insight_hindi_switch_capture_and_receipt_once": true,
-        "microphone_stays_live_during_processing_and_cancelled_work_reconciles": true,
-        "mute_releases_tracks_and_unmute_reopens_microphone": true,
-        "partial_final_delivery_cancellation_and_usage_export": true,
-        "push_to_talk_fallback_still_available": true,
-        "actual_local_playback_barge_in_under_150ms": true,
-        "pause_resume_merges_once_and_low_energy_noise_does_not_interrupt": true,
-        "stateful_44100_and_48000_resampling_to_20ms_pcm16": true
-      },
-      "console_errors": [],
-      "local_playback_stop_ms": 1,
-      "passed": true
-    },
-    "displayed_review": {
-      "scope": "real Edge, scripted LLM, fake microphone/STT/TTS; displayed-review policy",
-      "paid_api_requests": 0,
-      "human_voice_validated": false,
-      "checks": {
-        "complete_financial_review_displayed_before_approval": true,
-        "barge_in_approval_captures_exact_displayed_version": true,
-        "microphone_remains_enabled_after_capture": true,
-        "post_order_receipt_question_gets_llm_reply": true,
-        "display_and_audio_completion_are_recorded_separately": true,
-        "spoken_displayed_match_and_authorized_ack_are_reviewable": true,
-        "retailer_can_end_call_without_another_order": true
-      },
-      "console_errors": [],
-      "passed": true
-    }
-  }
+    "results/industrial/exception_1920.png",
+    "results/industrial/idle_1366.png",
+    "results/industrial/idle_1920.png",
+    "results/industrial/receipt.png",
+    "results/industrial/review_1366.png",
+    "results/industrial/review_1920.png"
+  ]
 }

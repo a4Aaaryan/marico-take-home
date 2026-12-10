@@ -2,7 +2,7 @@ import {Recorder} from './audio.js';
 import {CallReview} from './review.js';
 import {HandsFreeCall} from './duplex.js';
 import {Navigation} from './navigation.js';
-import {presented} from './presentation.js';
+import {presented,fitReply} from './presentation.js';
 import {Operations} from './operations.js';
 
 const $ = id => document.getElementById(id);
@@ -77,9 +77,8 @@ function bubble(speaker, text, detail) {
   let detailNode = null;
   if (detail) { detailNode = document.createElement('small'); detailNode.textContent = detail; node.append(detailNode); }
   $('conversation').append(node);
-  const expanded=speaker==='Marico assistant' && node.scrollHeight+20>$('conversation').clientHeight;
-  document.body.classList.toggle('review-expanded',expanded);
-  if(expanded)document.body.style.setProperty('--review-height',`${node.scrollHeight+20}px`);
+  if(speaker==='Marico assistant')fitReply(node);
+  else document.body.classList.remove('review-expanded');
   while ($('conversation').children.length > 100) $('conversation').firstChild.remove();
   $('conversation').scrollTop = $('conversation').scrollHeight;
   return detailNode;
@@ -239,7 +238,8 @@ function receiveAudio(meta, bytes = null) {
   const review = state.review.reply(meta);
   const endedAt=state.speechEndedAt;
   requestAnimationFrame(() => {
-    if(state.response?.response_id!==meta.audio_id || state.ending || !state.call || !presented(responseNode)) return;
+    if(state.response?.response_id!==meta.audio_id || state.ending || !state.call) return;
+    fitReply(responseNode);if(!presented(responseNode))return;
     if(endedAt!==null) review.timings.end_of_speech_to_text_display_seconds=(performance.now()-endedAt)/1000;
     try { send({type:'reply_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id}); }
     catch(error) { notice(error.message,'error'); }
@@ -250,7 +250,8 @@ function receiveAudio(meta, bytes = null) {
     if (timingNode) timingNode.textContent = 'Assistant speech disabled · text reply';
     if (['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code) && state.bootstrap?.order_review_mode === 'display_or_audio') {
       requestAnimationFrame(() => {
-        if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !presented(responseNode)) return;
+        if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id) return;
+        fitReply(responseNode);if(!presented(responseNode))return;
         try { send({type:'review_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id,summary:meta.response.summary}); }
         catch (error) { notice(error.message,'error'); }
       });
@@ -264,7 +265,8 @@ function receiveAudio(meta, bytes = null) {
   const readback = ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code);
   if (readback && state.bootstrap?.order_review_mode === 'display_or_audio') {
     requestAnimationFrame(() => {
-      if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !presented(responseNode)) return;
+      if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id) return;
+      fitReply(responseNode);if(!presented(responseNode))return;
       try { send({type:'review_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id,summary:meta.response.summary}); }
       catch (error) { notice(error.message,'error'); }
     });

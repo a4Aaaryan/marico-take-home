@@ -2,8 +2,9 @@ name: Cumulative regression gate
 
 on:
   push:
-    branches: [main]
+    branches: [main, ui-overhaul]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,7 +12,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
