@@ -1,6 +1,8 @@
 import {Recorder} from './audio.js';
 import {CallReview} from './review.js';
 import {HandsFreeCall} from './duplex.js';
+import {Navigation} from './navigation.js';
+import {presented} from './presentation.js';
 
 const $ = id => document.getElementById(id);
 const state = {socket: null, call: false, busy: false, ending: false, awaitingStop: false,
@@ -9,6 +11,7 @@ const state = {socket: null, call: false, busy: false, ending: false, awaitingSt
   speechEndedAt: null, uploadAckSeconds: null, review: new CallReview()};
 let recordingTimer, processingTimer, stopWaiters = [];
 let handsFree;
+const navigation=new Navigation(page=>document.dispatchEvent(new CustomEvent('desk:navigate',{detail:page})));
 const money = paise => new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR'}).format(paise / 100);
 const inboundMode = () => $('call-mode').value === 'inbound_assistance';
 const contacts = () => inboundMode() ? state.bootstrap?.inbound?.accounts || [] : state.bootstrap?.contacts || [];
@@ -37,6 +40,7 @@ function replyNotice(response) {
   } else notice(response.tts_disabled ? 'Reply ready. Hold to speak again.' : 'Reply ready. You can speak again or stop playback.');
 }
 function controls() {
+  navigation.call(state.call);
   if(handsFree?.active) { handsFree.controls(); return; }
   $('voice-mode').disabled=state.call;
   const eligible = contacts().some(item => contactKey(item) === $('contact').value && (inboundMode() || item.eligible));
@@ -60,7 +64,10 @@ function bubble(speaker, text, detail) {
   $('empty-conversation')?.remove();
   const node = document.createElement('div'); node.className = `bubble ${speaker === 'Retailer' ? 'retailer' : ''}`;
   const label = document.createElement('span'); label.className = 'speaker'; label.textContent = speaker;
-  node.append(label, document.createTextNode(text || '(No reliable speech detected)'));
+  const timestamp=document.createElement('time'); timestamp.dateTime=new Date().toISOString();
+  timestamp.textContent=new Date().toLocaleTimeString('en-GB',{hour12:false}); label.append(timestamp);
+  const content=document.createElement('span');content.className='transcript-text';content.textContent=text || '(No reliable speech detected)';
+  node.append(label,content);
   let detailNode = null;
   if (detail) { detailNode = document.createElement('small'); detailNode.textContent = detail; node.append(detailNode); }
   $('conversation').append(node);
@@ -214,10 +221,13 @@ function receiveAudio(meta, bytes = null) {
   const processing = meta.response.dialogue?.wording === 'backend_fallback' ? 'Conversation paused' : cloudNames[meta.response.dialogue?.provider] ? `${cloudNames[meta.response.dialogue.provider]} conversation` : meta.response.dialogue?.model_called ? 'local AI conversation' : 'Assistant voice';
   const timing = streamed ? `Preparing streamed voice · ${processing}` : meta.timings.total_seconds ? `${meta.timings.total_seconds.toFixed(1)} s response · ${processing}` : 'Voice assistant';
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
+  const responseNode=$('conversation').lastElementChild;
+  responseNode.dataset.responseId=meta.audio_id;
+  if(meta.response.summary) responseNode.dataset.reviewVersion=meta.response.summary.version;
   const review = state.review.reply(meta);
   const endedAt=state.speechEndedAt;
   requestAnimationFrame(() => {
-    if(state.response?.response_id!==meta.audio_id || state.ending || !state.call) return;
+    if(state.response?.response_id!==meta.audio_id || state.ending || !state.call || !presented(responseNode)) return;
     if(endedAt!==null) review.timings.end_of_speech_to_text_display_seconds=(performance.now()-endedAt)/1000;
     try { send({type:'reply_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id}); }
     catch(error) { notice(error.message,'error'); }
@@ -228,8 +238,7 @@ function receiveAudio(meta, bytes = null) {
     if (timingNode) timingNode.textContent = 'Assistant speech disabled · text reply';
     if (['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code) && state.bootstrap?.order_review_mode === 'display_or_audio') {
       requestAnimationFrame(() => {
-        const reviewNode = document.querySelector('.bubble:last-child');
-        if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !reviewNode?.isConnected || !reviewNode.getClientRects().length) return;
+        if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !presented(responseNode)) return;
         try { send({type:'review_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id,summary:meta.response.summary}); }
         catch (error) { notice(error.message,'error'); }
       });
@@ -243,8 +252,7 @@ function receiveAudio(meta, bytes = null) {
   const readback = ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(meta.response.code);
   if (readback && state.bootstrap?.order_review_mode === 'display_or_audio') {
     requestAnimationFrame(() => {
-      const reviewNode = document.querySelector('.bubble:last-child');
-      if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !reviewNode?.isConnected || !reviewNode.getClientRects().length) return;
+      if (state.response?.summary?.utterance_id !== meta.response.summary?.utterance_id || !presented(responseNode)) return;
       try { send({type:'review_displayed',audio_id:meta.audio_id,session_id:meta.response.session_id,summary:meta.response.summary}); }
       catch (error) { notice(error.message,'error'); }
     });
@@ -489,8 +497,8 @@ function populateContacts(selected = '') {
   $('contact').value = contacts().some(item => contactKey(item) === selected && (inboundMode() || item.eligible)) ? selected : inboundMode() ? contacts()[0]?.account_id || '' : state.bootstrap.default_contact;
   document.querySelector('label[for="contact"]').textContent = inboundMode() ? 'Simulated retailer account' : 'Demo retailer';
   $('call-title').textContent = inboundMode() ? 'Retailer-initiated assistance' : 'Outbound conversation';
-  document.querySelector('h1').textContent = inboundMode() ? 'Your questions. Clear answers.' : 'A conversation. A clear order.';
-  document.querySelector('.intro').textContent = inboundMode() ? 'Check prices, distributor availability and your own purchase records.' : 'Listen, clarify and confirm. Every order begins with the retailer.';
+  document.querySelector('h1').textContent = inboundMode() ? 'Retailer assistance.' : 'The live retail desk.';
+  document.querySelector('.intro').textContent = inboundMode() ? 'Check prices, distributor availability and your own purchase records.' : 'A voice conversation. An accountable order.';
   $('mode-note').textContent = inboundMode() ? 'Local simulated account selection. Confirm identity before checking your records. Read only; outbound opt-outs stay active.' : 'Choose a demo retailer for an outbound conversation.';
   document.querySelector('.draft-card').hidden = inboundMode();
   $('schedule-title').closest('section').hidden = inboundMode();

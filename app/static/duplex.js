@@ -1,4 +1,5 @@
 import {ContinuousRecorder} from './audio.js';
+import {presented} from './presentation.js';
 
 // Independent microphone, agent, playback and connection state; no busy mic gate.
 export class HandsFreeCall {
@@ -204,7 +205,7 @@ export class HandsFreeCall {
       }
       this.log('response',{response_id:event.response_id,generation:event.generation,mutations:event.response.mutation_receipts || []});
       requestAnimationFrame(()=>{
-        if(this.lastResponse!==event || !this.nodes.get(event.response_id)?.getClientRects().length) return;
+        if(this.lastResponse!==event || !presented(this.nodes.get(event.response_id))) return;
         if(ended) this.lastReview.timings.end_of_speech_to_text_display_seconds=(performance.now()-ended)/1000+(this.endpointDelays.get(event.transcript?.utterance_id) || 0);
         this.delivery('displayed',event);
       });
