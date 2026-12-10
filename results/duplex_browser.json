@@ -15,6 +15,6 @@
     "stateful_44100_and_48000_resampling_to_20ms_pcm16": true
   },
   "console_errors": [],
-  "local_playback_stop_ms": 1.0999999940395355,
+  "local_playback_stop_ms": 1,
   "passed": true
 }

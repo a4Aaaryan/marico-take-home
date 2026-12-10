@@ -8,7 +8,7 @@
     "microphone_remains_enabled_after_capture": true,
     "post_order_receipt_question_gets_llm_reply": true,
     "display_and_audio_completion_are_recorded_separately": true,
-    "spoken_displayed_match_and_llm_ack_are_reviewable": true,
+    "spoken_displayed_match_and_authorized_ack_are_reviewable": true,
     "retailer_can_end_call_without_another_order": true
   },
   "console_errors": [],
