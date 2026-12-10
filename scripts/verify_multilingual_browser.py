@@ -87,7 +87,7 @@ def main():
                 assert scalar(c,"SELECT COUNT(*) FROM audit_events WHERE kind='do_not_call_updated'")==1
                 assert len(m.seen)==before
                 report['checks']['budget_exhausted_optout_without_llm_or_duplicate_write']=True
-                page.locator('details').filter(has=page.locator('#download-review')).evaluate('(node)=>{node.open=true;}')
+                page.locator('#diagnostics-open').click()
                 with page.expect_download() as download:
                     page.locator('#download-review').click()
                 data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'))

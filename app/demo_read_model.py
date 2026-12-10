@@ -112,8 +112,10 @@ class DemoReadModel:
 
     def exceptions(self, *, limit=50, offset=0):
         with self.snapshot() as conn:
+            has_attempts=conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='outbound_attempts'").fetchone()
+            callback_status="CASE WHEN c.status='cancelled' THEN 'cancelled' WHEN EXISTS (SELECT 1 FROM outbound_attempts a WHERE a.callback_id=c.callback_id) THEN 'attempted' ELSE c.status END" if has_attempts else 'c.status'
             sql = '''SELECT ticket_id AS record_id,retailer_id,'escalation' AS record_type,kind,detail,status,created_at,NULL AS due_at FROM escalations
-                UNION ALL SELECT callback_id,retailer_id,'callback','consented_callback',NULL,status,confirmed_at,due_at FROM callbacks
+                UNION ALL SELECT c.callback_id,c.retailer_id,'callback','consented_callback',NULL,''' + callback_status + ''',c.confirmed_at,c.due_at FROM callbacks c
                 UNION ALL SELECT insight_id,retailer_id,'market_feedback','retailer_reported',detail,'recorded',created_at,NULL FROM insights'''
             total = conn.execute('SELECT COUNT(*) FROM (' + sql + ')').fetchone()[0]
             rows = self.rows(conn, 'SELECT * FROM (' + sql + ') ORDER BY created_at DESC,record_id LIMIT ? OFFSET ?', (limit, offset))

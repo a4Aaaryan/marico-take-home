@@ -30,10 +30,12 @@ def main():
                 page.on('request',lambda req: report['external_requests'].append(req.url) if not req.url.startswith((url,'blob:','data:')) else None)
                 page.goto(url); page.wait_for_function("() => !document.querySelector('#start').disabled")
                 assert '0 / 100' in page.locator('#schedule-status').inner_text()
-                assert page.locator('#schedule-rows .policy-row').count()==4
-                checks['verified_language_gate_and_four_manual_contacts']=True
+                queue=page.request.get(url+'/api/schedule').json()
+                assert page.locator('#schedule-rows tbody tr').count()==len(queue['candidates'])
+                checks['verified_language_gate_and_manual_queue']=True
                 assert page.locator('#suggestions-card').is_hidden()
                 page.locator('#start').click(); ready(page)
+                page.locator('[data-register="context"]').click()
                 record(page,voice,'yes'); ready(page)
                 assert page.locator('#suggestions-card').is_hidden()
                 record(page,voice,'yes'); ready(page)

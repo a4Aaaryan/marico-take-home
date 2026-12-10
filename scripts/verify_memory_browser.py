@@ -24,6 +24,7 @@ def main():
         page.on('pageerror',lambda error:report['console_errors'].append(str(error)))
         page.on('request',lambda request:report['external_requests'].append(request.url) if not request.url.startswith((url,'blob:','data:')) else None)
         page.goto(url); page.wait_for_function("() => !document.querySelector('#start').disabled")
+        page.locator('[data-register="context"]').click()
         return context,page
     try:
         with TemporaryDirectory(prefix='stage7_browser_',dir=root/'runtime') as scratch, sync_playwright() as p:

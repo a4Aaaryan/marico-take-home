@@ -1,5 +1,7 @@
 # Marico AI Retail Relationship Assistant
 
+**Retail Desk UI:** the `ui-overhaul` branch adds a retro operations console with Live Desk, Call Queue, Ledger, receipts and System & Impact. See [implementation and offline evidence](UI_OVERHAUL.md). The original `full-duplex` branch remains available.
+
 **Full-duplex branch:** experimental hands-free capture, realtime captions, automatic endpointing/barge-in, cancellation-safe tools and delivery-aware confirmation are implemented behind an opt-in flag. Push-to-talk stays available; no merge into `main`, paid evaluation or default TTS enablement. [Trial instructions, decisions and limits](FULL_DUPLEX.md).
 
 **Recommendation follow-up:** verifier evidence now retains catalogue selling units from discussed products and current lookups. Reply checks return concrete quoted violations instead of conflicting pass/fail fields; repairs receive the full finding and catalogue evidence. Persistent rejection can recover with refreshed catalogue facts, without inventing a recommendation, draft or approval. [10 focused offline checks](results/recommendation_verification_validation.json); live semantic acceptance remains pending, TTS is off and no paid validation calls were made.

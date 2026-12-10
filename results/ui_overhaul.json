@@ -1,0 +1,71 @@
+{
+  "paid_api_requests": 0,
+  "human_microphone_validated": false,
+  "checks": {
+    "desktop_and_mobile_no_horizontal_overflow": true,
+    "active_navigation_preserves_audio_transcript_and_controls": true,
+    "hidden_review_blocked_and_exact_displayed_version_commits_once": true,
+    "draft_stock_unchanged_and_receipt_inventory_matches_sqlite": true,
+    "receipt_json_and_print_available": true,
+    "records_survive_end_and_page_refresh": true
+  },
+  "page_errors": [],
+  "passed": true,
+  "branch": "ui-overhaul",
+  "baseline_commit": "ceba80c",
+  "implementation_commit": "a37386b",
+  "backend_regression": {
+    "passed": 589,
+    "warnings": 1,
+    "scope": "complete offline pytest suite; existing Starlette deprecation"
+  },
+  "initial_relevant_baseline_passed": 104,
+  "additional_read_model_checks_passed": 3,
+  "push_to_talk_browser": {
+    "stage": 5,
+    "scope": "real browser DOM, AudioWorklet capture and media end events; fake STT/TTS and diagnostic rule controller, contact scheduling disabled for isolated transport regressions",
+    "browser_channel": "msedge",
+    "microphone": "browser synthetic device only; ambient microphone never opened",
+    "output": "synthetic silent WAV, browser muted; no human listening",
+    "voice_validated": false,
+    "paid_api_requests": 0,
+    "checks": {
+      "language_gaps_visible": true,
+      "resampling_16_44_and_48khz_and_invalid_samples": true,
+      "reported_airouter_cost_is_retained_in_review": true,
+      "real_worklet_pcm_upload_and_grounded_draft": true,
+      "hold_to_interrupt_stops_before_new_capture": true,
+      "natural_end_gates_fresh_confirmation_and_corrected_order": true,
+      "autoplay_block_requires_play_button": true,
+      "microphone_denial_fails_without_turn": true,
+      "mobile_layout_without_horizontal_overflow": true,
+      "no_page_errors_or_external_requests": true
+    },
+    "console_errors": [],
+    "external_requests": [],
+    "passed": true
+  },
+  "full_duplex_browser": {
+    "scope": "Actual Edge continuous AudioWorklet and WebSocket; synthetic microphone, fake realtime STT and scripted actor/verifier. Not human speech or live provider acceptance.",
+    "paid_api_requests": 0,
+    "human_voice_validated": false,
+    "checks": {
+      "navigation_keeps_duplex_stream_player_and_controls": true,
+      "hands_free_multi_item_correction_and_fresh_display_review": true,
+      "ticket_insight_hindi_switch_capture_and_receipt_once": true,
+      "microphone_stays_live_during_processing_and_cancelled_work_reconciles": true,
+      "mute_releases_tracks_and_unmute_reopens_microphone": true,
+      "partial_final_delivery_cancellation_and_usage_export": true,
+      "push_to_talk_fallback_still_available": true,
+      "actual_local_playback_barge_in_under_150ms": true,
+      "pause_resume_merges_once_and_low_energy_noise_does_not_interrupt": true,
+      "stateful_44100_and_48000_resampling_to_20ms_pcm16": true
+    },
+    "console_errors": [],
+    "local_playback_stop_ms": 1.0999999940395355,
+    "passed": true
+  },
+  "database_migrations_added": 0,
+  "tts_configuration_changed": false,
+  "live_provider_validation": false
+}

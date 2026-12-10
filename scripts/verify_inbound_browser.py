@@ -39,6 +39,7 @@ def main():
                 assert 'Outbound opt-out remains active' in page.locator('#retailer-detail').inner_text()
                 checks['inbound_available_for_dnc_account_outside_outbound_window']=not page.locator('#start').is_disabled()
                 page.locator('#start').click(); ready(page)
+                page.locator('[data-register="context"]').click()
                 assert page.locator('#call-mode').is_disabled()
                 assert page.locator('#inquiry-card').is_hidden()
                 record(page,voice,'yes'); ready(page)
