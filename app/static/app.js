@@ -3,6 +3,7 @@ import {CallReview} from './review.js';
 import {HandsFreeCall} from './duplex.js';
 import {Navigation} from './navigation.js';
 import {presented} from './presentation.js';
+import {Operations} from './operations.js';
 
 const $ = id => document.getElementById(id);
 const state = {socket: null, call: false, busy: false, ending: false, awaitingStop: false,
@@ -11,6 +12,7 @@ const state = {socket: null, call: false, busy: false, ending: false, awaitingSt
   speechEndedAt: null, uploadAckSeconds: null, review: new CallReview()};
 let recordingTimer, processingTimer, stopWaiters = [];
 let handsFree;
+let operations;
 const navigation=new Navigation(page=>document.dispatchEvent(new CustomEvent('desk:navigate',{detail:page})));
 const money = paise => new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR'}).format(paise / 100);
 const inboundMode = () => $('call-mode').value === 'inbound_assistance';
@@ -41,6 +43,7 @@ function replyNotice(response) {
 }
 function controls() {
   navigation.call(state.call);
+  operations?.call(state.call);
   if(handsFree?.active) { handsFree.controls(); return; }
   $('voice-mode').disabled=state.call;
   const eligible = contacts().some(item => contactKey(item) === $('contact').value && (inboundMode() || item.eligible));
@@ -63,6 +66,9 @@ function controls() {
 function bubble(speaker, text, detail) {
   $('empty-conversation')?.remove();
   const node = document.createElement('div'); node.className = `bubble ${speaker === 'Retailer' ? 'retailer' : ''}`;
+  if(speaker==='Marico assistant' && state.response?.summary && ['SUMMARY_PLAYING','CORRECTED_SUMMARY'].includes(state.response.code)){
+    node.dataset.reviewVersion=state.response.summary.version;node.dataset.reviewId=state.response.summary.utterance_id;
+  }
   const label = document.createElement('span'); label.className = 'speaker'; label.textContent = speaker;
   const timestamp=document.createElement('time'); timestamp.dateTime=new Date().toISOString();
   timestamp.textContent=new Date().toLocaleTimeString('en-GB',{hour12:false}); label.append(timestamp);
@@ -71,12 +77,16 @@ function bubble(speaker, text, detail) {
   let detailNode = null;
   if (detail) { detailNode = document.createElement('small'); detailNode.textContent = detail; node.append(detailNode); }
   $('conversation').append(node);
+  const expanded=speaker==='Marico assistant' && node.scrollHeight+20>$('conversation').clientHeight;
+  document.body.classList.toggle('review-expanded',expanded);
+  if(expanded)document.body.style.setProperty('--review-height',`${node.scrollHeight+20}px`);
   while ($('conversation').children.length > 100) $('conversation').firstChild.remove();
   $('conversation').scrollTop = $('conversation').scrollHeight;
   return detailNode;
 }
 function paragraph(parent, text, tag = 'p') { const node = document.createElement(tag); node.textContent = text; parent.append(node); return node; }
 function showResponse(response) {
+  const previousLines=new Map((state.response?.session_id===response.session_id?state.response?.cart?.lines||[]:[]).map(line=>[line.sku_id,line.quantity]));
   state.response = response;
   const inbound = response.mode === 'inbound_assistance';
   $('language-badge').textContent = response.language;
@@ -140,6 +150,8 @@ function showResponse(response) {
   $('draft-lines').replaceChildren();
   for (const line of lines) {
     const row = document.createElement('div'); row.className = 'draft-line';
+    row.dataset.sku=line.sku_id;
+    row.classList.toggle('changed',previousLines.has(line.sku_id)&&previousLines.get(line.sku_id)!==line.quantity);
     const description = document.createElement('div'), price = document.createElement('div'); price.className = 'line-price';
     paragraph(description,line.product_name,'strong');
     paragraph(description,`${line.sku_id} · ${line.pack_size} · ${line.quantity} ${line.selling_unit}${line.quantity === 1 ? '' : 's'}`,'small');
@@ -155,7 +167,7 @@ function showResponse(response) {
       paragraph(detail,money(outcome.receipt.total_paise),'strong');
       paragraph(detail,`Reference ${outcome.receipt.order_id}`);
       paragraph(detail,'Distributor stock reserved. This is a synthetic order, not shipment or delivery confirmation.');
-      $('draft-note').textContent = 'Explicitly confirmed after a complete readback. Synthetic stock reserved.';
+      $('draft-note').textContent = 'Explicitly confirmed against the current reviewed draft. Synthetic stock reserved.';
     } else {
       const names = {callback:'Callback agreed',escalated:'Representative ticket recorded',do_not_call:'Do not call recorded',
         refusal:'Closed without an order',wrong_retailer:'Wrong retailer',insight:'Market insight noted',ended:'Call ended',disconnected:'Call disconnected'};
@@ -178,6 +190,7 @@ function showResponse(response) {
     }
   } else if (!response.outcome) $('outcome-card').hidden=true;
   controls();
+  operations?.response(response);
 }
 function silence() {
   const current = state.audio || state.lastAudio; state.audio = state.lastAudio = null;
@@ -223,7 +236,6 @@ function receiveAudio(meta, bytes = null) {
   const timingNode = bubble('Marico assistant',meta.response.reply,timing);
   const responseNode=$('conversation').lastElementChild;
   responseNode.dataset.responseId=meta.audio_id;
-  if(meta.response.summary) responseNode.dataset.reviewVersion=meta.response.summary.version;
   const review = state.review.reply(meta);
   const endedAt=state.speechEndedAt;
   requestAnimationFrame(() => {
@@ -371,6 +383,8 @@ function endCall(action = 'end') {
 }
 async function startCall() {
   state.review.begin($('language').value);
+  operations.begin();
+  document.body.classList.remove('review-expanded');
   state.call = true; state.busy = true; state.ending = state.awaitingStop = false;
   state.speechEndedAt = null; state.uploadAckSeconds = null;
   state.response = null; state.minEpoch = 0;
@@ -405,6 +419,7 @@ async function startCall() {
     if (state.socket !== socket) return;
     if (typeof data !== 'string') { const meta = state.pending; state.pending = null; if (meta) receiveAudio(meta,data); return; }
     const event = JSON.parse(data);
+    if(['stopped','snapshot','turn_cancelled','ended','error','review_accepted'].includes(event.type)) operations.signal(event);
     if (event.type === 'audio_reply') {
       state.pending = event;
       if (event.response.code === 'VERIFY_IDENTITY') loadSchedule().catch(() => {});
@@ -469,6 +484,7 @@ async function startCall() {
   socket.onclose = () => {
     if (state.socket !== socket) return;
     const unexpected = state.call;
+    operations.signal();
     state.captureGeneration++; state.wantRecord = false; silence(); finishRecording(true).catch(() => {});
     state.call = state.busy = state.ending = state.awaitingStop = false;
     resolveStops(new Error('Call disconnected.'));
@@ -485,6 +501,7 @@ function retailerChanged() {
   $('avatar').textContent = retailer.name.split(' ').slice(0,2).map(word => word[0]).join('');
   $('retailer-detail').textContent = inboundMode() ? `${retailer.distributor_id} · Preferred ${retailer.language} · Simulated account${retailer.do_not_call ? ' · Outbound opt-out remains active' : ''}` : `${retailer.distributor_id} · Preferred ${retailer.language} · ${retailer.calling_window} IST`;
   $('language-badge').textContent = $('language').value || retailer.language;
+  operations?.context();
   controls();
 }
 function populateContacts(selected = '') {
@@ -541,6 +558,7 @@ async function loadBootstrap() {
     paragraph(row,language.human_verified ? 'Human verified' : language.status==='candidate' ? `Text + microphone candidate · ${language.spoken_available ? 'voice output enabled' : 'voice output off'} · review pending` : 'Unavailable · alternative requires agreement','span'); $('languages').append(row);
   }
   $('connection-label').textContent = 'Local desk connected'; $('connection-dot').classList.remove('muted');
+  operations.bootstrap(state.bootstrap);
   await loadSchedule();
   if (!state.call && state.bootstrap.database_mode === 'disposable') notice('Temporary demo: orders last until this server stops. Microphone access starts only when you record.');
   retailerChanged(); controls();
@@ -549,20 +567,14 @@ async function loadSchedule() {
   const response = await fetch('/api/schedule'); if (!response.ok) throw new Error('Contact queue is unavailable.');
   const data = await response.json(); $('schedule-rows').replaceChildren();
   $('schedule-status').textContent = data.enabled ? `${data.verified_eligible} / ${data.verified_total} eligible for verified preferred-language outreach. Manual candidate calls follow the same contact limits.` : 'Isolated diagnostic session; contact limits are not enabled.';
-  const reasons = {DO_NOT_CALL:'Do not call',OUTSIDE_WINDOW:'Outside calling window',LANGUAGE_NOT_VERIFIED:'Voice review pending',INVALID_CALLBACK:'Appointment unavailable',ATTEMPT_INTERVAL:'Recent call attempt',WEEKLY_LIMIT:'Weekly attempt limit',REFUSAL_COOLDOWN:'Refusal cooldown',RECENT_ORDER:'Recent order'};
-  for (const item of data.candidates || []) {
-    const row = document.createElement('div'); row.className = 'policy-row';
-    paragraph(row,item.name,'strong');
-    paragraph(row,item.eligible ? item.consented_callback ? 'Ready · agreed callback' : 'Ready for manual demo' : item.reason_codes.map(code => reasons[code] || code).join(' · '));
-    if (item.urgency != null) paragraph(row,`${item.elapsed_days} days since latest order / ${item.retailer_cadence_days}-day cadence = ${item.urgency.toFixed(2)}`,'small');
-    if (item.callback_due_at) paragraph(row,`Agreed: ${new Date(item.callback_due_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST`,'small');
-    $('schedule-rows').append(row);
-  }
+  operations.queue(data);
 }
 
 handsFree=new HandsFreeCall({review:()=>state.review,bubble,notice,
   response:showResponse,replyNotice,
+  signal:event=>operations.signal(event),
   finished:()=>{state.call=false; state.busy=false; state.ending=false; controls(); loadBootstrap().catch(()=>{});}});
+operations=new Operations({review:()=>state.review,recording:()=>state.recording,open:page=>navigation.open(page),refreshQueue:loadSchedule});
 $('mute').addEventListener('click',()=>handsFree.mute());
 $('retry-mic').addEventListener('click',()=>handsFree.retry());
 $('start').addEventListener('click',startCall);

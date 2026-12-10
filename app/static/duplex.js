@@ -157,6 +157,7 @@ export class HandsFreeCall {
   receive(event) {
     if(event.event_seq && this.eventIds.has(event.event_seq)) return;
     if(event.event_seq) { this.eventIds.add(event.event_seq); if(this.eventIds.size>1000) this.eventIds.delete(this.eventIds.values().next().value); }
+    if(['response','snapshot','turn_cancelled','response_cancelled','ended','error','review_accepted'].includes(event.type))this.h.signal?.(event);
     if(event.speech_usage) this.h.review().usage(event.speech_usage);
     if(event.type==='microphone') {
       if(event.status==='ready') this.microphone();

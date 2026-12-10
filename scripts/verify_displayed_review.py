@@ -60,9 +60,10 @@ def main():
                 assert '2380.00' in last and 'Delivery is not confirmed.' in last
                 report['checks']['post_order_receipt_question_gets_llm_reply']=True
                 with page.expect_download() as download:
-                    page.locator('details').filter(has_text='Review this test call').locator('summary').click()
+                    page.locator('#diagnostics-open').click()
                     page.locator('#download-review').click()
                 data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
+                page.locator('[data-close="diagnostics-dialog"]').click()
                 review=next(entry for entry in data['entries'] if entry.get('code')=='SUMMARY_PLAYING')
                 assert review['displayed_review_acknowledged'] and not review['playback_completed']
                 report['checks']['display_and_audio_completion_are_recorded_separately']=True

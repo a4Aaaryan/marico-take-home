@@ -393,7 +393,7 @@ def create_app(*, settings=None, root=None, controller=None, voice=None, databas
     def bootstrap():
         with connection(controller.engine.database) as conn:
             contacts = [dict(row) for row in conn.execute(
-                'SELECT r.contact_id,r.name,r.distributor_id,p.language,p.calling_window,p.do_not_call FROM retailers r JOIN preferences p USING(retailer_id) ORDER BY r.contact_id')]
+                'SELECT r.retailer_id,r.contact_id,r.name,r.distributor_id,p.language,p.calling_window,p.do_not_call FROM retailers r JOIN preferences p USING(retailer_id) ORDER BY r.contact_id')]
             counts = [dict(row) for row in conn.execute('SELECT language,COUNT(*) AS retailers FROM retailers GROUP BY language ORDER BY COUNT(*) DESC,language')]
         now = controller.engine.clock.now().strftime('%H:%M')
         from app.languages import readiness,pipeline_available

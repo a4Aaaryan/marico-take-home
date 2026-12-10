@@ -103,11 +103,11 @@ def main():
                 page.screenshot(path=str(results/f'stage{args.stage}_desktop.png'),full_page=True)
                 coverage=page.request.get(url+'/api/bootstrap').json()['coverage']
                 assert page.locator('#coverage').inner_text()==f"{coverage['human_verified']} / {coverage['total']} human verified · {coverage['microphone_candidates']} microphone candidates"
-                page.locator('.secondary-panel > summary').filter(has_text='Language readiness').click()
-                page.locator('.language-card summary').click()
+                page.locator('[data-page="system"].nav-item').click()
+                page.locator('#environment-details > summary').click()
                 assert page.locator('#languages').get_by_text('Tamil · 15 retailers',exact=True).is_visible()
                 assert page.locator('#languages .language-row').count()==11
-                page.locator('.language-card summary').click()
+                page.locator('[data-page="desk"].nav-item').click()
                 report['checks']['language_gaps_visible']=True
                 assert page.evaluate("""async () => {
                     const {pcm16} = await import('/static/audio.js');
@@ -199,10 +199,11 @@ def main():
                 page.locator('#end').click()
                 page.wait_for_function("() => !document.querySelector('#start').disabled")
                 if args.stage>=9:
-                    page.get_by_text('Review this test call',exact=True).click()
+                    page.locator('#diagnostics-open').click()
                     with page.expect_download() as downloaded:
                         page.locator('#download-review').click()
                     review = json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8'))
+                    page.locator('[data-close="diagnostics-dialog"]').click()
                     assert any(item.get('code')=='ORDER_CAPTURED' for item in review['entries'])
                     assert review['first_audio']['samples'] >= 4
                     assert review['first_audio']['p50_seconds'] >= 0

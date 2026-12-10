@@ -77,6 +77,12 @@ def main():
                 page.locator('#language').select_option('English'); page.locator('#contact').select_option('TEST-0063')
                 page.locator('#voice-mode').select_option('hands-free'); page.locator('#start').click()
                 page.wait_for_function("() => document.querySelector('#mic-status').textContent === 'Listening'")
+                page.evaluate("() => {window.savedDuplexStream=window.__testMic.stream;window.savedDuplexAudio=document.querySelector('#reply-audio');}")
+                for name in ['queue','ledger','system','desk']:
+                    page.locator(f'.nav-item[data-page="{name}"]').click()
+                    assert page.evaluate("() => window.__testMic.stream===window.savedDuplexStream && window.savedDuplexStream.getAudioTracks()[0].readyState==='live' && window.savedDuplexAudio===document.querySelector('#reply-audio')")
+                    assert page.locator('#conversation').is_visible() and page.locator('#mute').is_visible()
+                report['checks']['navigation_keeps_duplex_stream_player_and_controls']=True
                 def speak(text,*steps,wait=True):
                     previous=page.locator('.bubble.retailer').count(); replies=page.locator('.bubble:not(.retailer)').count()
                     FakeRealtime.lines.append(text); m.queue=list(steps)
@@ -126,9 +132,10 @@ def main():
                 report['checks']['mute_releases_tracks_and_unmute_reopens_microphone']=True
                 page.locator('#end').click()
                 page.wait_for_function("() => !document.querySelector('body').classList.contains('hands-free')")
-                page.locator('details').filter(has=page.locator('#download-review')).evaluate('(n)=>{n.open=true;}')
+                page.locator('#diagnostics-open').click()
                 with page.expect_download() as download: page.locator('#download-review').click()
                 data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
+                page.locator('[data-close="diagnostics-dialog"]').click()
                 assert any(e['type']=='partial' for e in data['duplex_events'])
                 assert any(e['type']=='turn_cancelled' for e in data['duplex_events'])
                 assert data['entries'][-1]['termination_reason']=='ended'
