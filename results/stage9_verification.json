@@ -56,7 +56,7 @@
   "policy_evidence": "results/stage6_policy_report.json; separate reproducible CPU source audit",
   "memory_evidence": "results/stage7_memory_demo.json; separate typed three-call persistence/changed-preference demonstration",
   "inbound_evidence": "results/stage8_inbound_demo.json; typed diagnostic, no live speech/model accuracy claim",
-  "implementation_sha256": "932d99210268e602563eb95fe9b3e2895ed3445071e228261a8a2c617b86afcc",
+  "implementation_sha256": "82a2bd2d8db138d623023f1ae34cc0fdb43c007bc4fdb3a660a6de81666df3dd",
   "implementation_unchanged_during_verification": true,
   "integration_evidence": "results/stage9_integration.json; separately generated typed shared-database flow",
   "acceptance_status": "automated presentation gate; complete human multilingual and real-room acoustic acceptance remain manual",

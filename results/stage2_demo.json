@@ -8,7 +8,7 @@
   "summary": {
     "playback": {
       "version": 2,
-      "utterance_id": "a83174094827462382089fc38525ea1b",
+      "utterance_id": "c99c4078d9de483fb4ab71af6c65f8c6",
       "generation": 3
     },
     "cart": {
@@ -26,11 +26,11 @@
       ],
       "total_paise": 264000
     },
-    "text": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00. Total INR 2640.00. Shall I capture this order?"
+    "text": "15 packs of Parachute Coconut Oil, 500 ml, at INR 176.00 per pack, line total INR 2640.00. Total INR 2640.00. Shall I record this order?"
   },
   "playback_acknowledged": true,
   "receipt": {
-    "order_id": "ORD-a8cf7b76374f4a429a00c0fcdcebdc70",
+    "order_id": "ORD-0c6012cb611a4a188d2f2a7741438ce6",
     "retailer_id": "R063",
     "distributor_id": "D007",
     "status": "reserved",

@@ -3,7 +3,7 @@
   "branch": "ui-overhaul",
   "passed": true,
   "scope": "Final packaged-source backend and offline Edge integration audit; not a human multilingual/acoustic certification.",
-  "implementation_sha256": "932d99210268e602563eb95fe9b3e2895ed3445071e228261a8a2c617b86afcc",
+  "implementation_sha256": "82a2bd2d8db138d623023f1ae34cc0fdb43c007bc4fdb3a660a6de81666df3dd",
   "backend_tests": {
     "tests": 595,
     "failures": 0,
@@ -114,7 +114,8 @@
     "Financial review is fitted after audio controls change transcript height; visibility guards unchanged.",
     "Presentation startup preset enables voice/duplex/latency options with its own persistent database.",
     "Source archive includes licensed VAD WASM, synthetic fixtures, current instructions and evidence.",
-    "TTS-mode and transport-label checks reflect the current configuration; final-branch CI is enabled."
+    "TTS-mode and transport-label checks reflect the current configuration; final-branch CI is enabled.",
+    "The typed memory demo explicitly selects English for its English wording assertions; retailer-preferred language behaviour is unchanged."
   ],
   "primary_demo_stopped": true,
   "startup_command": ".venv\\Scripts\\python.exe -m scripts.serve --presentation",
@@ -125,5 +126,12 @@
     "Selective same-model verification retains residual risk.",
     "Carrier calls, live OMS, delivery guarantees and production authentication are not implemented."
   ],
-  "ci": "Final branch push triggers the cumulative workflow; remote status is separate from this local evidence."
+  "ci": "Final branch push triggers the cumulative workflow; remote status is separate from this local evidence.",
+  "runtime_unchanged_since_browser_validation": true,
+  "retained_cli_demos_passed": [
+    "confirmed memory",
+    "CPU policy",
+    "typed orders",
+    "typed conversation"
+  ]
 }

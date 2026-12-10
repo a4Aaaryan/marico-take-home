@@ -10,7 +10,7 @@ from scripts.chat import make_controller
 
 
 def verified(controller,callback_id=None):
-    opened=controller.start_call('TEST-0063',callback_id=callback_id)
+    opened=controller.start_call('TEST-0063',language='English',callback_id=callback_id)
     token=opened['token']
     assert opened['memories']==[]
     assert controller.turn(token,'yes')['memories']==[]

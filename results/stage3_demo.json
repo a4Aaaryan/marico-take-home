@@ -14,17 +14,33 @@
         "reply": "नमस्ते, मैं Marico ऑर्डर सहायक हूँ। क्या मैं Mahalaxmi Mart से बात कर रहा हूँ?",
         "code": "VERIFY_IDENTITY",
         "language": "Hindi",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "Hindi",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "IDENTITY",
         "verified": false,
         "permission": false,
+        "closed_reason": null,
+        "mode": "outbound",
         "cart": null,
         "summary": null,
         "outcome": null,
+        "events": [],
         "recommendation": null,
         "interpreter": "diagnostic_rules",
+        "termination_reason": null,
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": true,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": []
       }
     },
     {
@@ -34,10 +50,18 @@
         "reply": "धन्यवाद। क्या अभी ऑर्डर के बारे में थोड़ी बात कर सकते हैं?",
         "code": "ASK_PERMISSION",
         "language": "Hindi",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "Hindi",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "PERMISSION",
         "verified": true,
         "permission": false,
+        "closed_reason": null,
+        "mode": "outbound",
         "cart": {
           "version": 0,
           "lines": [],
@@ -45,10 +69,18 @@
         },
         "summary": null,
         "outcome": null,
+        "events": [],
         "recommendation": null,
         "interpreter": "diagnostic_rules",
+        "termination_reason": null,
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": true,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": []
       }
     },
     {
@@ -58,10 +90,18 @@
         "reply": "कौन सा उत्पाद, पैक और कितनी मात्रा चाहिए?",
         "code": "DISCOVERY",
         "language": "Hindi",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "Hindi",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "DISCOVERY",
         "verified": true,
         "permission": true,
+        "closed_reason": null,
+        "mode": "outbound",
         "cart": {
           "version": 0,
           "lines": [],
@@ -69,10 +109,118 @@
         },
         "summary": null,
         "outcome": null,
+        "events": [],
         "recommendation": null,
         "interpreter": "diagnostic_rules",
+        "termination_reason": null,
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": true,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": [
+          {
+            "sku_id": "P006",
+            "brand": "Saffola",
+            "name": "Saffola Gold",
+            "pack_size": "1 litre",
+            "selling_unit": "1-litre pack",
+            "billing_price_paise": 16800,
+            "moq_units": 1,
+            "available_units": 19,
+            "proposed_units": 10,
+            "availability": 19,
+            "urgency": 2.158333333333333,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval",
+              "preferred_brand"
+            ],
+            "own_history": {
+              "sku_id": "P006",
+              "order_date": "2026-10-14",
+              "last_quantity": 8,
+              "previous_quantity": 11,
+              "average_monthly_quantity": 14,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 37
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 10,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 168000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 8,
+              "base": 10,
+              "high": 14
+            },
+            "basket_exceeds_typical_value": false
+          },
+          {
+            "sku_id": "P014",
+            "brand": "Set Wet",
+            "name": "Set Wet Hair Gel",
+            "pack_size": "250 g",
+            "selling_unit": "piece",
+            "billing_price_paise": 10000,
+            "moq_units": 1,
+            "available_units": 51,
+            "proposed_units": 7,
+            "availability": 51,
+            "urgency": 2.0476190476190474,
+            "policy_name": "historical_mean",
+            "reason_codes": [
+              "in_stock",
+              "own_purchase_history",
+              "historical_mean",
+              "implied_interval"
+            ],
+            "own_history": {
+              "sku_id": "P014",
+              "order_date": "2026-10-08",
+              "last_quantity": 7,
+              "previous_quantity": 7,
+              "average_monthly_quantity": 10,
+              "provenance": "source_purchase_summary",
+              "elapsed_days": 43
+            },
+            "clarification_required": true,
+            "assumptions": [
+              "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+              "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+              "Current stated need overrides this suggestion."
+            ],
+            "base_units": 7,
+            "preferred_brands": [
+              "Saffola",
+              "Livon",
+              "Parachute"
+            ],
+            "suggested_total_paise": 70000,
+            "typical_order_value_paise": 570700,
+            "scenarios": {
+              "low": 7,
+              "base": 7,
+              "high": 10
+            },
+            "basket_exceeds_typical_value": false
+          }
+        ]
       }
     },
     {
@@ -82,10 +230,18 @@
         "reply": "ड्राफ्ट बदल दिया। Parachute Coconut Oil 500 ml। कुल INR 1760.00। तैयार होने पर सारांश मांगें। आपने इसे पहले खरीदा है। क्या Saffola Masala Oats 40 g चाहिए? आप मना कर सकते हैं।",
         "code": "CART_UPDATED",
         "language": "Hindi",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "Hindi",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "DISCOVERY",
         "verified": true,
         "permission": true,
+        "closed_reason": null,
+        "mode": "outbound",
         "cart": {
           "version": 1,
           "lines": [
@@ -103,6 +259,7 @@
         },
         "summary": null,
         "outcome": null,
+        "events": [],
         "recommendation": {
           "sku_id": "P011",
           "brand": "Saffola",
@@ -112,10 +269,17 @@
           "billing_price_paise": 1600,
           "moq_units": 1,
           "available_units": 69,
+          "proposed_units": 8,
+          "availability": 69,
+          "urgency": 1.0666666666666667,
+          "policy_name": "historical_mean",
           "reason_codes": [
-            "own_cross_sell_hint",
             "in_stock",
-            "own_purchase_history"
+            "own_purchase_history",
+            "historical_mean",
+            "implied_interval",
+            "preferred_brand",
+            "own_cross_sell_hint"
           ],
           "own_history": {
             "sku_id": "P011",
@@ -123,13 +287,41 @@
             "last_quantity": 6,
             "previous_quantity": 9,
             "average_monthly_quantity": 8,
-            "name": "Saffola Masala Oats",
-            "pack_size": "40 g"
-          }
+            "provenance": "source_purchase_summary",
+            "elapsed_days": 24
+          },
+          "clarification_required": true,
+          "assumptions": [
+            "Historical purchase size is a discussion estimate, not current demand or retailer stock.",
+            "Monthly purchase rate remains source-summary evidence, not measured sell-through.",
+            "Current stated need overrides this suggestion."
+          ],
+          "base_units": 8,
+          "preferred_brands": [
+            "Saffola",
+            "Livon",
+            "Parachute"
+          ],
+          "suggested_total_paise": 12800,
+          "typical_order_value_paise": 570700,
+          "scenarios": {
+            "low": 6,
+            "base": 8,
+            "high": 9
+          },
+          "hint_evidence": "Saffola Oats cross-sell",
+          "kind": "cross_sell"
         },
         "interpreter": "diagnostic_rules",
+        "termination_reason": null,
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": true,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": []
       }
     },
     {
@@ -139,10 +331,18 @@
         "reply": "I will continue in English. Your draft is unchanged.",
         "code": "LANGUAGE_CHANGED",
         "language": "English",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "English",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "DISCOVERY",
         "verified": true,
         "permission": true,
+        "closed_reason": null,
+        "mode": "outbound",
         "cart": {
           "version": 1,
           "lines": [
@@ -160,23 +360,39 @@
         },
         "summary": null,
         "outcome": null,
+        "events": [],
         "recommendation": null,
         "interpreter": "diagnostic_rules",
+        "termination_reason": null,
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": true,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": []
       }
     },
     {
       "input": "read the order back",
       "output": {
         "type": "turn",
-        "reply": "10 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 1760.00. Total INR 1760.00. Shall I capture this order?",
+        "reply": "10 packs of Parachute Coconut Oil, 500 ml, at INR 176.00 per pack, line total INR 1760.00. Total INR 1760.00. Shall I record this order?",
         "code": "SUMMARY_PLAYING",
         "language": "English",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "English",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "SUMMARY_PLAYING",
         "verified": true,
         "permission": true,
+        "closed_reason": null,
+        "mode": "outbound",
         "cart": {
           "version": 1,
           "lines": [
@@ -194,27 +410,43 @@
         },
         "summary": {
           "version": 1,
-          "utterance_id": "dc841c14634f421184b3d75ada797839",
+          "utterance_id": "a3303fb89f9e4699933d4b631cceb5be",
           "generation": 2
         },
         "outcome": null,
+        "events": [],
         "recommendation": null,
         "interpreter": "diagnostic_rules",
+        "termination_reason": null,
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": true,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": []
       }
     },
     {
       "input": "Yes, change P001 to 15 pieces",
       "output": {
         "type": "turn",
-        "reply": "15 sellable units of Parachute Coconut Oil, 500 ml, at INR 176.00 each, line total INR 2640.00. Total INR 2640.00. Shall I capture this order?",
+        "reply": "15 packs of Parachute Coconut Oil, 500 ml, at INR 176.00 per pack, line total INR 2640.00. Total INR 2640.00. Shall I record this order?",
         "code": "CORRECTED_SUMMARY",
         "language": "English",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "English",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "SUMMARY_PLAYING",
         "verified": true,
         "permission": true,
+        "closed_reason": null,
+        "mode": "outbound",
         "cart": {
           "version": 2,
           "lines": [
@@ -232,14 +464,22 @@
         },
         "summary": {
           "version": 2,
-          "utterance_id": "7451094fba8a4e62a18ab3e4e2c1252e",
+          "utterance_id": "186e8b94dd0a49f89fdd859bf1472eed",
           "generation": 5
         },
         "outcome": null,
+        "events": [],
         "recommendation": null,
         "interpreter": "diagnostic_rules",
+        "termination_reason": null,
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": true,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": []
       }
     },
     {
@@ -253,10 +493,18 @@
         "reply": "Your synthetic order is captured and stock reserved. This is not a delivery confirmation.",
         "code": "ORDER_CAPTURED",
         "language": "English",
-        "session_id": "d97e58cfe1254507abcb252751bccf7c",
+        "preferred_language": "Hindi",
+        "initial_language": "Hindi",
+        "active_language": "English",
+        "detected_language": null,
+        "language_probability": null,
+        "language_switches": [],
+        "session_id": "3c1338199f0a47d787116b2a7204a2fa",
         "state": "CLOSED",
         "verified": true,
         "permission": true,
+        "closed_reason": "order_reserved",
+        "mode": "outbound",
         "cart": {
           "version": 2,
           "lines": [
@@ -274,13 +522,13 @@
         },
         "summary": {
           "version": 2,
-          "utterance_id": "7451094fba8a4e62a18ab3e4e2c1252e",
+          "utterance_id": "186e8b94dd0a49f89fdd859bf1472eed",
           "generation": 5
         },
         "outcome": {
           "kind": "order",
           "receipt": {
-            "order_id": "ORD-18d98fb152cc4dcb919d592cf16dd89e",
+            "order_id": "ORD-3cc62653a2684de2b1e1c5e22724c094",
             "retailer_id": "R063",
             "distributor_id": "D007",
             "status": "reserved",
@@ -303,17 +551,25 @@
             "fulfilment_note": "Synthetic order captured and distributor stock reserved; not shipped or delivered."
           }
         },
+        "events": [],
         "recommendation": null,
         "interpreter": "diagnostic_rules",
+        "termination_reason": "order_reserved",
         "modality": "text",
-        "voice_validated": false
+        "voice_validated": false,
+        "conversation_open": false,
+        "memory_enabled": true,
+        "memories": [],
+        "preference_proposal": null,
+        "inquiry": null,
+        "replenishment": []
       }
     }
   ],
   "receipt": {
     "kind": "order",
     "receipt": {
-      "order_id": "ORD-18d98fb152cc4dcb919d592cf16dd89e",
+      "order_id": "ORD-3cc62653a2684de2b1e1c5e22724c094",
       "retailer_id": "R063",
       "distributor_id": "D007",
       "status": "reserved",

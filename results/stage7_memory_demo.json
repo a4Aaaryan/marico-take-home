@@ -6,15 +6,15 @@
   "feature": "confirmed response_style enum only",
   "calls": [
     {
-      "session_id": "b57198320a954788aa640a771f2af664",
+      "session_id": "7e9cd93bcdec4fc0889711c8b6a8988c",
       "confirmed_memory": {
-        "memory_id": "MEM-dfec27d035f6448780bd84f40d5bd842",
+        "memory_id": "MEM-e03cc67af8b44f5292cbe7ef050b4210",
         "retailer_id": "R063",
         "key": "response_style",
         "value": "short",
         "version": 1,
         "status": "active",
-        "source_session_id": "b57198320a954788aa640a771f2af664",
+        "source_session_id": "7e9cd93bcdec4fc0889711c8b6a8988c",
         "source_input_id": "call1-style",
         "confirmation_input_id": "call1-style-confirm",
         "created_at": "2026-11-20T17:00:00+05:30",
@@ -22,16 +22,16 @@
       }
     },
     {
-      "session_id": "717bf135d2fe4af5bcca975583f0e14c",
+      "session_id": "a4563f12817d47688b7dd1362012a943",
       "recalled_reply": "I remember you prefer brief replies. Product, pack and quantity?",
       "confirmed_memory": {
-        "memory_id": "MEM-b31d96957a3d4290b4ed8f4fe2a4ba45",
+        "memory_id": "MEM-2cc14862f1d54cf8aebf4535803a4620",
         "retailer_id": "R063",
         "key": "response_style",
         "value": "normal",
         "version": 2,
         "status": "active",
-        "source_session_id": "717bf135d2fe4af5bcca975583f0e14c",
+        "source_session_id": "a4563f12817d47688b7dd1362012a943",
         "source_input_id": "call2-style",
         "confirmation_input_id": "call2-style-confirm",
         "created_at": "2026-11-20T17:20:00+05:30",
@@ -39,7 +39,7 @@
       }
     },
     {
-      "session_id": "571949729de64fa4a2f3d7a1b32e0be0",
+      "session_id": "007f6bcd03464563a470dc26855001dd",
       "recalled_reply": "I remember you prefer normal-length replies. What product, pack size and quantity would you like?"
     }
   ],
