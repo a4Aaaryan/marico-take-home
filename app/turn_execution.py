@@ -26,6 +26,7 @@ class TurnExecution:
     cancel_requested_at: float | None = None
     cancel_accepted_at: float | None = None
     enforce_presentation: bool = True
+    speech_continuation: dict | None = None
 
     def check(self):
         if self.cancelled.is_set(): raise TurnCancelled()

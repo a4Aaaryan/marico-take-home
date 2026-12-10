@@ -12,7 +12,7 @@ from app.agent_reply import reply_facts, render_reply, model_facts
 from app.contracts import State
 from app.orders import OrderError
 from app.providers import ProviderUnavailable
-from app.agent_verification import verify_approval, verify_reply, reply_evidence
+from app.agent_verification import verify_approval, verify_reply, reply_evidence, verify_call_end
 from app.semantic import approval_agrees
 from app.agent_ack import transaction_ack,cart_ack,catalogue_ack,catalogue_recovery
 from app.agent_confirmation import approval_context, confirmation_target, record_confirmation, proposal_wording, PROPOSALS
@@ -38,6 +38,8 @@ def run_agent_turn(c, token, text, input_id, uncertain):
     if uncertain or not text.strip():
         return c._response(token,c._msg(token,'unclear'),'UNCLEAR_INPUT')
     context = c._agent_context(token)
+    if current_execution() and current_execution().speech_continuation:
+        context['speech_continuation']=current_execution().speech_continuation
     context_seconds=perf_counter()-started
     tool_seconds=0
     optimization=options(c)
@@ -83,7 +85,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                                 'error':exc.code,'seconds':0,'tokens':{},'possibly_billable':False})
                 raise
         if current_execution() and current_execution().on_phase:
-            current_execution().on_phase('verifying' if purpose in {'approval_verification','reply_verification'} else 'thinking')
+            current_execution().on_phase('verifying' if purpose in {'approval_verification','reply_verification','call_end_verification'} else 'thinking')
         if used >= base_limit and not (repair_used and purpose=='reply_verification' and used<hard_limit):
             raise ProviderUnavailable('TURN_REQUEST_LIMIT')
         count = c._agent_requests.get(token,0)
@@ -91,7 +93,7 @@ def run_agent_turn(c, token, text, input_id, uncertain):
             raise ProviderUnavailable('CALL_REQUEST_LIMIT')
         used += 1
         c._agent_requests[token] = count + 1
-        if purpose not in {'approval_verification','reply_verification'}:
+        if purpose not in {'approval_verification','reply_verification','call_end_verification'}:
             system += '\nActive language: '+c._settings(token)['language']+'. Choose reply_language from this utterance and explicit requests; active language is a default, not a lock.'
             if language_decision:
                 system += ' This turn has chosen '+language_decision['language']+'; keep that language decision for the remaining calls and reply.'
@@ -317,6 +319,15 @@ def run_agent_turn(c, token, text, input_id, uncertain):
                             from app.agent import cart_facts
                             data['cart'] = cart_facts(c.engine.cart(token))
                     else:
+                        if name=='end_call':
+                            verdict=verify_call_end(request,{'utterance':text,'latest_fragment':
+                                (current_execution().speech_continuation or {}).get('latest_text',text) if current_execution() else text,
+                                'recent_dialogue':c._dialogue_history.get(token,[])[-4:],
+                                'pending':target['pending'],'cart':context.get('cart'),
+                                'proposed_reason':args.reason})
+                            verification_log.append({'kind':'call_end',**verdict})
+                            if verdict['decision']!='end_call':
+                                raise OrderError('CALL_END_NOT_AUTHORIZED','This finishes a request or is ambiguous, not a clear request to end the call. Preserve existing items, interpret the whole unfinished order, and ask only for missing product/pack/quantity details. Clarify call-level intent if necessary.')
                         if batch_error and name=='prepare_order_summary':
                             raise OrderError('UNRESOLVED_ITEM','Resolve the preceding item error before preparing the financial review.')
                         if name=='prepare_order_summary' and c._agent_memory.get(token,{}).get('unresolved_edits'):

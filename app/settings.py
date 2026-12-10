@@ -18,8 +18,8 @@ class DuplexSettings(BaseModel):
     model_config=ConfigDict(extra='forbid')
     enabled: bool = False
     frame_ms: Literal[20,40] = 20
-    silence_ms: int = Field(default=600,ge=500,le=1200)
-    grace_ms: int = Field(default=180,ge=100,le=400)
+    silence_ms: int = Field(default=1200,ge=500,le=1200)
+    grace_ms: int = Field(default=200,ge=100,le=400)
     min_speech_ms: int = Field(default=120,ge=80,le=250)
     barge_ms: int = Field(default=240,ge=180,le=400)
     max_utterance_ms: int = Field(default=30000,ge=5000,le=30000)

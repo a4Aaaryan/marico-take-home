@@ -1,0 +1,15 @@
+{
+  "paid_api_requests": 1,
+  "model": "openai/gpt-6-luna",
+  "verdict": {
+    "decision": "finish_request",
+    "reason": "Hindi “और बस” means “and that's all,” closing the product list; it does not clearly ask to end the conversation."
+  },
+  "tokens": {
+    "prompt_tokens": 318,
+    "completion_tokens": 49,
+    "total_tokens": 367,
+    "reasoning_tokens": 0,
+    "cached_tokens": 0
+  }
+}

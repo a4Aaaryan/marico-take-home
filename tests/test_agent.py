@@ -37,7 +37,7 @@ class ScriptAgent(GeminiAgent):
     def generate(self, messages, tools, system):
         self.seen.append(json.loads(json.dumps(messages)))
         self.seen_tools.append({tool['name'] for tool in tools})
-        if self.seen_tools[-1] in ({'check_approval'},{'check_reply'}):
+        if self.seen_tools[-1] in ({'check_approval'},{'check_reply'},{'check_call_end'}):
             # Scripted verifier, NOT an independent semantic accuracy claim.
             if self.verifier_queue:
                 value = self.verifier_queue.pop(0)
@@ -47,6 +47,8 @@ class ScriptAgent(GeminiAgent):
                 payload=json.loads(messages[0]['parts'][0]['text'])
                 value={'decision':'approve','scope':payload['proposed_decision']['scope'],
                        'matches_target':True,'reason':'Explicit scripted fixture verdict'}
+            elif self.seen_tools[-1]=={'check_call_end'}:
+                value={'decision':'end_call','reason':'Explicit scripted fixture verdict'}
             else:
                 value={'supported':True,'reason':'grounded','detail':'Explicit scripted fixture verdict'}
             name=next(iter(self.seen_tools[-1]))

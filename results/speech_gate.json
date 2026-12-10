@@ -5,6 +5,7 @@
     "short_spoken_yes_is_accepted": true,
     "delayed_assistant_echo_does_not_open_stt": true,
     "real_short_reply_can_interrupt_tts": true,
+    "one_second_pause_keeps_list_and_continuation_in_one_turn": true,
     "quiet_short_reply_can_interrupt_tts": true,
     "independent_reply_during_playback_is_accepted": true,
     "actual_playback_is_available_to_echo_detector": true,
@@ -12,7 +13,7 @@
     "quiet_microphone_stops_actual_playback": true,
     "quiet_interruption_stops_within_350ms": true
   },
-  "actual_quiet_interruption_ms": 177.80000001192093,
+  "actual_quiet_interruption_ms": 178.59999999403954,
   "stats": {
     "quiet": {
       "starts": 0,

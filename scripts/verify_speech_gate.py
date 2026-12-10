@@ -61,6 +61,12 @@ def main():
           checks.delayed_assistant_echo_does_not_open_stt=echoed.starts===0 && echoed.interruptions===0 && echoed.echo>0;
           const interrupted=await run(frames,true);
           checks.real_short_reply_can_interrupt_tts=interrupted.starts===1 && interrupted.interruptions===1;
+          const originalSilence=probe.options.silence_ms,originalGrace=probe.options.grace_ms;
+          probe.options.silence_ms=1200;probe.options.grace_ms=200;
+          const pausedList=await run([...frames.slice(0,28),...Array.from({length:50},()=>[zeros,zeros]),
+            ...frames,...Array.from({length:70},()=>[zeros,zeros])]);
+          checks.one_second_pause_keeps_list_and_continuation_in_one_turn=pausedList.starts===1 && pausedList.ends===1;
+          probe.options.silence_ms=originalSilence;probe.options.grace_ms=originalGrace;
           const quietFrames=frames.map(([pcm,ref])=>[Int16Array.from(pcm,v=>v*.12),ref]);
           const quietReply=await run(quietFrames,true);
           checks.quiet_short_reply_can_interrupt_tts=quietReply.starts===1 && quietReply.interruptions===1;

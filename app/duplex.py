@@ -31,6 +31,7 @@ class DuplexSession:
         self.utterances={}; self.current_utterance=None; self.index=0; self.frame_seq=-1
         self.published={}; self.executions={}; self.next_final=0
         self.recovered_receipts=set()
+        self.unanswered=None
         self.stt=None; self.stt_submitted=0; self.stt_billed=None
         self.initial_usage=self.voice.usage() if callable(getattr(self.voice,'usage',None)) else {}
 
@@ -128,14 +129,30 @@ class DuplexSession:
         if self.token and self.controller.engine.session_state(self.token)['state']=='SUMMARY_PLAYING':
             await asyncio.to_thread(self.controller.engine.cancel_playback,self.token,reason='stopped')
 
+    def continue_speech(self,utterance):
+        previous=self.unanswered
+        # Mic pre-roll can backdate a following segment by up to 300 ms.
+        if not previous or not -.3<=utterance['started_at']-previous['ended_at']<=3:
+            return utterance
+        combined=previous['text']+'\n'+utterance['text']
+        if len(combined)>1000: return utterance
+        return {**utterance,'text':combined,'started_at':previous['started_at'],
+                'continuation':{'latest_text':utterance['text'],'prior_receipts':previous['receipts']}}
+
+    def remember_unanswered(self,utterance,response=None):
+        receipts={r['mutation_id']:r for r in utterance.get('continuation',{}).get('prior_receipts',[])}
+        receipts.update({r['mutation_id']:r for r in (response or {}).get('mutation_receipts',[])})
+        self.unanswered={**utterance,'receipts':list(receipts.values())}
+
     async def agent_worker(self):
         while not self.ending:
-            utterance=await self.turns.get()
+            utterance=self.continue_speech(await self.turns.get())
             for response_id,response in list(self.published.items()):
                 if response.get('mutation_receipts') and not self.controller.delivery.get(response_id).get('presented_at'):
                     await self.recover_undelivered(response)
             started=monotonic()
             execution=TurnExecution(utterance['id'],self.epoch,utterance['started_at'])
+            execution.speech_continuation=utterance.get('continuation')
             loop=asyncio.get_running_loop()
             execution.on_phase=lambda status:asyncio.run_coroutine_threadsafe(self.send({'type':'agent_status','status':status,'generation':execution.generation}),loop)
             self.active=execution
@@ -144,16 +161,20 @@ class DuplexSession:
                 response=await asyncio.to_thread(self.controller.turn,self.token,utterance['text'],execution=execution,
                     input_id=utterance['id'],detected_language=utterance.get('language'),language_probability=utterance.get('probability'))
                 if execution.cancelled.is_set() or response.get('cancelled') or self.ending:
+                    self.remember_unanswered(utterance,response)
                     await self.send({'type':'turn_cancelled','utterance_id':utterance['id'],
                         'response':response,'generation':self.epoch,'timings':execution.cancellation_timings(),'speech_usage':self.speech_usage()})
                     await self.snapshot()
                 else:
-                    await self.publish(response,{'text':utterance['text'],'utterance_id':utterance['id'],'critical_uncertain':False,'language':utterance.get('language')},
+                    published=await self.publish(response,{'text':utterance['text'],'utterance_id':utterance['id'],'critical_uncertain':False,'language':utterance.get('language')},
                         {'controller_seconds':monotonic()-started,'end_of_speech_to_response_seconds':monotonic()-utterance['ended_at'],
                          'endpointing_seconds':utterance.get('endpointing_seconds'),
                          'stt_finalization_seconds':max(0,utterance.get('finalized_at',started)-utterance['ended_at']),
                          'queue_wait_seconds':max(0,started-utterance.get('queued_at',started))},execution=execution)
+                    if published: self.unanswered=None
+                    else: self.remember_unanswered(utterance,response)
             except TurnCancelled:
+                self.remember_unanswered(utterance)
                 if not self.ending: await self.snapshot(cancelled_utterance_id=utterance['id'])
             except Exception:
                 if not self.ending:
