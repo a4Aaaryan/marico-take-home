@@ -36,7 +36,7 @@ export class Operations {
   }
   inspector(id){document.dispatchEvent(new CustomEvent('desk:inspector',{detail:id}));$(id).show();}
   transport(){
-    $('transport-note').textContent=$('voice-mode').value==='hands-free'?'FULL DUPLEX · EXPERIMENTAL':'PUSH-TO-TALK';
+    $('transport-note').textContent=$('voice-mode').value==='hands-free'?'FULL DUPLEX · EXPERIMENTAL':'PUSH-TO-TALK · HOLD MIC TO SPEAK';
   }
   begin(){
     document.body.dataset.orderState='empty';

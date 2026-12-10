@@ -1,0 +1,13 @@
+{
+  "paid_api_requests": 0,
+  "scope": "Full app with synthetic microphone and local streaming audio; not a human acoustic test.",
+  "checks": {
+    "hands_free_is_default_when_enabled": true,
+    "explicit_push_to_talk_survives_refresh": true,
+    "hands_free_survives_refresh": true,
+    "speech_stops_streamed_reply_while_microphone_stays_live": true,
+    "interruption_is_transcribed_and_answered": true,
+    "disabled_duplex_falls_back_safely": true
+  },
+  "passed": true
+}

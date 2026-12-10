@@ -527,6 +527,15 @@ async function loadBootstrap() {
   const response = await fetch('/api/bootstrap'); if (!response.ok) throw new Error('Local desk is unavailable.');
   state.bootstrap = await response.json();
   $('voice-mode').querySelector('[value="hands-free"]').disabled=!state.bootstrap.duplex?.enabled;
+  if(!state.call) {
+    let preferred=$('voice-mode').value;
+    if(!state.bootstrapLoaded) {
+      try { preferred=localStorage.getItem('marico.voice-mode.v1'); } catch { preferred=null; }
+      if(!['hands-free','push-to-talk'].includes(preferred))
+        preferred=state.bootstrap.duplex?.enabled?'hands-free':'push-to-talk';
+    }
+    $('voice-mode').value=preferred==='hands-free' && state.bootstrap.duplex?.enabled?'hands-free':'push-to-talk';
+  }
   const selectedLanguage=$('language').value;
   $('language').replaceChildren();
   const automatic=document.createElement('option'); automatic.value=''; automatic.textContent='Automatic · retailer preference';
@@ -575,6 +584,9 @@ handsFree=new HandsFreeCall({review:()=>state.review,bubble,notice,
   signal:event=>operations.signal(event),
   finished:()=>{state.call=false; state.busy=false; state.ending=false; controls(); loadBootstrap().catch(()=>{});}});
 operations=new Operations({review:()=>state.review,recording:()=>state.recording,open:page=>navigation.open(page),refreshQueue:loadSchedule});
+$('voice-mode').addEventListener('change',()=>{
+  try { localStorage.setItem('marico.voice-mode.v1',$('voice-mode').value); } catch {}
+});
 $('mute').addEventListener('click',()=>handsFree.mute());
 $('retry-mic').addEventListener('click',()=>handsFree.retry());
 $('start').addEventListener('click',startCall);
