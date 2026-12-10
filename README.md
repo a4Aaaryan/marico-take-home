@@ -18,7 +18,7 @@ Workbook coverage: **95/100 candidate text+microphone**, **0 enabled spoken whil
 
 Validation is offline only: scripted actor/verifier and mocked speech do not establish live semantic accuracy or native pronunciation. See [offline evidence](results/multilingual_validation.json), [browser evidence](results/multilingual_browser.json), and [manual acceptance steps](DEMO_RUNBOOK.md). Earlier checkpoints below retain their historical restrictions and test counts.
 
-Assistant TTS is temporarily disabled (`tts_enabled: false` in `config.json`) to save speech credits. Microphone transcription remains enabled; replies and complete order reviews appear as text. Set the flag to `true` and restart to restore Sarvam speech.
+Sarvam assistant speech is enabled (`tts_enabled: true` in `config.json`). Set it to `false` and restart for transcript-only testing without TTS charges. Hands-free mode uses a local WebRTC speech detector, playback-reference echo rejection and confirmed speech before interruption; these checks use no API credits. Real-room microphone/speaker acceptance still requires a manual call.
 
 The consolidated relationship-manager prompt permits business challenges, budgets, competitor offerings, relevant festivals, humour and small talk. It prioritizes privacy/consent, required tools, the actual request, context, sales, then style. No topic classifier or keyword gate; a successful conversation need not make a sale.
 

@@ -1,5 +1,6 @@
 """One real Edge hands-free journey; synthetic mic/STT and scripted agent only."""
 import asyncio
+import base64
 import json
 from collections import deque
 from contextlib import asynccontextmanager
@@ -50,10 +51,16 @@ class BlockingAgent(ScriptAgent):
 
 MIC_SCRIPT="""navigator.mediaDevices.getUserMedia=async()=>{
  const context=new AudioContext(); await context.resume();
- const source=context.createOscillator(),gain=context.createGain(),destination=context.createMediaStreamDestination();
- gain.gain.value=0; source.frequency.value=190; source.connect(gain).connect(destination); source.start();
- window.__testMic={gain,stream:destination.stream,context}; return destination.stream;
-};"""
+ let source=context.createBufferSource(); const gain=context.createGain(),destination=context.createMediaStreamDestination();
+ const bytes=Uint8Array.from(atob('__SPEECH_FIXTURE__'),v=>v.charCodeAt(0));
+ source.buffer=await context.decodeAudioData(bytes.buffer); source.loop=true;
+ gain.gain.value=0; source.connect(gain).connect(destination); source.start();
+ const speechBuffer=source.buffer;
+ window.__testMic={gain,stream:destination.stream,context,speak:()=>{
+   source.stop();source=context.createBufferSource();source.buffer=speechBuffer;source.loop=true;
+   source.connect(gain);source.start();gain.gain.value=1;
+ }}; return destination.stream;
+};""".replace('__SPEECH_FIXTURE__',base64.b64encode((Path(__file__).resolve().parents[1]/'tests/fixtures/speech-gate-yes.wav').read_bytes()).decode())
 
 
 def main():
@@ -87,9 +94,9 @@ def main():
                 def speak(text,*steps,wait=True):
                     previous=page.locator('.bubble.retailer').count(); replies=page.locator('.bubble:not(.retailer)').count()
                     FakeRealtime.lines.append(text); m.queue=list(steps)
-                    page.evaluate('window.__testMic.gain.gain.value=.12')
+                    page.evaluate('window.__testMic.speak()')
                     page.wait_for_function("() => document.querySelector('#voice-level').style.getPropertyValue('--voice-level') > .2")
-                    page.wait_for_timeout(320)  # Actual audio duration, not a race synchronization.
+                    page.wait_for_timeout(600)  # Actual spoken fixture, not a race synchronization.
                     page.evaluate('window.__testMic.gain.gain.value=0')
                     page.wait_for_function('(n)=>document.querySelectorAll(".bubble.retailer").length > n',arg=previous)
                     if wait: page.wait_for_function('(n)=>document.querySelectorAll(".bubble:not(.retailer)").length > n',arg=replies)
@@ -171,7 +178,7 @@ def main():
                   window.__duplexProbe=probe; window.__duplexTrace=trace; probe.play();
                 }""")
                 page.wait_for_function('()=>window.__duplexProbe.playing===true')
-                page.evaluate("()=>{for(let i=0;i<13;i++)window.__duplexProbe.frame(new Int16Array(320).fill(3000),.09);}")
+                page.evaluate("()=>{for(let i=0;i<13;i++)window.__duplexProbe.frame(new Int16Array(320).fill(3000),.09,{speech:true,echo:false});}")
                 assert page.evaluate("()=>document.querySelector('#reply-audio').paused && !window.__duplexProbe.playing")
                 timings=page.evaluate("()=>window.__duplexTrace.filter(e=>e.type==='interruption').map(e=>e.local_stop_ms)")
                 assert timings and max(timings)<150
@@ -179,7 +186,9 @@ def main():
                 report['local_playback_stop_ms']=max(timings)
                 paused=page.evaluate("""()=>{
                   const probe=window.__duplexProbe,trace=window.__duplexTrace; probe.playing=false; probe.resetVad(); trace.length=0;
-                  const feed=(n,rms)=>{for(let i=0;i<n;i++)probe.frame(new Int16Array(320).fill(rms?3000:0),rms)};
+                  // Controller timing is isolated here; the real local VAD and
+                  // real spoken fixture are checked by verify_speech_gate.
+                  const feed=(n,rms)=>{for(let i=0;i<n;i++)probe.frame(new Int16Array(320).fill(rms?3000:0),rms,{speech:rms>=.006,echo:false})};
                   feed(13,.09); feed(30,0); feed(10,.09); feed(39,0);
                   const starts=trace.filter(e=>e.type==='speech_start').length,ends=trace.filter(e=>e.type==='speech_end').length;
                   probe.resetVad(); trace.length=0; probe.playing=true; feed(100,.003);

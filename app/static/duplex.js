@@ -20,7 +20,7 @@ export class HandsFreeCall {
     for(const id of ['stop','end','opt-out']) this.$(id).disabled=this.ending;
     this.$('play').hidden=!this.lastResponse?.audio_url || this.cancelledResponses?.has(this.lastResponse.response_id) || this.ending;
     this.$('play').textContent='Replay reply';
-    this.$('mic-status').textContent=this.degraded?'Microphone unavailable':this.muted?'Microphone muted':this.recorder?'Listening': 'Opening microphone';
+    this.$('mic-status').textContent=this.degraded?'Microphone unavailable':this.muted?'Microphone muted':this.recorder?.ready?'Listening': 'Opening microphone';
     this.$('assistant-status').textContent=this.playing?'Assistant speaking':this.agent==='thinking'?'Thinking':this.agent==='verifying'?'Verifying': 'Assistant ready';
     this.$('phone-status').hidden=false;
     this.$('activity').textContent=this.ending?'Ending call':this.degraded?'Microphone needs attention':this.muted?'Microphone muted':this.playing?'Assistant speaking':this.agent==='verifying'?'Verifying':this.agent==='thinking'?'Thinking - microphone listening':'Listening - hands-free';
@@ -46,7 +46,7 @@ export class HandsFreeCall {
     this.recorder?.close(); this.recorder=null; this.resetVad();
     if(this.muted || this.ending || !this.active) return;
     this.degraded=false; this.seq=0;
-    const recorder=this.recorder=new ContinuousRecorder((pcm,rms)=>this.frame(pcm,rms),()=>this.failMic('Microphone disconnected. Retry it or end the call.'));
+    const recorder=this.recorder=new ContinuousRecorder((pcm,rms,detection)=>this.frame(pcm,rms,detection),error=>this.failMic(error?.message || 'Microphone disconnected. Retry it or end the call.'));
     try {
       await recorder.open();
       if(this.recorder!==recorder || this.ending || this.muted) recorder.close();
@@ -55,26 +55,47 @@ export class HandsFreeCall {
     }
     catch(error) { this.failMic(error.name==='NotAllowedError'?'Microphone permission was denied. Allow it in the browser, then retry.':error.message); }
   }
-  resetVad() { this.pre=[]; this.utterance=null; this.onset=0; this.noise=.002; }
-  frame(pcm,rms) {
+  restoreDuck() {
+    if(this.duck) this.$('reply-audio').volume=1;
+    this.duck=null;
+  }
+  resetVad() { this.restoreDuck(); this.pre=[]; this.utterance=null; this.onset=0; this.gap=0; this.noise=.002; }
+  frame(pcm,rms,detection) {
     if(!this.active || this.muted || this.degraded || this.ending) return;
     if(this.socket.bufferedAmount>128*1024) { this.failMic('Connection is too slow for live audio. Unfinished speech was not submitted; retry the microphone.'); return; }
     this.$('voice-level').style.setProperty('--voice-level',String(Math.min(1,rms*12)));
-    this.pre.push(pcm); if(this.pre.length>15) this.pre.shift();
-    const threshold=Math.max(this.playing ? .012 : .006,this.noise*3);
-    const voiced=rms>=threshold;
-    if(!this.utterance && !voiced) this.noise=.98*this.noise+.02*Math.min(rms,.008);
-    this.onset=voiced?this.onset+20:0;
-    if(!this.utterance && this.onset>=60) {
-      this.utterance={id:crypto.randomUUID(),voiced:60,silence:0,frames:0,interrupted:false};
-      this.send({type:'speech_start',utterance_id:this.utterance.id,pre_roll_ms:60});
+    // Echo is neither a new user turn nor part of an existing transcript. Send
+    // silence in its place to preserve streaming timestamps and endpointing.
+    const clean=detection?.echo?new Int16Array(pcm.length):pcm;
+    this.pre.push(clean); if(this.pre.length>15) this.pre.shift();
+    const threshold=Math.max(this.playing ? .008 : .004,this.noise*2.5);
+    const voiced=Boolean(detection?.speech && !detection.echo && rms>=threshold);
+    if(!this.utterance && !detection?.speech && !detection?.echo)
+      this.noise=.98*this.noise+.02*Math.min(rms,.02);
+    if(voiced) { this.onset+=20; this.gap=0; } else this.gap+=20;
+    if(this.gap>=80) { this.onset=0; this.restoreDuck(); }
+    if(this.duck) {
+      this.duck.elapsed+=20;
+      if(this.duck.elapsed>100 && voiced) this.duck.confirmed+=20;
+    }
+    if(!this.utterance && this.playing && this.onset>=60 && !this.duck) {
+      this.duck={elapsed:0,confirmed:0}; this.$('reply-audio').volume=.12;
+    }
+    // Require sustained speech before opening a paid STT utterance. During TTS,
+    // independently confirm speech after ducking and allowing an echo tail.
+    const admitted=this.playing?this.duck?.confirmed>=100:this.onset>=140;
+    if(!this.utterance && admitted) {
+      this.utterance={id:crypto.randomUUID(),voiced:this.onset,silence:0,frames:0,interrupted:false};
+      this.send({type:'speech_start',utterance_id:this.utterance.id,pre_roll_ms:this.pre.length*20});
       this.log('speech_started',{utterance_id:this.utterance.id});
-      if(this.playing) this.$('reply-audio').volume=.15;
       for(const frame of this.pre) this.audioFrame(frame);
+      if(this.utterance.voiced>=this.options.barge_ms && (this.playing || this.agent!=='idle')) {
+        this.utterance.interrupted=true; this.interrupt('speech');
+      }
       return;
     }
     if(!this.utterance) return;
-    this.audioFrame(pcm);
+    this.audioFrame(clean);
     if(voiced) { this.utterance.voiced+=20; this.utterance.silence=0; } else this.utterance.silence+=20;
     if(this.utterance.voiced>=this.options.barge_ms && !this.utterance.interrupted && (this.playing || this.agent!=='idle')) {
       this.utterance.interrupted=true; this.interrupt('speech');
@@ -94,7 +115,7 @@ export class HandsFreeCall {
     this.send({type:'speech_end',utterance_id:this.utterance.id,endpointing_ms:endpointing});
     this.log('speech_ended',{utterance_id:this.utterance.id,voiced_ms:this.utterance.voiced});
     this.endTimes.set(this.utterance.id,performance.now());
-    this.utterance=null; this.onset=0; this.pre=[];
+    this.utterance=null; this.onset=0; this.gap=0; this.pre=[]; this.restoreDuck();
     if(this.playing) this.$('reply-audio').volume=1;
   }
   delivery(status,response=this.lastResponse) {
@@ -115,7 +136,7 @@ export class HandsFreeCall {
       const node=this.nodes.get(this.lastResponse.response_id); if(node) node.classList.add('interrupted');
       if(this.lastReview) this.lastReview.interrupted=true;
     }
-    audio.pause(); audio.removeAttribute('src'); audio.load(); audio.volume=1;
+    audio.pause(); audio.removeAttribute('src'); audio.load(); audio.volume=1; this.duck=null;
     this.playing=false; this.controls();
   }
   interrupt(reason='manual') {

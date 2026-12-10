@@ -1,3 +1,18 @@
+import {SpeechGate} from './speech-gate.js';
+
+// One playback graph per element, retained across mute/retry/calls. Recreating a
+// MediaElementAudioSourceNode or closing its context would silence later replies.
+const playbackGraphs=new WeakMap();
+function playbackGraph(element) {
+  let graph=playbackGraphs.get(element);
+  if(!graph) {
+    const context=new AudioContext({latencyHint:'interactive'});
+    const source=context.createMediaElementSource(element);
+    source.connect(context.destination); graph={context,source}; playbackGraphs.set(element,graph);
+  }
+  return graph;
+}
+
 // Area averaging preserves time and amplitude across 44.1/48 kHz input rates.
 export function pcm16(chunks, inputRate) {
   if (!Number.isFinite(inputRate) || inputRate < 16000) throw new Error('Unsupported input sample rate.');
@@ -64,21 +79,32 @@ export class Recorder {
 export class ContinuousRecorder {
   constructor(onFrame,onEnd) { this.onFrame=onFrame; this.onEnd=onEnd; }
   async open() {
-    this.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
     try {
-      this.context=new AudioContext({latencyHint:'interactive'}); await this.context.resume();
+      this.gate=await SpeechGate.open();
+      // AGC was raising quiet room noise into the speech threshold. Browser AEC
+      // and suppression remain enabled; the local VAD provides a second gate.
+      this.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:false},video:false});
+      this.graph=playbackGraph(document.getElementById('reply-audio'));
+      this.context=this.graph.context; await this.context.resume();
       await this.context.audioWorklet.addModule('/static/duplex-worklet.js');
-      this.node=new AudioWorkletNode(this.context,'continuous-retailer');
-      this.node.port.onmessage=({data})=>this.onFrame(data.pcm,data.rms);
+      this.node=new AudioWorkletNode(this.context,'continuous-retailer',{numberOfInputs:2,channelCount:1});
+      this.node.port.onmessage=({data})=>{
+        try { this.onFrame(data.pcm,data.rms,this.gate.classify(data.pcm,data.reference)); }
+        catch(error) { this.onEnd?.(error); }
+      };
       this.source=this.context.createMediaStreamSource(this.stream);
       this.source.connect(this.node).connect(this.context.destination);
+      this.graph.source.connect(this.node,0,1);
       this.stream.getAudioTracks()[0].onended=()=>this.onEnd?.();
+      this.ready=true;
     } catch(error) { this.close(); throw error; }
   }
   close() {
+    this.ready=false;
     for(const track of this.stream?.getTracks() || []) { track.onended=null; track.stop(); }
     this.source?.disconnect(); this.node?.disconnect();
+    if(this.graph && this.node) this.graph.source.disconnect(this.node);
     if(this.node) this.node.port.onmessage=null;
-    this.context?.close().catch(()=>{});
+    this.gate?.close(); this.gate=null; this.node=null;
   }
 }

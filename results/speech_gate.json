@@ -1,0 +1,57 @@
+{
+  "checks": {
+    "room_noise_does_not_open_stt": true,
+    "single_loud_click_does_not_cancel_reply": true,
+    "short_spoken_yes_is_accepted": true,
+    "delayed_assistant_echo_does_not_open_stt": true,
+    "real_short_reply_can_interrupt_tts": true,
+    "independent_reply_during_playback_is_accepted": true,
+    "actual_playback_is_available_to_echo_detector": true,
+    "microphone_retry_keeps_playback_and_reference_alive": true
+  },
+  "stats": {
+    "quiet": {
+      "starts": 0,
+      "ends": 0,
+      "interruptions": 0,
+      "detected": 4,
+      "echo": 0
+    },
+    "click": {
+      "starts": 0,
+      "ends": 0,
+      "interruptions": 0,
+      "detected": 5,
+      "echo": 0
+    },
+    "spoken": {
+      "starts": 1,
+      "ends": 1,
+      "interruptions": 1,
+      "detected": 25,
+      "echo": 0
+    },
+    "echoed": {
+      "starts": 0,
+      "ends": 0,
+      "interruptions": 0,
+      "detected": 25,
+      "echo": 23
+    },
+    "interrupted": {
+      "starts": 1,
+      "ends": 1,
+      "interruptions": 1,
+      "detected": 25,
+      "echo": 0
+    },
+    "overlap": {
+      "starts": 1,
+      "ends": 1,
+      "interruptions": 1,
+      "detected": 33,
+      "echo": 17
+    }
+  },
+  "paid_api_requests": 0
+}
